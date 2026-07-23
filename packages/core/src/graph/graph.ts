@@ -36,11 +36,6 @@ export class RepositoryGraph {
     for (const entity of node.entities) {
       this.entityIndex.add(entity);
     }
-
-    console.log(
-  "Indexed:",
-  removeExtension(node.document.file.path),
-);
   }
 
   getNode(path: string): GraphNode | undefined {

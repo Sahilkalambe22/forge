@@ -2,7 +2,7 @@
 
 import type { File } from "@babel/types";
 
-import type { GraphNode } from "../graph/types.js";
+import type { GraphNode, RepositoryEntity } from "../graph/types.js";
 import type {
   ImportMetadata,
   ParsedDocument,
@@ -60,12 +60,13 @@ export function createGraphNode(
     language?: ParsedDocument["language"];
     imports?: ImportMetadata[];
     exports?: ParsedDocument["exports"];
+    entities?: RepositoryEntity[];
   },
 ): GraphNode {
   return {
     document: createParsedDocument(path, options),
     symbols: new SymbolTable(),
-    entities: [],
+    entities: options?.entities ?? [],
   };
 }
 
@@ -93,5 +94,29 @@ export function createDocument(
     file: createSourceFile(path),
     content,
     language,
+  };
+}
+
+
+import type {
+  ComponentEntity,
+  ModelEntity,
+  RouteEntity,
+} from "../graph/entities/index.js";
+
+export function createComponentEntity(
+  overrides: Partial<ComponentEntity> = {},
+): ComponentEntity {
+  return {
+    id: "component:App",
+    type: "component",
+    name: "App",
+    file: "src/App.tsx",
+
+    kind: "function",
+    exported: true,
+    defaultExport: true,
+
+    ...overrides,
   };
 }
