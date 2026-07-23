@@ -64,7 +64,11 @@ export function createGraphNode(
   },
 ): GraphNode {
   return {
-    document: createParsedDocument(path, options),
+    document: createParsedDocument(path, {
+      language: options?.language,
+      imports: options?.imports,
+      exports: options?.exports,
+    }),
     symbols: new SymbolTable(),
     entities: options?.entities ?? [],
   };
