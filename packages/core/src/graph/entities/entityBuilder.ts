@@ -7,19 +7,27 @@ import type {
   RouteEntity,
   ModelEntity,
 } from "./index.js";
+
 import { RepositoryEntity } from "../index.js";
+
+import {
+  componentEntityId,
+  modelEntityId,
+  routeEntityId,
+} from "../utils.js";
 
 export function buildEntities(
   document: ParsedDocument,
 ): RepositoryEntity[] {
   const entities: RepositoryEntity[] = [];
-  
 
   // React Components
   for (const component of document.react.components) {
-    const id =`${document.file.path}#${component.name}`;
     const entity: ComponentEntity = {
-      id,
+      id: componentEntityId(
+        document.file.path,
+        component.name,
+      ),
 
       type: "component",
 
@@ -32,7 +40,6 @@ export function buildEntities(
       exported: component.exported,
 
       defaultExport: component.defaultExport,
-      
     };
 
     entities.push(entity);
@@ -40,10 +47,15 @@ export function buildEntities(
 
   // Express Routes
   for (const route of document.express.routes) {
-    const id = `${document.file.path}#${route.method}:${route.path}`;
     const entity: RouteEntity = {
-    id,
+      id: routeEntityId(
+        document.file.path,
+        route.method,
+        route.path,
+      ),
+
       type: "route",
+
       name: `${route.method}:${route.path}`,
 
       method: route.method,
@@ -60,9 +72,11 @@ export function buildEntities(
 
   // Mongoose Models
   for (const model of document.mongoose.models) {
-    const id = `${document.file.path}#${model.name}`;
     const entity: ModelEntity = {
-      id,
+      id: modelEntityId(
+        document.file.path,
+        model.name,
+      ),
 
       type: "model",
 

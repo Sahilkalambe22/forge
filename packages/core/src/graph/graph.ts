@@ -11,6 +11,7 @@ import type { Relationship } from "./relationships/relationship.js";
 import { removeExtension } from "../resolver/pathResolver.js";
 import type { FileRelationship } from "./relationships/fileRelationship.js";
 
+
 export class RepositoryGraph {
   // File index
   private readonly nodes = new Map<string, GraphNode>();
@@ -21,25 +22,29 @@ export class RepositoryGraph {
   // Relationship index
   private readonly relationships: Relationship[] = [];
 
-    //  base path index
+  //  base path index
   private readonly basePathIndex =
     new Map<string, GraphNode>();
 
   // File relationship index
   private readonly fileRelationships: FileRelationship[] = [];
 
+  // Entity to Node index
+  private readonly entityNodeIndex = new Map<string, GraphNode>();
+
   addNode(node: GraphNode): void {
     this.nodes.set(node.document.file.path, node);
 
-    this.basePathIndex.set(removeExtension(node.document.file.path),node,);
+    this.basePathIndex.set(removeExtension(node.document.file.path), node,);
 
     for (const entity of node.entities) {
       this.entityIndex.add(entity);
+      this.entityNodeIndex.set(entity.id, node);
     }
   }
 
   getNode(path: string): GraphNode | undefined {
-    return this.nodes.get(path); 
+    return this.nodes.get(path);
   }
 
   hasNode(path: string): boolean {
@@ -59,116 +64,123 @@ export class RepositoryGraph {
     this.nodes.clear();
     this.basePathIndex.clear();
     this.entityIndex.clear();
+    this.entityNodeIndex.clear();
     this.relationships.length = 0;
     this.fileRelationships.length = 0;
   }
 
-// --------------------------------------------------
-// Relationship API
-// --------------------------------------------------
+  // --------------------------------------------------
+  // Relationship API
+  // --------------------------------------------------
 
-    addRelationship(
-        relationship: Relationship,
-    ): void {
-        this.relationships.push(relationship);
-    }
+  addRelationship(
+    relationship: Relationship,
+  ): void {
+    this.relationships.push(relationship);
+  }
 
-    getRelationships(): Relationship[] {
-        return [...this.relationships];
-    }
+  getRelationships(): Relationship[] {
+    return [...this.relationships];
+  }
 
-    findRelationshipsFrom(
-        id: string,
-    ): Relationship[] {
-        return this.relationships.filter(
-            relationship => relationship.from === id,
-        );
-    }
-
-    findRelationshipsTo(
-        id: string,
-    ): Relationship[] {
-        return this.relationships.filter(
-            relationship => relationship.to === id,
-        );
-    }
-
-// --------------------------------------------------
-// Entity API
-// --------------------------------------------------
-
-    getEntities(): RepositoryEntity[] {
-    return this.entityIndex.getAll();
-    }
-
-    findEntityById(
+  findRelationshipsFrom(
     id: string,
-    ): RepositoryEntity | undefined {
+  ): Relationship[] {
+    return this.relationships.filter(
+      relationship => relationship.from === id,
+    );
+  }
+
+  findRelationshipsTo(
+    id: string,
+  ): Relationship[] {
+    return this.relationships.filter(
+      relationship => relationship.to === id,
+    );
+  }
+
+  // --------------------------------------------------
+  // Entity API
+  // --------------------------------------------------
+
+  getEntities(): RepositoryEntity[] {
+    return this.entityIndex.getAll();
+  }
+
+  findEntityById(
+    id: string,
+  ): RepositoryEntity | undefined {
     return this.entityIndex.findById(id);
-    }
+  }
 
-    findEntitiesByName(
+  findEntitiesByName(
     name: string,
-    ): RepositoryEntity[] {
+  ): RepositoryEntity[] {
     return this.entityIndex.findByName(name);
-    }
+  }
 
-    findEntitiesByFile(
+  findEntitiesByFile(
     file: string,
-    ): RepositoryEntity[] {
+  ): RepositoryEntity[] {
     return this.entityIndex.findByFile(file);
-    }
+  }
 
-    findEntitiesByType(
+  findEntitiesByType(
     type: RepositoryEntity["type"],
-    ): RepositoryEntity[] {
+  ): RepositoryEntity[] {
     return this.entityIndex.findByType(type);
-    }
+  }
 
-// --------------------------------------------------
-// File Relationship API
-// --------------------------------------------------
+  findNodeByEntityId(
+    id: string,
+  ): GraphNode | undefined {
+    return this.entityNodeIndex.get(id);
+  }
 
-    addFileRelationship(
-        relationship: FileRelationship,
-    ): void {
-        this.fileRelationships.push(relationship);
-    }
+  // --------------------------------------------------
+  // File Relationship API
+  // --------------------------------------------------
 
-    getFileRelationships(): readonly FileRelationship[] {
-        return this.fileRelationships;
-    }
+  addFileRelationship(
+    relationship: FileRelationship,
+  ): void {
+    this.fileRelationships.push(relationship);
+  }
 
-    getOutgoingFileRelationships(
-        filePath: string,
-    ): readonly FileRelationship[] {
-        return this.fileRelationships.filter(
-            relationship => relationship.source === filePath,
-        );
-    }
+  getFileRelationships(): readonly FileRelationship[] {
+    return this.fileRelationships;
+  }
 
-    getIncomingFileRelationships(
-        filePath: string,
-    ): readonly FileRelationship[] {
-        return this.fileRelationships.filter(
-            relationship => relationship.target === filePath,
-        );
-    }
+  getOutgoingFileRelationships(
+    filePath: string,
+  ): readonly FileRelationship[] {
+    return this.fileRelationships.filter(
+      relationship => relationship.source === filePath,
+    );
+  }
+
+  getIncomingFileRelationships(
+    filePath: string,
+  ): readonly FileRelationship[] {
+    return this.fileRelationships.filter(
+      relationship => relationship.target === filePath,
+    );
+  }
 
   getStats(): GraphStats {
     return {
-        nodeCount: this.nodes.size,
-        entityRelationshipCount: this.relationships.length,
-        fileRelationshipCount: this.fileRelationships.length,
+      nodeCount: this.nodes.size,
+      entityRelationshipCount: this.relationships.length,
+      fileRelationshipCount: this.fileRelationships.length,
     };
-    }
+  }
 
-findNodeByBasePath(
-  basePath: string,
-): GraphNode | undefined {
-  return this.basePathIndex.get(
-    removeExtension(basePath),
-  );
-}
+  findNodeByBasePath(
+    basePath: string,
+  ): GraphNode | undefined {
+    return this.basePathIndex.get(
+      removeExtension(basePath),
+    );
+  }
 
 }

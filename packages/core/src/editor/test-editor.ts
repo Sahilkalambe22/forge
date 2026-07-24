@@ -6,6 +6,7 @@ import { RepositoryGraph } from "../graph/index.js";
 import { Editor } from "./editor.js";
 
 import type { RenameOperation } from "../operations/index.js";
+import { componentEntityId } from "../graph/utils.js";
 
 import {
     createComponentEntity,
@@ -29,7 +30,10 @@ const operation: RenameOperation = {
 
     entityType: "component",
 
-    entityId: "component:App",
+    entityId: componentEntityId(
+        "src/App.tsx",
+        "App",
+    ),
 
     data: {
         newName: "Dashboard",

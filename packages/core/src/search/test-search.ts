@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 
 import { RepositoryGraph } from "../graph/index.js";
 import { RepositorySearch } from "./search.js";
+import { componentEntityId } from "../graph/utils.js";
 
 import {
   createGraphNode,
@@ -16,7 +17,10 @@ graph.addNode(
   createGraphNode("src/App.tsx", {
     entities: [
       createComponentEntity({
-        id: "component:App",
+        id: componentEntityId(
+          "src/App.tsx",
+          "App",
+        ),
         name: "App",
         file: "src/App.tsx",
       }),
@@ -27,8 +31,12 @@ graph.addNode(
 const search = new RepositorySearch(graph);
 
 assert.equal(
-  search.findEntityById("component:App")?.name,
-  "App",
+  search.findEntityById(
+    componentEntityId(
+        "src/App.tsx",
+        "App",
+    ),
+)?.name, "App"
 );
 
 assert.equal(

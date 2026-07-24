@@ -80,9 +80,9 @@ function printEntities(
   console.log("--------");
 
   for (const entity of graph.getEntities()) {
-    console.log(
-      `${entity.type.padEnd(15)} ${entity.name}`,
-    );
+console.log(
+  `${entity.type.padEnd(12)} ${entity.name.padEnd(30)} ${entity.id}`,
+);
   }
 
   console.log();
@@ -91,8 +91,6 @@ function printEntities(
 function printRelationships(
   graph: RepositoryGraph,
 ): void {
-  console.log("Relationships");
-  console.log("-------------");
 
   if (graph.getRelationships().length === 0) {
     console.log("(none)");

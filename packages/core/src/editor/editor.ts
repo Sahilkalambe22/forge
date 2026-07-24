@@ -5,12 +5,13 @@ import type { ExecutionContext } from "./context.js";
 import type { RepositoryGraph } from "../graph/index.js";
 import type { Operation } from "../operations/index.js";
 import type { EditResult } from "./types.js";
+import { Executor } from "./executors/executor.js";
 
 export class Editor {
 
     private readonly context: ExecutionContext;
 
-    private readonly renameExecutor: RenameExecutor;
+    private readonly executors: Executor[];
 
     constructor(graph: RepositoryGraph) {
 
@@ -18,21 +19,20 @@ export class Editor {
             graph,
         };
 
-        this.renameExecutor =
-            new RenameExecutor(this.context);
+        this.executors = [
+            new RenameExecutor(this.context),
+        ];
     }
 
     execute(operation: Operation): EditResult {
-
-        switch (operation.kind) {
-
-            case "rename":
-                return this.renameExecutor.execute(operation);
-
-            default:
-                throw new Error(
-                    `Unsupported operation: ${operation.kind}`,
-                );
+    for (const executor of this.executors) {
+        if (executor.supports(operation)) {
+            return executor.execute(operation);
         }
     }
+
+    throw new Error(
+        `Unsupported operation: ${operation.kind}`,
+    );
+}
 }

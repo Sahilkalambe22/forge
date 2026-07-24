@@ -11,6 +11,12 @@ import type { ResolvedNode } from "../resolver/types.js";
 import type { SourceFile } from "../shared/types.js";
 import type { Document } from "../parser/types.js";
 import { SymbolTable } from "../symbols/index.js";
+import {
+  componentEntityId,
+} from "../graph/utils.js";
+import type {
+  ComponentEntity,
+} from "../graph/entities/index.js";
 
 export function createSourceFile(path: string): SourceFile {
   return {
@@ -102,23 +108,25 @@ export function createDocument(
 }
 
 
-import type {
-  ComponentEntity,
-  ModelEntity,
-  RouteEntity,
-} from "../graph/entities/index.js";
-
 export function createComponentEntity(
   overrides: Partial<ComponentEntity> = {},
 ): ComponentEntity {
+  const file = overrides.file ?? "src/App.tsx";
+  const name = overrides.name ?? "App";
+
   return {
-    id: "component:App",
+    id: componentEntityId(file, name),
+
     type: "component",
-    name: "App",
-    file: "src/App.tsx",
+
+    name,
+
+    file,
 
     kind: "function",
+
     exported: true,
+
     defaultExport: true,
 
     ...overrides,

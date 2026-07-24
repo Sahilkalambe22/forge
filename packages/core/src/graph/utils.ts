@@ -9,16 +9,38 @@ export function entityId(id: string): string {
 }
 
 export function fileRelationshipId(
-    source: string,
-    target: string,
+  source: string,
+  target: string,
 ): string {
-    return `${source}->imports->${target}`;
+  return `${source}->imports->${target}`;
 }
 
 export function entityRelationshipId(
-    from: string,
-    type: string,
-    to: string,
+  from: string,
+  type: string,
+  to: string,
 ): string {
-    return `${from}->${type}->${to}`;
+  return `${from}->${type}->${to}`;
+}
+
+export function componentEntityId(
+  file: string,
+  name: string,
+): string {
+  return `${file}#${name}`;
+}
+
+export function modelEntityId(
+  file: string,
+  name: string,
+): string {
+  return `${file}#${name}`;
+}
+
+export function routeEntityId(
+  file: string,
+  method: string,
+  path: string,
+): string {
+  return `${file}#${method}:${path}`;
 }

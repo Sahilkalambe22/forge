@@ -1,30 +1,48 @@
 // path: packages/core/src/editor/executors/renameExecutor.ts
 
-import type { RenameOperation } from "../../operations/index.js";
+import type { Operation, RenameOperation } from "../../operations/index.js";
 import type { ExecutionContext } from "../context.js";
+import type { Executor } from "./executor.js";
 import type { EditResult } from "../types.js";
 
-export class RenameExecutor {
+export class RenameExecutor implements Executor {
 
     constructor(
         private readonly context: ExecutionContext,
-    ) {}
+    ) { }
 
-    execute(
-        operation: RenameOperation,
-    ): EditResult {
+    supports(operation: Operation): boolean {
+        return operation.kind === "rename";
+    }
+
+    execute(operation: Operation): EditResult {
+
+        const rename = operation as RenameOperation;
+
+        const graph = this.context.graph;
 
         const entity =
-            this.context.graph.findEntityById(
-                operation.entityId,
-            );
+            graph.findEntityById(rename.entityId);
 
         if (!entity) {
             return {
                 success: false,
                 edits: [],
                 diagnostics: [
-                    `Entity not found: ${operation.entityId}`,
+                    `Entity not found: ${rename.entityId}`,
+                ],
+            };
+        }
+
+        const node =
+            graph.findNodeByEntityId(rename.entityId);
+
+        if (!node) {
+            return {
+                success: false,
+                edits: [],
+                diagnostics: [
+                    `Node not found for entity: ${rename.entityId}`,
                 ],
             };
         }
@@ -33,6 +51,6 @@ export class RenameExecutor {
             success: true,
             edits: [],
             diagnostics: [],
-        };
+        }
     }
 }
