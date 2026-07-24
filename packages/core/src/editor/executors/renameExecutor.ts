@@ -1,12 +1,17 @@
 // path: packages/core/src/editor/executors/renameExecutor.ts
 
-import type { Operation, RenameOperation } from "../../operations/index.js";
+import type {
+    Operation,
+    RenameOperation,
+} from "../../operations/index.js";
 
-import { renameComponent } from "../../refactor/react/index.js";
-
-import type { ExecutionContext } from "../context.js";
-import type { Executor } from "./executor.js";
+import type {
+    EntityExecutionContext,
+    ExecutionContext,
+} from "../context.js";
 import type { EditResult } from "../types.js";
+import type { Executor } from "./executor.js";
+import { renameAdapters } from "../adapters/index.js";
 
 export class RenameExecutor implements Executor {
 
@@ -22,60 +27,38 @@ export class RenameExecutor implements Executor {
 
         const rename = operation as RenameOperation;
 
-        const graph = this.context.graph;
+        const resolved = this.context.resolver.resolveEntity(
+            rename.entityId,
+        );
 
-        const entity =
-            graph.findEntityById(rename.entityId);
-
-        if (!entity) {
+        if (!resolved) {
             return {
                 success: false,
                 edits: [],
                 diagnostics: [
-                    `Entity not found: ${rename.entityId}`,
+                    `Unable to resolve entity: ${rename.entityId}`,
                 ],
             };
         }
 
-        const node =
-            graph.findNodeByEntityId(rename.entityId);
+        const executionContext: EntityExecutionContext = {
+            resolver: this.context.resolver,
+            node: resolved.node,
+            entity: resolved.entity,
+        };
 
-        if (!node) {
+        const adapter = renameAdapters[resolved.entity.type];
+
+        if (!adapter) {
             return {
                 success: false,
                 edits: [],
                 diagnostics: [
-                    `Node not found for entity: ${rename.entityId}`,
+                    `Rename is not supported for entity type: ${resolved.entity.type}`,
                 ],
             };
         }
 
-        switch (entity.type) {
-
-            case "component": {
-
-                const edit = renameComponent(
-                    node.document,
-                    entity.name,
-                    rename.data.newName,
-                );
-
-                return {
-                    success: true,
-                    edits: [edit],
-                    diagnostics: [],
-                };
-            }
-
-            default:
-                return {
-                    success: false,
-                    edits: [],
-                    diagnostics: [
-                        `Rename is not supported for entity type: ${entity.type}`,
-                    ],
-                };
-        }
+        return adapter(executionContext, rename);
     }
-
 }

@@ -1,10 +1,8 @@
 // path: packages/core/src/resolver/resolver.ts
 
-import type { GraphNode } from "../graph/types.js";
+import type { GraphNode, RepositoryGraph } from "../graph/index.js";
 
-import { RepositoryGraph } from "../graph/graph.js";
-
-import type { ResolvedImport, ResolvedNode } from "./types.js";
+import type { ResolvedImport, ResolvedNode, ResolvedEntity } from "./types.js";
 
 import { resolveImportPath, isRelativeImport } from "./pathResolver.js";
 
@@ -46,4 +44,25 @@ export class Resolver {
       .getNodes()
       .map((node) => this.resolveNode(node));
   }
+
+  resolveEntity(
+  entityId: string,
+): ResolvedEntity | null {
+  const entity = this.graph.findEntityById(entityId);
+
+  if (!entity) {
+    return null;
+  }
+
+  const node = this.graph.findNodeByEntityId(entityId);
+
+  if (!node) {
+    return null;
+  }
+
+  return {
+    node,
+    entity,
+  };
+}
 }

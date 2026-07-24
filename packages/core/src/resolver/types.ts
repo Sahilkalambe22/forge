@@ -1,6 +1,6 @@
 // path: packages/core/src/resolver/types.ts
 
-import type { GraphNode } from "../graph/types.js";
+import type { GraphNode, RepositoryEntity } from "../graph/index.js";
 import type { CodeReference } from "../references/reference.js";
 import type { CodeSymbol } from "../symbols/symbol.js";
 
@@ -21,7 +21,7 @@ export interface ResolvedNode {
   references: ResolvedReference[];
 }
 
-export interface ResolvedReference {
-  reference: CodeReference;
-  symbol: CodeSymbol | null;
+export interface ResolvedEntity {
+    node: GraphNode;
+    entity: RepositoryEntity;
 }

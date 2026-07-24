@@ -6,17 +6,20 @@ import type { RepositoryGraph } from "../graph/index.js";
 import type { Operation } from "../operations/index.js";
 import type { EditResult } from "./types.js";
 import { Executor } from "./executors/executor.js";
+import { Resolver } from "../resolver/index.js";
 
 export class Editor {
 
     private readonly context: ExecutionContext;
 
     private readonly executors: Executor[];
+    
 
     constructor(graph: RepositoryGraph) {
+        const resolver = new Resolver(graph);
 
         this.context = {
-            graph,
+            resolver,
         };
 
         this.executors = [
