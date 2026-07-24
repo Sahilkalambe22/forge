@@ -22,18 +22,8 @@ export function buildImportRelationships(
         node.document.file.path,
         imported.source,
       );
-      console.log("\n----------------");
-console.log("Importer :", node.document.file.path);
-console.log("Import   :", imported.source);
-console.log("Resolved :", targetPath);
-
       const importedNode =
         graph.findNodeByBasePath(targetPath);
-
-        console.log(
-  "Lookup   :",
-  importedNode?.document.file.path ?? "NOT FOUND",
-);
 
       if (!importedNode) {
         continue;

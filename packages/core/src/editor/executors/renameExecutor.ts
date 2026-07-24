@@ -1,6 +1,9 @@
 // path: packages/core/src/editor/executors/renameExecutor.ts
 
 import type { Operation, RenameOperation } from "../../operations/index.js";
+
+import { renameComponent } from "../../refactor/react/index.js";
+
 import type { ExecutionContext } from "../context.js";
 import type { Executor } from "./executor.js";
 import type { EditResult } from "../types.js";
@@ -47,10 +50,32 @@ export class RenameExecutor implements Executor {
             };
         }
 
-        return {
-            success: true,
-            edits: [],
-            diagnostics: [],
+        switch (entity.type) {
+
+            case "component": {
+
+                const edit = renameComponent(
+                    node.document,
+                    entity.name,
+                    rename.data.newName,
+                );
+
+                return {
+                    success: true,
+                    edits: [edit],
+                    diagnostics: [],
+                };
+            }
+
+            default:
+                return {
+                    success: false,
+                    edits: [],
+                    diagnostics: [
+                        `Rename is not supported for entity type: ${entity.type}`,
+                    ],
+                };
         }
     }
+
 }

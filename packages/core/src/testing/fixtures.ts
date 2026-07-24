@@ -11,6 +11,7 @@ import type { ResolvedNode } from "../resolver/types.js";
 import type { SourceFile } from "../shared/types.js";
 import type { Document } from "../parser/types.js";
 import { SymbolTable } from "../symbols/index.js";
+import { parseDocument } from "../parser/index.js";
 import {
   componentEntityId,
 } from "../graph/utils.js";
@@ -27,55 +28,50 @@ export function createSourceFile(path: string): SourceFile {
   };
 }
 
+
 export function createParsedDocument(
-  path: string,
-  options?: {
-    language?: ParsedDocument["language"];
-    imports?: ImportMetadata[];
-    exports?: ParsedDocument["exports"];
-  },
+    path: string,
+    options?: {
+        content?: string;
+        language?: ParsedDocument["language"];
+    },
 ): ParsedDocument {
-  const file = createSourceFile(path);
 
-  return {
-    file,
-    content: "",
-    language: options?.language ?? "tsx",
-    ast: {} as File,
+    const content =
+        options?.content ?? "";
 
-    imports: options?.imports ?? [],
-    exports: options?.exports ?? [],
+    const document = parseDocument({
+        file: createSourceFile(path),
+        content,
+        language: options?.language ?? "typescript",
+    });
 
-    express: {
-      routes: [],
-    },
+    if (!document) {
+        throw new Error(
+            `Failed to parse ${path}`,
+        );
+    }
 
-    react: {
-      components: [],
-    },
-
-    mongoose: {
-      models: [],
-    },
-  };
+    return document;
 }
 
 export function createGraphNode(
   path: string,
   options?: {
+    content?: string;
     language?: ParsedDocument["language"];
-    imports?: ImportMetadata[];
-    exports?: ParsedDocument["exports"];
     entities?: RepositoryEntity[];
   },
 ): GraphNode {
+
   return {
     document: createParsedDocument(path, {
+      content: options?.content,
       language: options?.language,
-      imports: options?.imports,
-      exports: options?.exports,
     }),
+
     symbols: new SymbolTable(),
+
     entities: options?.entities ?? [],
   };
 }

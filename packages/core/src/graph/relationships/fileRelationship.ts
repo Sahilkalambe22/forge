@@ -1,4 +1,4 @@
-// path: packages/core/src/graph/fileRelationship.ts
+// path: packages/core/src/graph/relationships/fileRelationship.ts
 
 export type FileRelationshipType = "imports";
 

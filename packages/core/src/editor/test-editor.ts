@@ -17,12 +17,18 @@ const graph = new RepositoryGraph();
 
 graph.addNode(
     createGraphNode("src/App.tsx", {
+        content: `
+function App() {
+    return <App />;
+}
+
+export default App;
+`,
         entities: [
             createComponentEntity(),
         ],
     }),
 );
-
 const editor = new Editor(graph);
 
 const operation: RenameOperation = {
@@ -43,7 +49,20 @@ const operation: RenameOperation = {
 const result = editor.execute(operation);
 
 assert.equal(result.success, true);
-assert.equal(result.edits.length, 0);
+assert.equal(result.edits.length, 1);
 assert.equal(result.diagnostics.length, 0);
+
+const edit = result.edits[0];
+
+assert.equal(edit.path, "src/App.tsx");
+
+assert.notEqual(
+    edit.original,
+    edit.updated,
+);
+
+assert.ok(
+    edit.updated.includes("Dashboard"),
+);
 
 console.log("✓ Editor tests passed");
