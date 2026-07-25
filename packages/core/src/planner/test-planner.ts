@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 
 import { RepositoryGraph } from "../graph/index.js";
-import { RepositorySearch } from "../search/index.js";
+import { RepositorySearch } from "../intelligence/index.js";
 import { Planner } from "./planner.js";
 
 import {

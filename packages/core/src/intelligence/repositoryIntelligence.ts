@@ -1,9 +1,9 @@
-// path: packages/core/src/search/search.ts
+// path: packages\core\src\intelligence\repositoryIntelligence.ts
 
 import { RepositoryGraph } from "../graph/index.js";
 import type { RepositoryEntity } from "../graph/types.js";
 
-export class RepositorySearch {
+export class  RepositoryIntelligence{
     constructor(
         private readonly graph: RepositoryGraph,
     ) {}

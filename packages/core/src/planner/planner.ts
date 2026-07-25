@@ -1,6 +1,6 @@
 // path: packages/core/src/planner/planner.ts
 
-import { RepositorySearch } from "../search/index.js";
+import { RepositorySearch } from "../intelligence/index.js";
 import type { PlannerTask } from "./task.js";
 import type { PlannerResult } from "./types.js";
 import type { RenameOperation } from "../operations/index.js";

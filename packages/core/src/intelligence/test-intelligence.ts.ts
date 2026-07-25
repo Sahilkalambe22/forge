@@ -1,9 +1,9 @@
-// path: packages/core/src/search/test-search.ts
+// path: packages/core/src/search/test-intelligence.ts
 
 import assert from "node:assert/strict";
 
 import { RepositoryGraph } from "../graph/index.js";
-import { RepositorySearch } from "./search.js";
+import { RepositoryIntelligence } from "./repositoryIntelligence.js";
 import { componentEntityId } from "../graph/utils.js";
 
 import {
@@ -28,7 +28,7 @@ graph.addNode(
   }),
 );
 
-const search = new RepositorySearch(graph);
+const search = new RepositoryIntelligence(graph);
 
 assert.equal(
   search.findEntityById(
