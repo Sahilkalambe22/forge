@@ -2,7 +2,7 @@
 
 import { RenameExecutor } from "./executors/index.js";
 import type { ExecutionContext } from "./context.js";
-import type { RepositoryGraph } from "../graph/index.js";
+import type { RepositoryGraph } from "../graph/graph.js";
 import type { Operation } from "../operations/index.js";
 import type { EditResult } from "./types.js";
 import { Executor } from "./executors/executor.js";
@@ -12,7 +12,7 @@ export class Editor {
 
     private readonly context: ExecutionContext;
 
-    private readonly executors: Executor[];
+    private readonly executors: readonly Executor[];
     
 
     constructor(graph: RepositoryGraph) {

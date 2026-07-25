@@ -18,31 +18,15 @@ export function renameComponent(
     newName: string,
 ): FileEdit {
 
-    const ast = document.ast;
+    const { ast } = document;
 
-    renameComponentDeclaration(
-        ast,
-        oldName,
-        newName,
-    );
+    renameComponentDeclaration(ast,oldName,newName);
 
-    renameComponentExports(
-        ast,
-        oldName,
-        newName,
-    );
+    renameComponentExports(ast,oldName,newName);
 
-    renameComponentImports(
-        ast,
-        oldName,
-        newName,
-    );
+    renameComponentImports(ast,oldName,newName);
 
-    renameJSXReferences(
-        ast,
-        oldName,
-        newName,
-    );
+    renameJSXReferences(ast,oldName,newName);
 
     return {
         path: document.file.path,

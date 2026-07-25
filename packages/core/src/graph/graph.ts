@@ -52,13 +52,14 @@ export class RepositoryGraph {
   }
 
   removeNode(path: string): boolean {
-    // We'll improve this later to clean indexes too.
-    return this.nodes.delete(path);
-  }
+  throw new Error(
+    "RepositoryGraph.removeNode is not implemented.",
+  );
+}
 
-  getNodes(): GraphNode[] {
-    return [...this.nodes.values()];
-  }
+  getNodes(): readonly GraphNode[] {
+  return [...this.nodes.values()];
+}
 
   clear(): void {
     this.nodes.clear();
@@ -79,7 +80,7 @@ export class RepositoryGraph {
     this.relationships.push(relationship);
   }
 
-  getRelationships(): Relationship[] {
+  getRelationships(): readonly Relationship[] {
     return [...this.relationships];
   }
 
@@ -103,7 +104,7 @@ export class RepositoryGraph {
   // Entity API
   // --------------------------------------------------
 
-  getEntities(): RepositoryEntity[] {
+  getEntities(): readonly RepositoryEntity[] {
     return this.entityIndex.getAll();
   }
 

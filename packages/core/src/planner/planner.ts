@@ -1,13 +1,13 @@
 // path: packages/core/src/planner/planner.ts
 
-import { RepositorySearch } from "../intelligence/index.js";
+import { RepositoryIntelligence } from "../intelligence/index.js";
 import type { PlannerTask } from "./task.js";
 import type { PlannerResult } from "./types.js";
 import type { RenameOperation } from "../operations/index.js";
 
 export class Planner {
     constructor(
-        private readonly search: RepositorySearch,
+        private readonly intelligence: RepositoryIntelligence,
     ) {}
 
     plan(task: PlannerTask): PlannerResult {
@@ -18,7 +18,7 @@ export class Planner {
     }
 
     private planRename(task: PlannerTask): PlannerResult {
-        const entity = this.search.findEntitiesByName(task.target.name)
+        const entity = this.intelligence.findEntitiesByName(task.target.name)
             .find(e => e.type === task.target.type);
 
         if (!entity) {

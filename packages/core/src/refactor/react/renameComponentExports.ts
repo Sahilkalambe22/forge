@@ -19,33 +19,36 @@ export function renameComponentExports(
         ExportDefaultDeclaration(path) {
             const declaration = path.node.declaration;
 
-            if (
-                declaration.type === "Identifier" &&
-                declaration.name === oldName
-            ) {
-                declaration.name = newName;
-                changed = true;
+            if (declaration.type !== "Identifier") {
+                return;
             }
+
+            if (declaration.name !== oldName) {
+                return;
+            }
+
+            declaration.name = newName;
+            changed = true;
         },
 
         ExportSpecifier(path) {
-    const { local, exported } = path.node;
+            const { local, exported } = path.node;
 
-    if (local.name !== oldName) {
-        return;
-    }
+            if (local.name !== oldName) {
+                return;
+            }
 
-    local.name = newName;
+            local.name = newName;
 
-    if (
-        exported.type === "Identifier" &&
-        exported.name === oldName
-    ) {
-        exported.name = newName;
-    }
+            if (
+                exported.type === "Identifier" &&
+                exported.name === oldName
+            ) {
+                exported.name = newName;
+            }
 
-    changed = true;
-}
+            changed = true;
+        }
 
     });
 

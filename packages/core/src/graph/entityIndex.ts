@@ -17,17 +17,9 @@ export class EntityIndex {
   add(entity: RepositoryEntity): void {
     this.byId.set(entity.id, entity);
 
-    const byName = this.byName.get(entity.name) ?? [];
-    byName.push(entity);
-    this.byName.set(entity.name, byName);
-
-    const byFile = this.byFile.get(entity.file) ?? [];
-    byFile.push(entity);
-    this.byFile.set(entity.file, byFile);
-
-    const byType = this.byType.get(entity.type) ?? [];
-    byType.push(entity);
-    this.byType.set(entity.type, byType);
+    this.addToIndex(this.byName, entity.name, entity);
+    this.addToIndex(this.byFile, entity.file, entity);
+    this.addToIndex(this.byType, entity.type, entity);
   }
 
   clear(): void {
@@ -57,5 +49,20 @@ export class EntityIndex {
     type: RepositoryEntity["type"],
   ): RepositoryEntity[] {
     return this.byType.get(type) ?? [];
+  }
+
+  private addToIndex<K>(
+    index: Map<K, RepositoryEntity[]>,
+    key: K,
+    entity: RepositoryEntity,
+  ): void {
+    const entries = index.get(key);
+
+    if (entries) {
+      entries.push(entity);
+      return;
+    }
+
+    index.set(key, [entity]);
   }
 }

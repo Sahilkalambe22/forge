@@ -25,20 +25,22 @@ export class RenameExecutor implements Executor {
 
     execute(operation: Operation): EditResult {
 
-        const rename = operation as RenameOperation;
+        if (operation.kind !== "rename") {
+            throw new Error(
+                "RenameExecutor received an unsupported operation.",
+            );
+        }
+
+        const rename: RenameOperation = operation;
 
         const resolved = this.context.resolver.resolveEntity(
             rename.entityId,
         );
 
         if (!resolved) {
-            return {
-                success: false,
-                edits: [],
-                diagnostics: [
-                    `Unable to resolve entity: ${rename.entityId}`,
-                ],
-            };
+            return this.failure(
+                `Unable to resolve entity: ${rename.entityId}`,
+            );
         }
 
         const executionContext: EntityExecutionContext = {
@@ -50,15 +52,21 @@ export class RenameExecutor implements Executor {
         const adapter = renameAdapters[resolved.entity.type];
 
         if (!adapter) {
-            return {
-                success: false,
-                edits: [],
-                diagnostics: [
-                    `Rename is not supported for entity type: ${resolved.entity.type}`,
-                ],
-            };
+            return this.failure(
+                `Rename is not supported for entity type: ${resolved.entity.type}`,
+            );
         }
 
         return adapter(executionContext, rename);
+    }
+
+    private failure(
+        diagnostic: string,
+    ): EditResult {
+        return {
+            success: false,
+            edits: [],
+            diagnostics: [diagnostic],
+        };
     }
 }

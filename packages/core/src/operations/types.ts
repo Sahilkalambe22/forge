@@ -2,7 +2,7 @@
 
 import type { RepositoryEntity } from "../graph/types.js";
 
-interface BaseOperation {
+export interface BaseOperation {
     entityType: RepositoryEntity["type"];
     entityId: string;
 }
