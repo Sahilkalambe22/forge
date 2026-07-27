@@ -4,4 +4,4 @@ export * from "./renameComponent.js"
 export * from "./renameComponentDeclaration.js";
 export * from "./renameComponentExports.js";
 export * from "./renameComponentImports.js";
-export * from "./renameJSXReferences.js";
+export * from "./renameComponentReferences.js";

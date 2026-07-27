@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 
 import { RepositoryGraph } from "../graph/index.js";
-import { RepositorySearch } from "../intelligence/index.js";
+import { RepositoryIntelligence } from "../intelligence/index.js";
 import { Planner } from "./planner.js";
 
 import {
@@ -21,7 +21,7 @@ graph.addNode(
   }),
 );
 
-const search = new RepositorySearch(graph);
+const search = new RepositoryIntelligence(graph);
 
 const planner = new Planner(search);
 

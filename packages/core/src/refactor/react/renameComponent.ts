@@ -9,8 +9,15 @@ import {
     renameComponentDeclaration,
     renameComponentExports,
     renameComponentImports,
-    renameJSXReferences,
+    renameComponentReferences,
 } from "./index.js";
+
+const visitors = [
+    renameComponentDeclaration,
+    renameComponentExports,
+    renameComponentImports,
+    renameComponentReferences,
+] as const;
 
 export function renameComponent(
     document: ParsedDocument,
@@ -20,13 +27,9 @@ export function renameComponent(
 
     const { ast } = document;
 
-    renameComponentDeclaration(ast,oldName,newName);
-
-    renameComponentExports(ast,oldName,newName);
-
-    renameComponentImports(ast,oldName,newName);
-
-    renameJSXReferences(ast,oldName,newName);
+    for (const visitor of visitors) {
+        visitor(ast, oldName, newName);
+    }
 
     return {
         path: document.file.path,

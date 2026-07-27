@@ -44,4 +44,4 @@ assert.equal(
   1,
 );
 
-console.log("✓ RepositorySearch tests passed");
+console.log("✓ RepositoryIntelligence tests passed");
