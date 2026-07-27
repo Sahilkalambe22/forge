@@ -18,6 +18,7 @@ import {
 import type {
   ComponentEntity,
 } from "../graph/entities/index.js";
+import { ReferenceTable } from "../references/index.js";
 
 export function createSourceFile(path: string): SourceFile {
   return {
@@ -56,40 +57,45 @@ export function createParsedDocument(
 }
 
 export function createGraphNode(
-  path: string,
-  options?: {
-    content?: string;
-    language?: ParsedDocument["language"];
-    entities?: RepositoryEntity[];
-  },
+    path: string,
+    options?: {
+        content?: string;
+        language?: ParsedDocument["language"];
+        entities?: RepositoryEntity[];
+    },
 ): GraphNode {
+    return {
+        document: createParsedDocument(path, {
+            content: options?.content,
+            language: options?.language,
+        }),
 
-  return {
-    document: createParsedDocument(path, {
-      content: options?.content,
-      language: options?.language,
-    }),
+        symbols: new SymbolTable(),
 
-    symbols: new SymbolTable(),
+        references: new ReferenceTable(),
 
-    entities: options?.entities ?? [],
-  };
+        entities: options?.entities ?? [],
+    };
 }
 
-export function createResolvedNode(
-  path: string,
-  options?: {
-    language?: ParsedDocument["language"];
-    imports?: ImportMetadata[];
-    exports?: ParsedDocument["exports"];
-  },
-): ResolvedNode {
-  return {
-    node: createGraphNode(path, options),
-    imports: [],
-    references: [],
-  };
-}
+// export function createResolvedNode(
+//     path: string,
+//     options?: {
+//         content?: string;
+//         language?: ParsedDocument["language"];
+//         entities?: RepositoryEntity[];
+//     },
+// ): ResolvedNode {
+//     return {
+//         node: createGraphNode(path, {
+//             content: options?.content,
+//             language: options?.language,
+//             entities: options?.entities,
+//         }),
+//         imports: [],
+//         references: [],
+//     };
+// }
 
 export function createDocument(
   path: string,
