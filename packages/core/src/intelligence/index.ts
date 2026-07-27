@@ -1,4 +1,4 @@
-// path: packages/core/src/search/index.ts
+// path: packages\core\src\intelligence\index.ts
 
 export * from "./repositoryIntelligence.js";
 export * from "./types.js";

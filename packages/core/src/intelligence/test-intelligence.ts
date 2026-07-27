@@ -1,4 +1,4 @@
-// path: packages/core/src/search/test-intelligence.ts
+// path: packages\core\src\intelligence\test-intelligence.ts
 
 import assert from "node:assert/strict";
 

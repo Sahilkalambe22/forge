@@ -1,0 +1,1 @@
+// path: packages\core\src\intelligence\types.ts
