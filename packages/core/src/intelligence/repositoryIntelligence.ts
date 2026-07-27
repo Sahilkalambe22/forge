@@ -1,10 +1,13 @@
-// path: packages\core\src\intelligence\repositoryIntelligence.ts
+// packages/core/src/intelligence/repositoryIntelligence.ts
 
 import { RepositoryGraph } from "../graph/graph.js";
 import type {
     GraphNode,
     RepositoryEntity,
 } from "../graph/types.js";
+
+import { Resolver } from "../resolver/index.js";
+import type { ResolvedReference } from "../resolver/index.js";
 
 /**
  * High-level repository query API.
@@ -13,9 +16,13 @@ import type {
  * instead of accessing RepositoryGraph directly.
  */
 export class RepositoryIntelligence {
+    private readonly resolver: Resolver;
+
     constructor(
         private readonly graph: RepositoryGraph,
-    ) {}
+    ) {
+        this.resolver = new Resolver(graph);
+    }
 
     findNode(
         path: string,
@@ -39,5 +46,31 @@ export class RepositoryIntelligence {
         type: RepositoryEntity["type"],
     ): readonly RepositoryEntity[] {
         return this.graph.findEntitiesByType(type);
+    }
+
+    findReferences(
+        entityId: string,
+    ): ResolvedReference[] {
+        const resolvedEntity =
+            this.resolver.resolveEntity(entityId);
+
+        if (!resolvedEntity) {
+            return [];
+        }
+
+        const references: ResolvedReference[] = [];
+
+        for (const node of this.resolver.resolveGraph()) {
+            for (const reference of node.references) {
+                if (
+                    reference.symbol?.id ===
+                    resolvedEntity.entity.name
+                ) {
+                    references.push(reference);
+                }
+            }
+        }
+
+        return references;
     }
 }
