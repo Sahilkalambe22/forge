@@ -13,7 +13,6 @@ export function buildRepositoryGraph(
 ): RepositoryGraph {
     const graph = new RepositoryGraph();
 
-    // PASS 1
     for (const document of documents) {
         const symbols = buildSymbols(document);
         const references = buildReferences(document);
@@ -27,7 +26,6 @@ export function buildRepositoryGraph(
         });
     }
 
-    // PASS 2
     buildRelationships(graph);
 
     return graph;

@@ -65,9 +65,6 @@ export function analyzeExports(ast: File): ExportMetadata[] {
         }
       }
 
-      // export { foo }
-      // export { foo as bar }
-      // export { foo } from "./utils"
       for (const specifier of specifiers) {
         if (specifier.type !== "ExportSpecifier") {
           continue;

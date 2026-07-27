@@ -18,10 +18,6 @@ function shouldSkipIdentifier(
         return false;
     }
 
-    //
-    // declarations
-    //
-
     if (
         t.isFunctionDeclaration(parent) &&
         parent.id === path.node
@@ -43,10 +39,6 @@ function shouldSkipIdentifier(
         return true;
     }
 
-    //
-    // imports
-    //
-
     if (
         t.isImportSpecifier(parent) ||
         t.isImportDefaultSpecifier(parent) ||
@@ -54,10 +46,6 @@ function shouldSkipIdentifier(
     ) {
         return true;
     }
-
-    //
-    // exports
-    //
 
     if (
         t.isExportSpecifier(parent)

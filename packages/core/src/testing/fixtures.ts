@@ -78,25 +78,6 @@ export function createGraphNode(
     };
 }
 
-// export function createResolvedNode(
-//     path: string,
-//     options?: {
-//         content?: string;
-//         language?: ParsedDocument["language"];
-//         entities?: RepositoryEntity[];
-//     },
-// ): ResolvedNode {
-//     return {
-//         node: createGraphNode(path, {
-//             content: options?.content,
-//             language: options?.language,
-//             entities: options?.entities,
-//         }),
-//         imports: [],
-//         references: [],
-//     };
-// }
-
 export function createDocument(
   path: string,
   content = "",

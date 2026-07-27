@@ -22,7 +22,6 @@ export function visitModels(
     CallExpression(path) {
       const callee = path.node.callee;
 
-      // model(...)
       if (t.isIdentifier(callee)) {
         if (!isModelFunction(callee)) {
           return;
@@ -40,8 +39,7 @@ export function visitModels(
 
         return;
       }
-
-      // mongoose.model(...)
+      
       if (
         t.isMemberExpression(callee) &&
         t.isIdentifier(callee.object) &&
