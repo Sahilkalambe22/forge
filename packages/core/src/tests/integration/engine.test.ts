@@ -17,6 +17,7 @@ import {
 import { RepositoryIntelligence } from "../../intelligence/index.js";
 import { Planner } from "../../planner/index.js";
 import { Editor } from "../../editor/index.js";
+import { ReferenceTable } from "../../references/referenceTable.js";
 
 async function main(): Promise<void> {
     console.log("");
@@ -61,6 +62,7 @@ async function main(): Promise<void> {
             graph.addNode({
                 document: parsed,
                 symbols: new SymbolTable(),
+                references: new ReferenceTable(),
                 entities: buildEntities(parsed),
             });
 

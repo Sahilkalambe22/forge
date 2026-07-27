@@ -9,6 +9,7 @@ import { RepositoryGraph } from "./graph.js";
 import { buildRelationships } from "./relationships/index.js";
 import { loadDocument } from "../loader/index.js";
 import { SymbolTable } from "../symbols/index.js";
+import { ReferenceTable } from "../references/referenceTable.js";
 
 async function main(): Promise<void> {
   const { index } = await scanRepository();
@@ -33,6 +34,7 @@ for (const file of index.sourceFiles) {
     graph.addNode({
       document: parsed,
         symbols: new SymbolTable(),
+        references : new ReferenceTable,
       entities,
     });
   } catch (error) {

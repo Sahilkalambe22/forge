@@ -7,11 +7,14 @@ import type {
   ModelEntity,
 } from "./entities/index.js";
 import type { SymbolTable } from "../symbols/index.js";
+import type { ReferenceTable } from "../references/index.js";
 
 export interface GraphNode {
   document: ParsedDocument;
   symbols: SymbolTable;
+  references: ReferenceTable;
   entities: RepositoryEntity[];
+
 }
 
 export interface GraphEdge {

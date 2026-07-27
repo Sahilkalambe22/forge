@@ -20,4 +20,9 @@ export class ReferenceTable {
   findById(id: string): CodeReference | undefined {
     return this.references.get(id);
   }
+  findByName(name: string): CodeReference[] {
+    return this.getReferences().filter(
+        reference => reference.name === name,
+    );
+}
 }
