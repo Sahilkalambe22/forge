@@ -42,6 +42,17 @@ export class RepositoryIntelligence {
         return this.graph.findEntitiesByName(name);
     }
 
+    findEntityByName(
+        type: RepositoryEntity["type"],
+        name: string,
+    ): RepositoryEntity | undefined {
+        return this.graph
+            .findEntitiesByName(name)
+            .find(
+                entity => entity.type === type,
+            );
+    }
+
     findEntitiesByType(
         type: RepositoryEntity["type"],
     ): readonly RepositoryEntity[] {

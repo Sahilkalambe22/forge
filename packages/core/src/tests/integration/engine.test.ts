@@ -97,6 +97,10 @@ async function main(): Promise<void> {
         stats.fileRelationshipCount > 0,
         "Expected at least one file relationship.",
     );
+    assert(
+        stats.entityRelationshipCount > 0,
+        "Expected at least one component relationship.",
+    );
 
     console.log("✓ Graph");
 
@@ -170,6 +174,19 @@ async function main(): Promise<void> {
     console.log("✓ Editor");
     console.log(`  File Edits  : ${editorEditCount}`);
     console.log(`  Diagnostics : ${editorDiagnosticCount}`);
+
+    console.log("");
+    console.log("Component Relationships");
+    console.log("-----------------------");
+
+    for (const relationship of graph.getRelationships()) {
+        const from = graph.findEntityById(relationship.from);
+        const to = graph.findEntityById(relationship.to);
+
+        console.log(
+            `${from?.name} --${relationship.type}--> ${to?.name}`,
+        );
+    }
 
     //
     // Summary
@@ -247,3 +264,4 @@ main().catch((error) => {
     console.error(error);
     process.exit(1);
 });
+
