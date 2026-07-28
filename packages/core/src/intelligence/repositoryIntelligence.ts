@@ -73,7 +73,7 @@ export class RepositoryIntelligence {
         for (const node of this.resolver.resolveGraph()) {
             for (const reference of node.references) {
                 if (
-                    reference.symbol?.id ===
+                    reference.symbol?.name ===
                     resolvedEntity.entity.name
                 ) {
                     references.push(reference);
