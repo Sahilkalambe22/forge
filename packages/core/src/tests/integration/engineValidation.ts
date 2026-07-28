@@ -1,4 +1,4 @@
-// path: packages/core/src/tests/integration/engine.test.ts
+// path: packages\core\src\tests\integration\engineValidation.ts
 
 import assert from "node:assert/strict";
 
