@@ -5,6 +5,7 @@ import type { CodeReference } from "../references/reference.js";
 import type { CodeSymbol } from "../symbols/symbol.js";
 
 export interface ResolvedReference {
+  node: GraphNode;
   reference: CodeReference;
   symbol: CodeSymbol | null;
 }

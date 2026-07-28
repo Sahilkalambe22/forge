@@ -116,6 +116,7 @@ export class Resolver {
       }
 
       resolved.push({
+        node,
         reference,
         symbol,
       });

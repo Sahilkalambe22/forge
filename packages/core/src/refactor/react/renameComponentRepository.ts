@@ -25,6 +25,12 @@ export function renameComponentRepository(
 
     const affectedFiles = new Set<string>();
 
+    for (const reference of references) {
+        affectedFiles.add(
+            reference.node.document.file.path,
+        );
+    }
+
     const edits: FileEdit[] = [];
 
     return edits;
