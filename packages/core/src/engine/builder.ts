@@ -1,11 +1,13 @@
 // packages/core/src/engine/builder.ts
 
-import { RepositoryGraph } from "../graph/index.js";
-
+import { buildRepository } from "../repository/index.js";
 import { createEngine } from "./factory.js";
 
-export function createForgeEngine(
-    graph: RepositoryGraph,
+export async function createForgeEngine(
+    projectRoot?: string,
 ) {
+    const graph =
+        await buildRepository(projectRoot);
+
     return createEngine(graph);
 }

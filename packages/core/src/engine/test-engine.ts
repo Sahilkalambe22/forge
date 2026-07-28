@@ -1,13 +1,10 @@
-// path: packages/core/src/engine/test-engine.ts
+// packages/core/src/engine/test-engine.ts
 
 import assert from "node:assert/strict";
 
-import { RepositoryGraph } from "../graph/index.js";
 import { createForgeEngine } from "./builder.js";
 
-const graph = new RepositoryGraph();
-
-const engine = createForgeEngine(graph);
+const engine = await createForgeEngine();
 
 // Public API
 assert.ok(engine.graph);
