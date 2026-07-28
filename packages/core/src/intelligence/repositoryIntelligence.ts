@@ -24,11 +24,11 @@ export class RepositoryIntelligence {
         this.resolver = new Resolver(graph);
     }
 
-    findNode(
-        path: string,
-    ): GraphNode | undefined {
-        return this.graph.getNode(path);
-    }
+    findFile(
+    path: string,
+): GraphNode | undefined {
+    return this.graph.getNode(path);
+}
 
     findEntityById(
         id: string,
@@ -90,4 +90,83 @@ export class RepositoryIntelligence {
 
         return references;
     }
+
+
+    getDependencies(
+        entityId: string,
+    ): readonly RepositoryEntity[] {
+        const relationships =
+            this.graph.findRelationshipsFrom(entityId);
+
+        const dependencies: RepositoryEntity[] = [];
+
+        for (const relationship of relationships) {
+            const entity = this.graph.findEntityById(
+                relationship.to,
+            );
+
+            if (entity) {
+                dependencies.push(entity);
+            }
+        }
+
+        return dependencies;
+    }
+
+    getDependents(
+        entityId: string,
+    ): readonly RepositoryEntity[] {
+        const relationships =
+            this.graph.findRelationshipsTo(entityId);
+
+        const dependents: RepositoryEntity[] = [];
+
+        for (const relationship of relationships) {
+            const entity = this.graph.findEntityById(
+                relationship.from,
+            );
+
+            if (entity) {
+                dependents.push(entity);
+            }
+        }
+
+        return dependents;
+    }
+
+
+
+getFileDependencies(
+    path: string,
+): readonly GraphNode[] {
+    return this.graph
+        .getOutgoingFileRelationships(path)
+        .map(
+            relationship =>
+                this.graph.getNode(
+                    relationship.target,
+                ),
+        )
+        .filter(
+            (node): node is GraphNode =>
+                node !== undefined,
+        );
+}
+
+getFileDependents(
+    path: string,
+): readonly GraphNode[] {
+    return this.graph
+        .getIncomingFileRelationships(path)
+        .map(
+            relationship =>
+                this.graph.getNode(
+                    relationship.source,
+                ),
+        )
+        .filter(
+            (node): node is GraphNode =>
+                node !== undefined,
+        );
+}
 }

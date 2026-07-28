@@ -4,7 +4,10 @@ import assert from "node:assert/strict";
 
 import { RepositoryGraph } from "../graph/index.js";
 import { RepositoryIntelligence } from "./repositoryIntelligence.js";
-import { componentEntityId } from "../graph/utils.js";
+import {
+  componentEntityId,
+  fileRelationshipId,
+} from "../graph/utils.js";
 
 import {
   createGraphNode,
@@ -28,34 +31,146 @@ graph.addNode(
   }),
 );
 
-const search = new RepositoryIntelligence(graph);
+graph.addNode(
+  createGraphNode("src/Button.tsx", {
+    entities: [
+      createComponentEntity({
+        id: componentEntityId(
+          "src/Button.tsx",
+          "Button",
+        ),
+        name: "Button",
+        file: "src/Button.tsx",
+      }),
+    ],
+  }),
+);
+
+graph.addNode(
+  createGraphNode("src/Icon.tsx", {
+    entities: [
+      createComponentEntity({
+        id: componentEntityId(
+          "src/Icon.tsx",
+          "Icon",
+        ),
+        name: "Icon",
+        file: "src/Icon.tsx",
+      }),
+    ],
+  }),
+);
+
+// App -> Button
+graph.addFileRelationship({
+  id: fileRelationshipId(
+    "src/App.tsx",
+    "src/Button.tsx",
+  ),
+  type: "imports",
+  source: "src/App.tsx",
+  target: "src/Button.tsx",
+});
+
+// Button -> Icon
+graph.addFileRelationship({
+  id: fileRelationshipId(
+    "src/Button.tsx",
+    "src/Icon.tsx",
+  ),
+  type: "imports",
+  source: "src/Button.tsx",
+  target: "src/Icon.tsx",
+});
+
+const intelligence = new RepositoryIntelligence(graph);
+
+// ---------------------------------------------------------------------
+// Entity Queries
+// ---------------------------------------------------------------------
 
 assert.equal(
-  search.findEntityById(
+  intelligence.findEntityById(
     componentEntityId(
-        "src/App.tsx",
-        "App",
+      "src/App.tsx",
+      "App",
     ),
-)?.name, "App"
+  )?.name,
+  "App",
 );
 
 assert.equal(
-  search.findEntitiesByType("component").length,
+  intelligence.findEntitiesByType("component").length,
+  3,
+);
+
+assert.equal(
+  intelligence.findEntitiesByFile(
+    "src/App.tsx",
+  ).length,
   1,
 );
 
 assert.equal(
-    search.findEntitiesByFile(
-        "src/App.tsx",
-    ).length,
-    1,
+  intelligence.findEntitiesByFile(
+    "src/App.tsx",
+  )[0]?.name,
+  "App",
+);
+
+// ---------------------------------------------------------------------
+// File Queries
+// ---------------------------------------------------------------------
+
+assert.equal(
+  intelligence.findFile(
+    "src/App.tsx",
+  )?.document.file.path,
+  "src/App.tsx",
 );
 
 assert.equal(
-    search.findEntitiesByFile(
-        "src/App.tsx",
-    )[0]?.name,
-    "App",
+  intelligence.getFileDependencies(
+    "src/App.tsx",
+  ).length,
+  1,
 );
 
-console.log("✓ RepositoryIntelligence tests passed");
+assert.equal(
+  intelligence.getFileDependencies(
+    "src/App.tsx",
+  )[0]?.document.file.path,
+  "src/Button.tsx",
+);
+
+assert.equal(
+  intelligence.getFileDependencies(
+    "src/Button.tsx",
+  )[0]?.document.file.path,
+  "src/Icon.tsx",
+);
+
+assert.equal(
+  intelligence.getFileDependents(
+    "src/Icon.tsx",
+  ).length,
+  1,
+);
+
+assert.equal(
+  intelligence.getFileDependents(
+    "src/Icon.tsx",
+  )[0]?.document.file.path,
+  "src/Button.tsx",
+);
+
+assert.equal(
+  intelligence.getFileDependents(
+    "src/Button.tsx",
+  )[0]?.document.file.path,
+  "src/App.tsx",
+);
+
+console.log(
+  "✓ RepositoryIntelligence tests passed",
+);
