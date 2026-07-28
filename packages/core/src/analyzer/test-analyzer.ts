@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 
 import { Analyzer } from "./analyzer.js";
 import { RepositoryIntelligence } from "../intelligence/index.js";
+import { Resolver } from "../resolver/index.js";
 import {
     RepositoryGraph,
     fileRelationshipId,
@@ -49,8 +50,14 @@ graph.addFileRelationship({
     target: "src/Button.tsx",
 });
 
+const resolver =
+    new Resolver(graph);
+
 const intelligence =
-    new RepositoryIntelligence(graph);
+    new RepositoryIntelligence(
+        graph,
+        resolver,
+    );
 
 const analyzer =
     new Analyzer(intelligence);

@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 
 import { RepositoryGraph } from "../graph/index.js";
 import { RepositoryIntelligence } from "./repositoryIntelligence.js";
+import { Resolver } from "../resolver/index.js";
 import {
   componentEntityId,
   fileRelationshipId,
@@ -82,8 +83,8 @@ graph.addFileRelationship({
   source: "src/Button.tsx",
   target: "src/Icon.tsx",
 });
-
-const intelligence = new RepositoryIntelligence(graph);
+const resolver = new Resolver(graph);
+const intelligence = new RepositoryIntelligence(graph, resolver);
 
 // ---------------------------------------------------------------------
 // Entity Queries

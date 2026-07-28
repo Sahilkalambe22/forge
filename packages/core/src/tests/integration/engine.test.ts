@@ -8,6 +8,7 @@ import { buildRepository } from "../../repository/index.js";
 import { RepositoryIntelligence } from "../../intelligence/index.js";
 import { Planner } from "../../planner/index.js";
 import { Editor } from "../../editor/index.js";
+import { Resolver } from "../../resolver/index.js";
 
 async function main(): Promise<void> {
     console.log("");
@@ -61,8 +62,9 @@ async function main(): Promise<void> {
     // Repository Intelligence
     //
 
-    const intelligence =
-        new RepositoryIntelligence(graph);
+    const resolver = new Resolver(graph);
+
+    const intelligence =  new RepositoryIntelligence(graph, resolver);
 
     const components =
         intelligence.findEntitiesByType("component");
@@ -124,7 +126,7 @@ async function main(): Promise<void> {
 
     console.log("✓ Planner");
 
-    const editor = new Editor(graph);
+    const editor = new Editor(resolver);
 
     const result =
         editor.execute(operations[0]);

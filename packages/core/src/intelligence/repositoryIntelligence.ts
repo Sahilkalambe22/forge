@@ -9,20 +9,13 @@ import type {
 import { Resolver } from "../resolver/index.js";
 import type { ResolvedReference } from "../resolver/index.js";
 
-/**
- * High-level repository query API.
- *
- * Higher-level packages should depend on this class
- * instead of accessing RepositoryGraph directly.
- */
 export class RepositoryIntelligence {
-    private readonly resolver: Resolver;
+    
 
     constructor(
         private readonly graph: RepositoryGraph,
-    ) {
-        this.resolver = new Resolver(graph);
-    }
+        private readonly resolver: Resolver,
+    ){}
 
     findFile(
         path: string,

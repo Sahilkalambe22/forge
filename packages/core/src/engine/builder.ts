@@ -5,19 +5,29 @@ import { RepositoryIntelligence } from "../intelligence/index.js";
 import { Analyzer } from "../analyzer/index.js";
 import { Planner } from "../planner/index.js";
 import { Editor } from "../editor/index.js";
-
+import { Resolver } from "../resolver/index.js";
 import { ForgeEngine } from "./engine.js";
 
 export function createForgeEngine(
     graph: RepositoryGraph,
 ): ForgeEngine {
-    const intelligence = new RepositoryIntelligence(graph);
+    const resolver =
+    new Resolver(graph);
 
-    const analyzer = new Analyzer(intelligence);
+const intelligence =
+    new RepositoryIntelligence(
+        graph,
+        resolver,
+    );
 
-    const planner = new Planner(intelligence);
+const analyzer =
+    new Analyzer(intelligence);
 
-    const editor = new Editor(graph);
+const planner =
+    new Planner(intelligence);
+
+const editor =
+    new Editor(resolver);
 
     return new ForgeEngine(
         graph,
