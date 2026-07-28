@@ -13,7 +13,7 @@ export function createForgeEngine(
 ): ForgeEngine {
     const intelligence = new RepositoryIntelligence(graph);
 
-    const analyzer = new Analyzer(graph);
+    const analyzer = new Analyzer(intelligence);
 
     const planner = new Planner(intelligence);
 

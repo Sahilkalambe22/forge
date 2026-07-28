@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 
 import { Analyzer } from "./analyzer.js";
+import { RepositoryIntelligence } from "../intelligence/index.js";
 import {
     RepositoryGraph,
     fileRelationshipId,
@@ -48,7 +49,11 @@ graph.addFileRelationship({
     target: "src/Button.tsx",
 });
 
-const analyzer = new Analyzer(graph);
+const intelligence =
+    new RepositoryIntelligence(graph);
+
+const analyzer =
+    new Analyzer(intelligence);
 
 // --------------------------------------------------
 // Component Analyzer
