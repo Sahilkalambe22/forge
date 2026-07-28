@@ -1,7 +1,13 @@
 // packages/core/src/analyzer/test-analyzer.ts
 
+import assert from "node:assert/strict";
+
 import { Analyzer } from "./analyzer.js";
-import { RepositoryGraph } from "../graph/index.js";
+import {
+    RepositoryGraph,
+    fileRelationshipId,
+} from "../graph/index.js";
+
 import {
     createComponentEntity,
     createGraphNode,
@@ -14,10 +20,12 @@ graph.addNode(
         entities: [
             createComponentEntity({
                 name: "App",
+                file: "src/App.tsx",
             }),
         ],
     }),
 );
+
 graph.addNode(
     createGraphNode("src/Button.tsx", {
         entities: [
@@ -29,16 +37,77 @@ graph.addNode(
     }),
 );
 
+// App imports Button
+graph.addFileRelationship({
+    id: fileRelationshipId(
+        "src/App.tsx",
+        "src/Button.tsx",
+    ),
+    type: "imports",
+    source: "src/App.tsx",
+    target: "src/Button.tsx",
+});
+
 const analyzer = new Analyzer(graph);
 
-console.log("=== Components ===");
-console.log(analyzer.components.getComponents());
+// --------------------------------------------------
+// Component Analyzer
+// --------------------------------------------------
 
-console.log();
+assert.deepEqual(
+    analyzer.components.getComponents(),
+    [
+        {
+            name: "App",
+            path: "src/App.tsx",
+        },
+        {
+            name: "Button",
+            path: "src/Button.tsx",
+        },
+    ],
+);
 
-console.log("=== Dependency Roots ===");
-console.log(analyzer.dependencies.findRoots());
+// --------------------------------------------------
+// Dependency Analyzer
+// --------------------------------------------------
 
-console.log();
+assert.deepEqual(
+    analyzer.dependencies.getDependencies(
+        "src/App.tsx",
+    ),
+    ["src/Button.tsx"],
+);
 
-console.log("Analyzer facade test passed.");
+assert.deepEqual(
+    analyzer.dependencies.getDependencies(
+        "src/Button.tsx",
+    ),
+    [],
+);
+
+assert.deepEqual(
+    analyzer.dependencies.getDependents(
+        "src/Button.tsx",
+    ),
+    ["src/App.tsx"],
+);
+
+assert.deepEqual(
+    analyzer.dependencies.getDependents(
+        "src/App.tsx",
+    ),
+    [],
+);
+
+assert.deepEqual(
+    analyzer.dependencies.findRoots(),
+    ["src/App.tsx"],
+);
+
+assert.deepEqual(
+    analyzer.dependencies.findLeaves(),
+    ["src/Button.tsx"],
+);
+
+console.log("✓ Analyzer facade test passed");

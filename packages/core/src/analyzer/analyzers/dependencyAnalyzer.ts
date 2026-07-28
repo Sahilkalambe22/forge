@@ -1,72 +1,53 @@
 // packages/core/src/analyzer/analyzers/dependencyAnalyzer.ts
 
-import type { ResolvedNode } from "../../resolver/types.js";
+import { RepositoryIntelligence } from "../../intelligence/index.js";
 
 export class DependencyAnalyzer {
-  constructor(
-    private readonly nodes: ResolvedNode[],
-  ) { }
+    constructor(
+        private readonly intelligence: RepositoryIntelligence,
+    ) {}
 
-  getDependencies(
-    path: string,
-  ): string[] {
-    const node = this.nodes.find(
-      (node) => node.node.document.file.path === path,
-    );
-
-    if (!node) {
-      return [];
+    getDependencies(
+        path: string,
+    ): string[] {
+        return this.intelligence
+            .getFileDependencies(path)
+            .map(node => node.document.file.path);
     }
 
-    return node.imports
-      .map((item) => item.target?.document.file.path ?? null)
-      .filter(
-        (path): path is string => path !== null,
-      );
-  }
-
-  getDependents(
-    path: string,
-  ): string[] {
-    const dependents: string[] = [];
-
-    for (const node of this.nodes) {
-      const dependsOnTarget = node.imports.some(
-        (item) =>
-          item.target?.document.file.path === path,
-      );
-
-      if (dependsOnTarget) {
-        dependents.push(
-          node.node.document.file.path,
-        );
-      }
+    getDependents(
+        path: string,
+    ): string[] {
+        return this.intelligence
+            .getFileDependents(path)
+            .map(node => node.document.file.path);
     }
 
-    return dependents;
-  }
+    findRoots(): string[] {
+        return this.intelligence
+            .getFiles()
+            .filter(
+                file =>
+                    this.getDependents(
+                        file.document.file.path,
+                    ).length === 0,
+            )
+            .map(
+                file => file.document.file.path,
+            );
+    }
 
-  findRoots(): string[] {
-    return this.nodes
-      .map(
-        (node) => node.node.document.file.path,
-      )
-      .filter(
-        (path) =>
-          this.getDependents(path).length === 0,
-      );
-  }
-
-  findLeaves(): string[] {
-    return this.nodes
-      .filter(
-        (node) =>
-          this.getDependencies(
-            node.node.document.file.path,
-          ).length === 0,
-      )
-      .map(
-        (node) => node.node.document.file.path,
-      );
-  }
+    findLeaves(): string[] {
+        return this.intelligence
+            .getFiles()
+            .filter(
+                file =>
+                    this.getDependencies(
+                        file.document.file.path,
+                    ).length === 0,
+            )
+            .map(
+                file => file.document.file.path,
+            );
+    }
 }

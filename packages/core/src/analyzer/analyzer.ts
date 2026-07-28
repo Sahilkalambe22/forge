@@ -1,10 +1,10 @@
 // packages/core/src/analyzer/analyzer.ts
 
 import { RepositoryGraph } from "../graph/index.js";
-import { Resolver } from "../resolver/index.js";
 
 import { ComponentAnalyzer } from "./analyzers/componentAnalyzer.js";
 import { DependencyAnalyzer } from "./analyzers/dependencyAnalyzer.js";
+import { RepositoryIntelligence } from "../intelligence/index.js"
 
 export class Analyzer {
     public readonly dependencies: DependencyAnalyzer;
@@ -14,11 +14,13 @@ export class Analyzer {
     constructor(
         graph: RepositoryGraph,
     ) {
-        const resolver = new Resolver(graph);
+        const intelligence =
+            new RepositoryIntelligence(graph);
 
-        const nodes = resolver.resolveGraph();
+        this.dependencies =
+            new DependencyAnalyzer(intelligence);
 
-        this.dependencies = new DependencyAnalyzer(nodes);
-        this.components = new ComponentAnalyzer(nodes);
+        this.components =
+            new ComponentAnalyzer(intelligence);
     }
 }

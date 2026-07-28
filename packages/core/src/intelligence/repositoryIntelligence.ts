@@ -25,10 +25,10 @@ export class RepositoryIntelligence {
     }
 
     findFile(
-    path: string,
-): GraphNode | undefined {
-    return this.graph.getNode(path);
-}
+        path: string,
+    ): GraphNode | undefined {
+        return this.graph.getNode(path);
+    }
 
     findEntityById(
         id: string,
@@ -91,6 +91,10 @@ export class RepositoryIntelligence {
         return references;
     }
 
+    getFiles(): readonly GraphNode[] {
+        return this.graph.getNodes();
+    }
+
 
     getDependencies(
         entityId: string,
@@ -136,37 +140,37 @@ export class RepositoryIntelligence {
 
 
 
-getFileDependencies(
-    path: string,
-): readonly GraphNode[] {
-    return this.graph
-        .getOutgoingFileRelationships(path)
-        .map(
-            relationship =>
-                this.graph.getNode(
-                    relationship.target,
-                ),
-        )
-        .filter(
-            (node): node is GraphNode =>
-                node !== undefined,
-        );
-}
+    getFileDependencies(
+        path: string,
+    ): readonly GraphNode[] {
+        return this.graph
+            .getOutgoingFileRelationships(path)
+            .map(
+                relationship =>
+                    this.graph.getNode(
+                        relationship.target,
+                    ),
+            )
+            .filter(
+                (node): node is GraphNode =>
+                    node !== undefined,
+            );
+    }
 
-getFileDependents(
-    path: string,
-): readonly GraphNode[] {
-    return this.graph
-        .getIncomingFileRelationships(path)
-        .map(
-            relationship =>
-                this.graph.getNode(
-                    relationship.source,
-                ),
-        )
-        .filter(
-            (node): node is GraphNode =>
-                node !== undefined,
-        );
-}
+    getFileDependents(
+        path: string,
+    ): readonly GraphNode[] {
+        return this.graph
+            .getIncomingFileRelationships(path)
+            .map(
+                relationship =>
+                    this.graph.getNode(
+                        relationship.source,
+                    ),
+            )
+            .filter(
+                (node): node is GraphNode =>
+                    node !== undefined,
+            );
+    }
 }

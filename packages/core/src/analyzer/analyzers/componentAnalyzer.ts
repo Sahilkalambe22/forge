@@ -1,29 +1,19 @@
 // packages/core/src/analyzer/analyzers/componentAnalyzer.ts
 
-import type { ResolvedNode } from "../../resolver/types.js";
-import { ComponentInfo } from "../index.js";
+import { RepositoryIntelligence } from "../../intelligence/index.js";
+import type { ComponentInfo } from "../types.js";
 
 export class ComponentAnalyzer {
-  constructor(
-    private readonly nodes: ResolvedNode[],
-  ) { }
+    constructor(
+        private readonly intelligence: RepositoryIntelligence,
+    ) {}
 
-  getComponents(): ComponentInfo[] {
-    const components: ComponentInfo[] = [];
-
-    for (const node of this.nodes) {
-      for (const entity of node.node.entities) {
-        if (entity.type !== "component") {
-          continue;
-        }
-
-        components.push({
-          name: entity.name,
-          path: entity.file,
-        });
-      }
+    getComponents(): ComponentInfo[] {
+        return this.intelligence
+            .findEntitiesByType("component")
+            .map(component => ({
+                name: component.name,
+                path: component.file,
+            }));
     }
-
-    return components;
-  }
 }
