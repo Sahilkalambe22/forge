@@ -19,4 +19,12 @@ export class Analyzer {
         this.components =
             new ComponentAnalyzer(intelligence);
     }
+
+    getComponents() {
+        return this.components.getComponents();
+    }
+
+    getDependencies(path: string) {
+        return this.dependencies.getDependencies(path);
+    }
 }
