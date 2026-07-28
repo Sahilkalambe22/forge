@@ -44,4 +44,18 @@ assert.equal(
   1,
 );
 
+assert.equal(
+    search.findEntitiesByFile(
+        "src/App.tsx",
+    ).length,
+    1,
+);
+
+assert.equal(
+    search.findEntitiesByFile(
+        "src/App.tsx",
+    )[0]?.name,
+    "App",
+);
+
 console.log("✓ RepositoryIntelligence tests passed");

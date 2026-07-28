@@ -8,7 +8,7 @@ import type { RenameOperation } from "../operations/index.js";
 export class Planner {
     constructor(
         private readonly intelligence: RepositoryIntelligence,
-    ) {}
+    ) { }
 
     plan(task: PlannerTask): PlannerResult {
         switch (task.intent) {
@@ -18,8 +18,10 @@ export class Planner {
     }
 
     private planRename(task: PlannerTask): PlannerResult {
-        const entity = this.intelligence.findEntitiesByName(task.target.name)
-            .find(e => e.type === task.target.type);
+        const entity = this.intelligence.findEntityByName(
+            task.target.type,
+            task.target.name,
+        );
 
         if (!entity) {
             throw new Error(

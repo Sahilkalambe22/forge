@@ -59,6 +59,12 @@ export class RepositoryIntelligence {
         return this.graph.findEntitiesByType(type);
     }
 
+    findEntitiesByFile(
+        file: string,
+    ): readonly RepositoryEntity[] {
+        return this.graph.findEntitiesByFile(file);
+    }
+
     findReferences(
         entityId: string,
     ): ResolvedReference[] {
