@@ -2,17 +2,8 @@
 
 import type { SourceFile } from "../shared/types.js";
 import type { File } from "@babel/types";
-
-export type Language =
-  | "javascript"
-  | "typescript"
-  | "jsx"
-  | "tsx"
-  | "json"
-  | "markdown"
-  | "yaml"
-  | "text"
-  | "unknown";
+import type { Language } from "../shared/language.js";
+export type { Language };
 
 
 export interface ExpressRouteMetadata {

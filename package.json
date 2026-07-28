@@ -12,7 +12,7 @@
     "build": "tsc",
     "test": "vitest",
     "lint": "eslint .",
-    "engine": "tsx packages/core/src/tests/integration/engine.test.ts"
+    "validate": "tsx packages/core/src/tests/integration/engineValidation.ts"
   },
   "engines": {
     "node": ">=22"

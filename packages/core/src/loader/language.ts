@@ -2,40 +2,20 @@
 
 import path from "node:path";
 
-import type { Language } from "../parser/types.js";
+import type { Language } from "../shared/language.js";
 
-export function detectLanguage(
-  filePath: string,
-): Language {
-  const extension = path.extname(filePath);
+const LANGUAGE_MAP: Record<string, Language> = {
+    ".ts": "typescript",
+    ".tsx": "tsx",
+    ".js": "javascript",
+    ".jsx": "jsx",
+    ".json": "json",
+    ".md": "markdown",
+    ".yaml": "yaml",
+    ".yml": "yaml",
+    ".txt": "text",
+};
 
-  switch (extension) {
-    case ".ts":
-      return "typescript";
-
-    case ".tsx":
-      return "tsx";
-
-    case ".js":
-      return "javascript";
-
-    case ".jsx":
-      return "jsx";
-
-    case ".json":
-      return "json";
-    
-    case ".md":
-      return "markdown";
-
-    case ".yaml":
-    case ".yml":
-      return "yaml";
-
-    case ".txt":
-      return "text";
-
-    default:
-      return "unknown";
-  }
+export function detectLanguage(filePath: string): Language {
+    return LANGUAGE_MAP[path.extname(filePath)] ?? "unknown";
 }
