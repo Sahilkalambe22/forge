@@ -1,1 +1,0 @@
-// path: packages/core/src/editor/executors/deleteExecutor.ts
