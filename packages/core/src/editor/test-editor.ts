@@ -2,20 +2,18 @@
 
 import assert from "node:assert/strict";
 
-import { RepositoryGraph } from "../graph/index.js";
+import {
+    createComponentEntity,
+    createGraphNode,
+    createRepositoryGraph,
+    createResolver,
+} from "../testing/fixtures.js";
 import { Editor } from "./editor.js";
 
 import type { RenameOperation } from "../operations/index.js";
 import { componentEntityId } from "../graph/utils.js";
 
-import {
-    createComponentEntity,
-    createGraphNode,
-} from "../testing/fixtures.js";
-
-const graph = new RepositoryGraph();
-
-graph.addNode(
+const graph = createRepositoryGraph([
     createGraphNode("src/App.tsx", {
         content: `
 function App() {
@@ -28,8 +26,11 @@ export default App;
             createComponentEntity(),
         ],
     }),
-);
-const editor = new Editor(graph);
+]);
+
+const resolver = createResolver(graph);
+
+const editor = new Editor(resolver);
 
 const operation: RenameOperation = {
     kind: "rename",

@@ -7,10 +7,11 @@ import type {
   ImportMetadata,
   ParsedDocument,
 } from "../parser/types.js";
-import type { ResolvedNode } from "../resolver/types.js";
+import { Resolver } from "../resolver/index.js";
 import type { SourceFile } from "../shared/types.js";
 import type { Document } from "../parser/types.js";
-import { SymbolTable } from "../symbols/index.js";
+import { buildSymbols } from "../symbols/index.js";
+import { buildReferences } from "../references/index.js";
 import { parseDocument } from "../parser/index.js";
 import {
   componentEntityId,
@@ -18,7 +19,8 @@ import {
 import type {
   ComponentEntity,
 } from "../graph/entities/index.js";
-import { ReferenceTable } from "../references/index.js";
+import { RepositoryGraph } from "../graph/index.js";
+import { RepositoryIntelligence } from "../intelligence/index.js";
 
 export function createSourceFile(path: string): SourceFile {
   return {
@@ -31,51 +33,56 @@ export function createSourceFile(path: string): SourceFile {
 
 
 export function createParsedDocument(
-    path: string,
-    options?: {
-        content?: string;
-        language?: ParsedDocument["language"];
-    },
+  path: string,
+  options?: {
+    content?: string;
+    language?: ParsedDocument["language"];
+  },
 ): ParsedDocument {
 
-    const content =
-        options?.content ?? "";
+  const content =
+    options?.content ?? "";
 
-    const document = parseDocument({
-        file: createSourceFile(path),
-        content,
-        language: options?.language ?? "typescript",
-    });
+  const document = parseDocument({
+    file: createSourceFile(path),
+    content,
+    language: options?.language ?? "typescript",
+  });
 
-    if (!document) {
-        throw new Error(
-            `Failed to parse ${path}`,
-        );
-    }
+  if (!document) {
+    throw new Error(
+      `Failed to parse ${path}`,
+    );
+  }
 
-    return document;
+  return document;
 }
 
 export function createGraphNode(
-    path: string,
-    options?: {
-        content?: string;
-        language?: ParsedDocument["language"];
-        entities?: RepositoryEntity[];
-    },
+  path: string,
+  options?: {
+    content?: string;
+    language?: ParsedDocument["language"];
+    entities?: RepositoryEntity[];
+  },
 ): GraphNode {
-    return {
-        document: createParsedDocument(path, {
-            content: options?.content,
-            language: options?.language,
-        }),
+  const document = createParsedDocument(
+    path,
+    {
+      content: options?.content,
+      language: options?.language,
+    },
+  );
 
-        symbols: new SymbolTable(),
+  return {
+    document,
 
-        references: new ReferenceTable(),
+    symbols: buildSymbols(document),
 
-        entities: options?.entities ?? [],
-    };
+    references: buildReferences(document),
+
+    entities: options?.entities ?? [],
+  };
 }
 
 export function createDocument(
@@ -114,4 +121,31 @@ export function createComponentEntity(
 
     ...overrides,
   };
+}
+
+export function createRepositoryGraph(
+  nodes: GraphNode[],
+): RepositoryGraph {
+  const graph = new RepositoryGraph();
+
+  for (const node of nodes) {
+    graph.addNode(node);
+  }
+
+  return graph;
+}
+
+export function createResolver(
+  graph: RepositoryGraph,
+): Resolver {
+  return new Resolver(graph);
+}
+
+export function createRepositoryIntelligence(
+  graph: RepositoryGraph,
+): RepositoryIntelligence {
+  return new RepositoryIntelligence(
+    graph,
+    createResolver(graph),
+  );
 }
