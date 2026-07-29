@@ -6,6 +6,7 @@ import type { Operation } from "../operations/index.js";
 import type { EditResult } from "./types.js";
 import { Executor } from "./executors/executor.js";
 import { Resolver } from "../resolver/index.js";
+import { RepositoryIntelligence } from "../intelligence/index.js"
 
 export class Editor {
     private readonly context: ExecutionContext;
@@ -14,9 +15,11 @@ export class Editor {
 
     constructor(
         resolver: Resolver,
+        intelligence: RepositoryIntelligence,
     ) {
         this.context = {
             resolver,
+            intelligence,
         };
 
         this.executors = [

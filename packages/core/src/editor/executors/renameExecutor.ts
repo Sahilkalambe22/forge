@@ -45,6 +45,7 @@ export class RenameExecutor implements Executor {
 
         const executionContext: EntityExecutionContext = {
             resolver: this.context.resolver,
+            intelligence: this.context.intelligence,
             node: resolved.node,
             entity: resolved.entity,
         };

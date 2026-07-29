@@ -32,7 +32,7 @@ export function createEngine(
         new Planner(intelligence);
 
     const editor =
-        new Editor(resolver);
+        new Editor(resolver,intelligence);
 
     return new ForgeEngine(
         graph,
