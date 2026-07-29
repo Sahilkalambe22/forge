@@ -6,16 +6,15 @@ import type {
     RepositoryEntity,
 } from "../graph/types.js";
 
-import { Resolver } from "../resolver/index.js";
-import type { ResolvedReference } from "../resolver/index.js";
+import { Resolver, ResolvedReference, ResolvedEntity } from "../resolver/index.js";
 
 export class RepositoryIntelligence {
-    
+
 
     constructor(
         private readonly graph: RepositoryGraph,
         private readonly resolver: Resolver,
-    ){}
+    ) { }
 
     findFile(
         path: string,
@@ -131,8 +130,6 @@ export class RepositoryIntelligence {
         return dependents;
     }
 
-
-
     getFileDependencies(
         path: string,
     ): readonly GraphNode[] {
@@ -165,5 +162,13 @@ export class RepositoryIntelligence {
                 (node): node is GraphNode =>
                     node !== undefined,
             );
+    }
+
+    resolveEntity(
+        entityId: string,
+    ): ResolvedEntity | null {
+        return this.resolver.resolveEntity(
+            entityId,
+        );
     }
 }
