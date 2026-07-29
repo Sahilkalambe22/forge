@@ -6,10 +6,15 @@ import { RepositoryGraph } from "../graph/index.js";
 import { RepositoryIntelligence } from "../intelligence/index.js";
 import { Planner } from "../planner/index.js";
 import { Resolver } from "../resolver/index.js";
+import {
+    FileSystemWorkspace,
+    type Workspace,
+} from "../workspace/index.js";
 import { ForgeEngine } from "./engine.js";
 
 export function createEngine(
     graph: RepositoryGraph,
+    workspace: Workspace = new FileSystemWorkspace(),
 ): ForgeEngine {
     const resolver =
         new Resolver(graph);
@@ -31,9 +36,9 @@ export function createEngine(
 
     return new ForgeEngine(
         graph,
-        intelligence,
         analyzer,
         planner,
         editor,
+        workspace,
     );
 }

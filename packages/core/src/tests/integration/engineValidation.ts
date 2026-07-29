@@ -9,6 +9,7 @@ import { RepositoryIntelligence } from "../../intelligence/index.js";
 import { Planner } from "../../planner/index.js";
 import { Editor } from "../../editor/index.js";
 import { Resolver } from "../../resolver/index.js";
+import { createEngine } from "../../engine/index.js";
 
 async function main(): Promise<void> {
     console.log("");
@@ -64,7 +65,7 @@ async function main(): Promise<void> {
 
     const resolver = new Resolver(graph);
 
-    const intelligence =  new RepositoryIntelligence(graph, resolver);
+    const intelligence = new RepositoryIntelligence(graph, resolver);
 
     const components =
         intelligence.findEntitiesByType("component");
@@ -170,6 +171,32 @@ async function main(): Promise<void> {
     }
 
     //
+    // Engine
+    //
+
+    const engine =
+        createEngine(graph);
+
+    const engineResult =
+        await engine.run({
+            intent: "rename",
+            target: {
+                type: "component",
+                name: components[0].name,
+            },
+            parameters: {
+                newName: `${components[0].name}EngineTest`,
+            },
+        });
+
+    assert.equal(
+        engineResult.success,
+        true,
+    );
+
+    console.log("✓ Engine");
+
+    //
     // Summary
     //
 
@@ -235,17 +262,15 @@ async function main(): Promise<void> {
     console.log("Graph                   PASS");
     console.log("Repository Intelligence PASS");
     console.log(
-        `Planner                ${
-            plannerValidated
-                ? "PASS"
-                : "SKIPPED"
+        `Planner                ${plannerValidated
+            ? "PASS"
+            : "SKIPPED"
         }`,
     );
     console.log(
-        `Editor                 ${
-            editorValidated
-                ? "PASS"
-                : "SKIPPED"
+        `Editor                 ${editorValidated
+            ? "PASS"
+            : "SKIPPED"
         }`,
     );
 

@@ -1,4 +1,4 @@
-// path: packages\core\src\workspace\filesystemworkspace.ts
+// path: packages\core\src\workspace\fileSystemWorkspace.ts
 
 import { writeFile } from "node:fs/promises";
 
