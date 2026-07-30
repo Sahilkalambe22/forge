@@ -1,7 +1,7 @@
 // path: packages\plugin\src\manager.ts
 
 import type { ForgePlugin } from "./plugin.js";
-import type { RepositoryContext } from "./types/repository.js";
+import type { PluginContext } from "./context.js";
 
 import { CapabilityRegistry } from "./registry.js";
 
@@ -9,8 +9,9 @@ export class PluginManager {
 
     private readonly plugins: ForgePlugin[] = [];
 
-    private readonly registry =
-        new CapabilityRegistry();
+    constructor(
+        private readonly registry: CapabilityRegistry,
+    ) {}
 
     register(
         plugin: ForgePlugin,
@@ -18,27 +19,22 @@ export class PluginManager {
         this.plugins.push(plugin);
     }
 
-    async activate(
-        repository: RepositoryContext,
-    ): Promise<void> {
+    async activate(): Promise<void> {
+
+        const context: PluginContext = {
+            registerCapability: capability => {
+                this.registry.register(capability);
+            },
+        };
 
         for (const plugin of this.plugins) {
-
-            if (!plugin.supports(repository)) {
-                continue;
-            }
-
-            await plugin.activate({
-                registerCapability: capability =>
-                    this.registry.register(capability),
-            });
+            await plugin.activate(context);
         }
     }
 
     async deactivate(): Promise<void> {
 
         for (const plugin of this.plugins) {
-
             if (plugin.deactivate) {
                 await plugin.deactivate();
             }
@@ -47,9 +43,5 @@ export class PluginManager {
 
     getPlugins(): readonly ForgePlugin[] {
         return this.plugins;
-    }
-
-    getRegistry(): CapabilityRegistry {
-        return this.registry;
     }
 }

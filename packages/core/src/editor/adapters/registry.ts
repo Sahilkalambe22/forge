@@ -1,6 +1,6 @@
 // path: packages/core/src/editor/adapters/registry.ts
 
-import * as react from "./react/index.js";
+import * as react from "./rename/index.js";
 
 import type { RenameAdapter } from "./types.js";
 
