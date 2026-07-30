@@ -1,4 +1,4 @@
-// path: packages/core/src/refactor/react/test.ts
+// path: packages\core\src\refactor\rename\test.ts
 
 import { strict as assert } from "node:assert";
 
@@ -6,10 +6,10 @@ import { parseDocument } from "../../parser/index.js";
 import { generateCode } from "../../parser/ast/index.js";
 
 import {
-    renameComponentDeclaration,
-    renameComponentExports,
-    renameComponentImports,
-    renameComponentReferences,
+    renameDeclaration,
+    renameExports,
+    renameImports,
+    renameReferences,
 } from "./index.js";
 
 function transform(
@@ -50,7 +50,7 @@ function App() {
     return <div />;
 }
 `,
-        renameComponentDeclaration,
+        renameDeclaration,
     );
 
     assert(output.includes("function Dashboard"));
@@ -67,7 +67,7 @@ const App = () => {
     return <div />;
 };
 `,
-        renameComponentDeclaration,
+        renameDeclaration,
     );
 
     assert(output.includes("const Dashboard"));
@@ -84,7 +84,7 @@ const App = function () {
     return <div />;
 };
 `,
-        renameComponentDeclaration,
+        renameDeclaration,
     );
 
     assert(output.includes("const Dashboard"));
@@ -103,7 +103,7 @@ class App extends React.Component {
     }
 }
 `,
-        renameComponentDeclaration,
+        renameDeclaration,
     );
 
     assert(output.includes("class Dashboard"));
@@ -118,7 +118,7 @@ class App extends React.Component {
         `
 export default App;
 `,
-        renameComponentExports,
+        renameExports,
     );
 
     assert(output.includes("export default Dashboard"));
@@ -133,7 +133,7 @@ export default App;
         `
 export { App };
 `,
-        renameComponentExports,
+        renameExports,
     );
 
     assert(output.includes("export { Dashboard }"));
@@ -148,7 +148,7 @@ export { App };
         `
 export { App as Main };
 `,
-        renameComponentExports,
+        renameExports,
     );
 
     assert(output.includes("Dashboard as Main"));
@@ -163,7 +163,7 @@ export { App as Main };
         `
 import App from "./App";
 `,
-        renameComponentImports,
+        renameImports,
     );
 
     assert(output.includes("import Dashboard"));
@@ -178,7 +178,7 @@ import App from "./App";
         `
 import { App } from "./App";
 `,
-        renameComponentImports,
+        renameImports,
     );
 
     assert(output.includes("{ Dashboard }"));
@@ -193,7 +193,7 @@ import { App } from "./App";
         `
 import { App as Main } from "./App";
 `,
-        renameComponentImports,
+        renameImports,
     );
 
     assert(output.includes("Dashboard as Main"));
@@ -208,7 +208,7 @@ import { App as Main } from "./App";
         `
 <App />
 `,
-        renameComponentReferences,
+        renameReferences,
     );
 
     assert(output.includes("<Dashboard />"));
@@ -223,7 +223,7 @@ import { App as Main } from "./App";
         `
 <App></App>
 `,
-        renameComponentReferences,
+        renameReferences,
     );
 
     assert(output.includes("<Dashboard></Dashboard>"));
@@ -238,7 +238,7 @@ import { App as Main } from "./App";
         `
 const Component = App;
 `,
-        renameComponentReferences,
+        renameReferences,
     );
 
     assert(output.includes("const Component = Dashboard"));
@@ -253,7 +253,7 @@ const Component = App;
         `
 render(App);
 `,
-        renameComponentReferences,
+        renameReferences,
     );
 
     assert(output.includes("render(Dashboard)"));
@@ -270,7 +270,7 @@ function test() {
     return App;
 }
 `,
-        renameComponentReferences,
+        renameReferences,
     );
 
     assert(output.includes("return Dashboard"));
@@ -287,7 +287,7 @@ const routes = {
     home: App,
 };
 `,
-        renameComponentReferences,
+        renameReferences,
     );
 
     assert(output.includes("home: Dashboard"));
@@ -302,7 +302,7 @@ const routes = {
         `
 const components = [App];
 `,
-        renameComponentReferences,
+        renameReferences,
     );
 
     assert(output.includes("[Dashboard]"));
@@ -331,7 +331,7 @@ function test() {
     return App;
 }
 `,
-        renameComponentReferences,
+        renameReferences,
     );
 
     assert(output.includes("const Component = Dashboard"));

@@ -1,4 +1,4 @@
-// path: packages\core\src\refactor\react\testRepository.ts
+// path: packages\core\src\refactor\rename\testRepository.ts
 
 import assert from "node:assert/strict";
 
@@ -16,7 +16,7 @@ import {
   createGraphNode,
 } from "../../testing/fixtures.js";
 
-import { renameComponentRepository } from "./renameComponentRepository.js";
+import { renameSymbolRepository } from "./renameSymbolRepository.js";
 
 const graph = new RepositoryGraph();
 
@@ -79,7 +79,7 @@ const operation: RenameOperation = {
 };
 
 const edits =
-  renameComponentRepository(
+  renameSymbolRepository(
     operation,
     intelligence,
   );

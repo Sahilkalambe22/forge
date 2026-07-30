@@ -1,4 +1,4 @@
-// path: packages/core/src/refactor/react/renameComponentDeclaration.ts
+// path: packages\core\src\refactor\rename\renameDeclaration.ts
 
 import * as t from "@babel/types";
 import type { File } from "@babel/types";
@@ -7,7 +7,7 @@ import { traverse } from "../../parser/ast/index.js";
 
 import type { RefactorResult } from "../shared/types.js";
 
-export function renameComponentDeclaration(
+export function renameDeclaration(
     ast: File,
     oldName: string,
     newName: string,
@@ -29,16 +29,9 @@ export function renameComponentDeclaration(
         },
 
         VariableDeclarator(path) {
-            const { id, init } = path.node;
+            const { id } = path.node;
 
             if (!t.isIdentifier(id)) {
-                return;
-            }
-
-            if (
-                !t.isArrowFunctionExpression(init) &&
-                !t.isFunctionExpression(init)
-            ) {
                 return;
             }
 

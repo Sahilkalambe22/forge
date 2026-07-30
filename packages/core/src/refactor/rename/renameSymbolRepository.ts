@@ -1,12 +1,12 @@
-// path: packages\core\src\refactor\react\renameComponentRepository.ts
+// path: packages\core\src\refactor\rename\renameSymbolRepository.ts
 
 import type { FileEdit } from "../../editor/types.js";
 import type { RepositoryIntelligence } from "../../intelligence/index.js";
 import type { RenameOperation } from "../../operations/index.js";
 import type { ParsedDocument } from "../../parser/index.js";
-import { renameComponent } from "./renameComponent.js";
+import { renameSymbol } from "./renameSymbol.js";
 
-export function renameComponentRepository(
+export function renameSymbolRepository(
     operation: RenameOperation,
     intelligence: RepositoryIntelligence,
 ): FileEdit[] {
@@ -49,7 +49,7 @@ export function renameComponentRepository(
 
     for (const document of affectedDocuments.values()) {
         edits.push(
-            renameComponent(
+            renameSymbol(
                 document,
                 entity.name,
                 operation.data.newName,

@@ -1,4 +1,4 @@
-// path: packages/core/src/refactor/react/renameComponentReferences.ts
+// path: packages\core\src\refactor\rename\renameReferences.ts
 
 import * as t from "@babel/types";
 import type { File } from "@babel/types";
@@ -56,7 +56,7 @@ function shouldSkipIdentifier(
     return false;
 }
 
-export function renameComponentReferences(
+export function renameReferences(
     ast: File,
     oldName: string,
     newName: string,
