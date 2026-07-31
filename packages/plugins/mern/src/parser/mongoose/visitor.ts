@@ -5,7 +5,7 @@ import * as t from "@babel/types";
 
 import type {
   MongooseModelMetadata,
-} from "../../types.js";
+} from "../../../../../core/src/parser/types.js";
 
 import {
   getStringLiteral,

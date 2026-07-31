@@ -2,9 +2,7 @@
 
 import * as t from "@babel/types";
 
-import type {
-  ReactMetadata,
-} from "../../types.js";
+import type { ReactMetadata } from "../../../../../core/src/parser/types.js";
 
 import {
   visitReactComponents,

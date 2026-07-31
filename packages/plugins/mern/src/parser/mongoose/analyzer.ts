@@ -4,7 +4,7 @@ import * as t from "@babel/types";
 
 import type {
   MongooseMetadata,
-} from "../../types.js";
+} from "../../../../../core/src/parser/types.js";
 
 import { visitModels } from "./visitor.js";
 

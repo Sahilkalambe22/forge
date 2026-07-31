@@ -3,9 +3,9 @@
 import { parseAst } from "./ast/index.js";
 import { analyzeImports } from "./extractors/imports.js";
 import { analyzeExports } from "./extractors/exports.js";
-import { analyzeExpress } from "./extractors/express/analyzer.js";
-import { analyzeReact } from "./extractors/react/analyzer.js";
-import { analyzeMongoose } from "./extractors/mongoose/analyzer.js";
+import { analyzeReact } from "../../../plugins/mern/src/parser/react/analyzer.js";
+import { analyzeExpress } from "../../../plugins/mern/src/parser/express/analyzer.js";
+import { analyzeMongoose } from "../../../plugins/mern/src/parser/mongoose/analyzer.js";
 
 import type {
   Document,
