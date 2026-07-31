@@ -88,7 +88,6 @@ async function main(): Promise<void> {
             newName: `${component.name}Test`,
         },
     });
-
     
 
     //
