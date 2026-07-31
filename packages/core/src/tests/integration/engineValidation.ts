@@ -5,6 +5,8 @@ import path from "node:path";
 
 import { buildRepository } from "../../repository/index.js";
 import { createEngine } from "../../engine/index.js";
+import { mernParserCapabilities } from "../../../../plugins/mern/src/parser/index.js";
+import { mernEntityBuilders } from "../../../../plugins/mern/src/entities/index.js";
 
 async function main(): Promise<void> {
     console.log("");
@@ -31,7 +33,7 @@ async function main(): Promise<void> {
     // Build Repository
     //
 
-    const graph = await buildRepository(fixtureRoot);
+    const graph = await buildRepository(mernParserCapabilities, mernEntityBuilders, fixtureRoot);
 
     const stats = graph.getStats();
 

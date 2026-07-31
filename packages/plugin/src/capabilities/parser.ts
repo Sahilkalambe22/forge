@@ -2,18 +2,13 @@
 
 import type { File } from "@babel/types";
 
-import type { ParsedDocument } from "../../../core/src/parser/index.js";
-
 import type { ForgeCapability } from "../capability.js";
 import { CapabilityType } from "../capability.js";
 
-export interface ParserCapability extends ForgeCapability {
+export interface ParserCapability<T = unknown>
+    extends ForgeCapability {
 
     readonly type: CapabilityType.Parser;
 
-    parse(
-        ast: File,
-        document: ParsedDocument,
-    ): void;
-
+    parse(ast: File): T;
 }

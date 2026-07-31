@@ -2,20 +2,21 @@
 
 import type { ParsedDocument } from "../../parser/types.js";
 
-import { RepositoryEntity } from "../index.js";
+import type { RepositoryEntity } from "../index.js";
 
-import {
-  buildReactEntities,
-  buildExpressEntities,
-  buildMongooseEntities,
-} from "../../../../plugins/mern/src/entities/index.js";
+export interface EntityBuilder {
+  build(document: ParsedDocument): RepositoryEntity[];
+}
 
 export function buildEntities(
   document: ParsedDocument,
+  builders: readonly EntityBuilder[],
 ): RepositoryEntity[] {
-  return [
-    ...buildReactEntities(document),
-    ...buildExpressEntities(document),
-    ...buildMongooseEntities(document),
-  ];
+  const entities: RepositoryEntity[] = [];
+
+  for (const builder of builders) {
+    entities.push(...builder.build(document));
+  }
+
+  return entities;
 }

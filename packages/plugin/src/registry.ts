@@ -1,9 +1,8 @@
 // path: packages\plugin\src\registry.ts
 
-import type {
-    CapabilityType,
-    ForgeCapability,
-} from "./capability.js";
+import type { ForgeCapability } from "./capability.js";
+import type { ParserCapability } from "./capabilities/parser.js";
+import { CapabilityType } from "./capability.js";
 
 export class CapabilityRegistry {
 
@@ -38,6 +37,12 @@ export class CapabilityRegistry {
         type: CapabilityType,
     ): readonly ForgeCapability[] {
         return this.capabilities.get(type) ?? [];
+    }
+
+    getParserCapabilities(): readonly ParserCapability[] {
+        return this.getByType(
+            CapabilityType.Parser,
+        ) as readonly ParserCapability[];
     }
 
     clear(): void {
