@@ -3,9 +3,7 @@
 import traverse from "@babel/traverse";
 import * as t from "@babel/types";
 
-import type {
-  MongooseModelMetadata,
-} from "../../../../../core/src/parser/types.js";
+import type { MongooseModelMetadata } from "../../parser/types.js";
 
 import {
   getStringLiteral,

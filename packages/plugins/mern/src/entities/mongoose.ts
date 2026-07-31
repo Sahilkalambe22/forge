@@ -1,6 +1,7 @@
 // path: packages\plugins\mern\src\entities\mongoose.ts
 
 import type { ParsedDocument } from "../../../../core/src/parser/types.js";
+import type { MongooseMetadata } from "../parser/types.js";
 
 import type {
   ModelEntity,
@@ -17,7 +18,8 @@ export function buildMongooseEntities(
 ): RepositoryEntity[] {
   const entities: RepositoryEntity[] = [];
 
-  for (const model of document.mongoose.models) {
+  const mongoose = document.metadata.mongoose as MongooseMetadata;
+  for (const model of mongoose.models) {
     const entity: ModelEntity = {
       id: modelEntityId(
         document.file.path,

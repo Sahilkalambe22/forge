@@ -1,12 +1,13 @@
 // path: packages\plugins\mern\src\entities\react
 
 import type { ParsedDocument } from "../../../../core/src/parser/types.js";
+import type { ReactMetadata } from "../parser/types.js";
 
 import type {
   ComponentEntity,
 } from "../../../../core/src/graph/entities/index.js";
 
-import { RepositoryEntity } from "../../../../core/src/graph/index.js";
+import type { RepositoryEntity } from "../../../../core/src/graph/index.js";
 
 import {
   componentEntityId,
@@ -17,7 +18,9 @@ export function buildReactEntities(
 ): RepositoryEntity[] {
   const entities: RepositoryEntity[] = [];
 
-  for (const component of document.react.components) {
+  const react = document.metadata.react as ReactMetadata;
+
+  for (const component of react.components) {
     const entity: ComponentEntity = {
       id: componentEntityId(
         document.file.path,

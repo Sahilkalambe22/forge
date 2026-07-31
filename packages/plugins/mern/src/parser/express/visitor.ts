@@ -3,7 +3,7 @@
 import traverse from "@babel/traverse";
 import * as t from "@babel/types";
 
-import type { ExpressRouteMetadata } from "../../../../../core/src/parser/types.js";
+import type { ExpressRouteMetadata } from "../../parser/types.js";
 
 import {
   getIdentifier,

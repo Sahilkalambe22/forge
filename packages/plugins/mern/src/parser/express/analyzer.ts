@@ -2,7 +2,7 @@
 
 import * as t from "@babel/types";
 
-import type { ExpressMetadata } from "../../../../../core/src/parser/types.js";
+import type { ExpressMetadata } from "../../parser/types.js";
 
 import { visitExpressRoutes } from "./visitor.js";
 

@@ -21,13 +21,19 @@ export function parseDocument(
     return null;
   }
 
+  const react = analyzeReact(ast);
+  const express = analyzeExpress(ast);
+  const mongoose = analyzeMongoose(ast);
+
   return {
     ...document,
     ast,
     imports: analyzeImports(ast),
     exports: analyzeExports(ast),
-    express: analyzeExpress(ast),
-    react: analyzeReact(ast),
-    mongoose: analyzeMongoose(ast),
+    metadata: {
+        express,
+        react,
+        mongoose,
+    },
   };
 }

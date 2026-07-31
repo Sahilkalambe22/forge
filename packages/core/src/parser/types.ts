@@ -5,42 +5,6 @@ import type { File } from "@babel/types";
 import type { Language } from "../shared/language.js";
 export type { Language };
 
-
-export interface ExpressRouteMetadata {
-  method: string;
-  path: string;
-  handler: string;
-}
-
-export interface ExpressMetadata {
-  routes: ExpressRouteMetadata[];
-}
-
-export interface ReactComponentMetadata {
-  name: string;
-
-  kind:
-    | "function"
-    | "arrow"
-    | "class";
-
-  exported: boolean;
-
-  defaultExport: boolean;
-}
-
-export interface ReactMetadata {
-  components: ReactComponentMetadata[];
-}
-
-export interface MongooseModelMetadata {
-  name: string;
-}
-
-export interface MongooseMetadata {
-  models: MongooseModelMetadata[];
-}
-
 export interface Document {
   file: SourceFile;
   content: string;
@@ -51,13 +15,12 @@ export interface Document {
 
 export interface ParsedDocument extends Document {
   ast: File;
+
   imports: ImportMetadata[];
   exports: ExportMetadata[];
 
-  express: ExpressMetadata;
-  react: ReactMetadata;
-  mongoose: MongooseMetadata;
-} 
+  metadata: Record<string, unknown>;
+}
 
 export interface ImportSpecifierMetadata {
   type: "default" | "named" | "namespace";

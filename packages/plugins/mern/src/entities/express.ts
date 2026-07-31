@@ -1,7 +1,7 @@
 // path: packages\plugins\mern\src\entities\express.ts
 
 import type { ParsedDocument } from "../../../../core/src/parser/types.js";
-
+import type { ExpressMetadata } from "../parser/types.js";
 import type {
   RouteEntity,
 } from "../../../../core/src/graph/entities/index.js";
@@ -17,7 +17,9 @@ export function buildExpressEntities(
 ): RepositoryEntity[] {
   const entities: RepositoryEntity[] = [];
 
-  for (const route of document.express.routes) {
+const express = document.metadata.express as ExpressMetadata;
+
+for (const route of express.routes) {
     const entity: RouteEntity = {
       id: routeEntityId(
         document.file.path,
