@@ -11,7 +11,7 @@ import type {
 } from "../context.js";
 import type { EditResult } from "../types.js";
 import type { Executor } from "./executor.js";
-import { getRenameAdapter } from "../adapters/index.js";
+import { getRenameHandler } from "../handlers/index.js";
 
 export class RenameExecutor implements Executor {
 
@@ -50,15 +50,15 @@ export class RenameExecutor implements Executor {
             entity: resolved.entity,
         };
 
-        const adapter = getRenameAdapter(resolved.entity.type);
+        const handler = getRenameHandler(resolved.entity.type);
 
-        if (!adapter) {
+        if (!handler) {
             return this.failure(
                 `Rename is not supported for entity type: ${resolved.entity.type}`,
             );
         }
 
-        return adapter(executionContext, rename);
+        return handler(executionContext, rename);
     }
 
     private failure(

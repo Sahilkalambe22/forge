@@ -68,7 +68,6 @@ const intelligence =
 
 const operation: RenameOperation = {
   kind: "rename",
-  entityType: "component",
   entityId: componentEntityId(
     "src/App.tsx",
     "App",

@@ -1,4 +1,4 @@
-// path : packages/core/src/editor/adapters/rename/rename.ts
+// path : packages/core/src/editor/hadlers/rename/rename.ts
 
 import type { RenameOperation } from "../../../operations/index.js";
 import type { EntityExecutionContext } from "../../context.js";

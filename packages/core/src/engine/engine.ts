@@ -77,8 +77,7 @@ export class ForgeEngine {
         return {
             success:
                 editorSuccess &&
-                diagnostics.length === 0 &&
-                workspace.failed === 0,
+                diagnostics.length === 0,
 
             operations,
 

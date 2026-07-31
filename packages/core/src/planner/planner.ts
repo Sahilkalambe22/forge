@@ -31,7 +31,6 @@ export class Planner {
 
         const operation: RenameOperation = {
             kind: "rename",
-            entityType: entity.type,
             entityId: entity.id,
             data: {
                 newName: task.parameters.newName,
