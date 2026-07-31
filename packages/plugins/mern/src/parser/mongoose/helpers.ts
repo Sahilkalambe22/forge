@@ -1,4 +1,4 @@
-// path: packages/core/src/parser/analyzers/mongoose/helpers.ts
+// path: packages\plugins\mern\src\parser\mongoose\helpers.ts
 
 import * as t from "@babel/types";
 

@@ -11,7 +11,7 @@ import type {
 } from "../context.js";
 import type { EditResult } from "../types.js";
 import type { Executor } from "./executor.js";
-import { renameAdapters } from "../adapters/index.js";
+import { getRenameAdapter } from "../adapters/index.js";
 
 export class RenameExecutor implements Executor {
 
@@ -50,7 +50,7 @@ export class RenameExecutor implements Executor {
             entity: resolved.entity,
         };
 
-        const adapter = renameAdapters[resolved.entity.type];
+        const adapter = getRenameAdapter(resolved.entity.type);
 
         if (!adapter) {
             return this.failure(

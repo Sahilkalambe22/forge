@@ -1,4 +1,4 @@
-// path: packages/core/src/parser/extractors/react/analyzer.ts
+// path: packages\plugins\mern\src\parser\react\analyzer.ts
 
 import * as t from "@babel/types";
 

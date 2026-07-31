@@ -1,4 +1,4 @@
-// path: packages/core/src/parser/extractors/express/analyzer.ts
+// path: packages\Plugins\mern\src\parser\express\analyzer.ts
 
 import * as t from "@babel/types";
 

@@ -1,4 +1,5 @@
-// path: packages/core/src/parser/analyzers/react/index.ts
+// path: packages\plugins\mern\src\parser\react\index.ts
+
 export * from "./analyzer.js";
 export * from "./constants.js";
 export * from "./helpers.js";

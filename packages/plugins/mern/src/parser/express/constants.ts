@@ -1,4 +1,4 @@
-// path: packages/core/src/parser/analyzers/express/constants.ts
+// path: packages\Plugins\mern\src\parser\express\constants.ts
 
 export const EXPRESS_OBJECTS = new Set([
   "app",

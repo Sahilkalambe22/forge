@@ -4,8 +4,6 @@ import type { FileEdit } from "../editor/types.js";
 
 export interface WorkspaceResult {
     applied: number;
-    failed: number;
-    diagnostics: string[];
 }
 
 export interface Workspace {

@@ -20,8 +20,6 @@ export class FileSystemWorkspace implements Workspace {
 
         return {
             applied: edits.length,
-            failed: 0,
-            diagnostics: [],
         };
     }
 }

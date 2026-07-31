@@ -1,4 +1,4 @@
-// path: packages/core/src/parser/analyzers/mongoose/index.ts
+// path: packages\plugins\mern\src\parser\mongoose\index.ts
 
 export * from "./analyzer.js";
 export * from "./constants.js";

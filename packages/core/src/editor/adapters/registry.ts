@@ -1,9 +1,22 @@
 // path: packages/core/src/editor/adapters/registry.ts
 
-import * as react from "./rename/index.js";
-
 import type { RenameAdapter } from "./types.js";
+import type { RepositoryEntity } from "../../graph/index.js";
 
-export const renameAdapters: Record<string, RenameAdapter> = {
-    component: react.rename,
-};
+const renameAdapters = new Map<
+    RepositoryEntity["type"],
+    RenameAdapter
+>();
+
+export function registerRenameAdapter(
+    type: RepositoryEntity["type"],
+    adapter: RenameAdapter,
+): void {
+    renameAdapters.set(type, adapter);
+}
+
+export function getRenameAdapter(
+    type: RepositoryEntity["type"],
+): RenameAdapter | undefined {
+    return renameAdapters.get(type);
+}

@@ -103,8 +103,6 @@ async function main(): Promise<void> {
 
     assert.equal(result.diagnostics.length, 0);
 
-    assert.equal(result.workspace.failed, 0);
-
     console.log("✓ Planner");
     console.log(
         `  Operations : ${result.operations.length}`,

@@ -1,4 +1,4 @@
-// path: packages/core/src/parser/analyzers/express/index.ts
+// path: packages\plugins\mern\src\parser\express\index.ts
 
 export * from "./analyzer.js";
 export * from "./constants.js";

@@ -1,4 +1,4 @@
-// path: packages/core/src/parser/analyzers/express/visitor.ts
+// path: packages\plugins\mern\src\parser\express\visitor.ts
 
 import traverse from "@babel/traverse";
 import * as t from "@babel/types";

@@ -1,4 +1,4 @@
-// path: packages/core/src/parser/analyzers/mongoose/visitor.ts
+// path: packages\plugins\mern\src\parser\mongoose\visitor.ts
 
 import traverse from "@babel/traverse";
 import * as t from "@babel/types";
