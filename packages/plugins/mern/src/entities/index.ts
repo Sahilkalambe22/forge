@@ -1,0 +1,5 @@
+// path: packages\plugins\mern\src\entities\index.ts
+
+export * from "./react.js";
+export * from "./express.js";
+export * from "./mongoose.js";
