@@ -3,7 +3,7 @@
 import { parseAst } from "./ast/index.js";
 import { analyzeImports } from "./extractors/imports.js";
 import { analyzeExports } from "./extractors/exports.js";
-import type { ParserCapability } from "../../../plugin/src/capabilities/parser.js";
+import type { ParserCapability } from "./capability.js";
 
 import type {
   Document,

@@ -1,13 +1,16 @@
 // path: packages\plugin\src\context.ts
 
-import type { ForgeCapability } from "./capability.js";
+import type { ParserCapability } from "../../core/src/parser/index.js";
+import type { EntityBuilder } from "../../core/src/graph/entities/index.js";
 
-/**
- * The API exposed by the Forge Engine to plugins.
- */
 export interface PluginContext {
-    /**
-     * Register a capability provided by this plugin.
-     */
-    registerCapability(capability: ForgeCapability): void;
+
+    registerParser(
+        parser: ParserCapability,
+    ): void;
+
+    registerEntityBuilder(
+        builder: EntityBuilder,
+    ): void;
+
 }

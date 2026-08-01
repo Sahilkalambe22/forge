@@ -1,51 +1,37 @@
 // path: packages\plugin\src\registry.ts
 
-import type { ForgeCapability } from "./capability.js";
-import type { ParserCapability } from "./capabilities/parser.js";
-import { CapabilityType } from "./capability.js";
+import type { ParserCapability } from "../../core/src/parser/index.js";
+import type { EntityBuilder } from "../../core/src/graph/index.js";
 
 export class CapabilityRegistry {
 
-    private readonly capabilities =
-        new Map<CapabilityType, ForgeCapability[]>();
+    private readonly parsers: ParserCapability[] = [];
 
-    register(
-        capability: ForgeCapability,
+    private readonly entityBuilders: EntityBuilder[] = [];
+
+    registerParser(
+        parser: ParserCapability,
     ): void {
-
-        const entries =
-            this.capabilities.get(capability.type);
-
-        if (entries) {
-            entries.push(capability);
-            return;
-        }
-
-        this.capabilities.set(
-            capability.type,
-            [capability],
-        );
+        this.parsers.push(parser);
     }
 
-    getAll(): readonly ForgeCapability[] {
-        return [
-            ...this.capabilities.values(),
-        ].flat();
+    registerEntityBuilder(
+        builder: EntityBuilder,
+    ): void {
+        this.entityBuilders.push(builder);
     }
 
-    getByType(
-        type: CapabilityType,
-    ): readonly ForgeCapability[] {
-        return this.capabilities.get(type) ?? [];
+    getParsers(): readonly ParserCapability[] {
+        return this.parsers;
     }
 
-    getParserCapabilities(): readonly ParserCapability[] {
-        return this.getByType(
-            CapabilityType.Parser,
-        ) as readonly ParserCapability[];
+    getEntityBuilders(): readonly EntityBuilder[] {
+        return this.entityBuilders;
     }
 
     clear(): void {
-        this.capabilities.clear();
+        this.parsers.length = 0;
+        this.entityBuilders.length = 0;
     }
+
 }

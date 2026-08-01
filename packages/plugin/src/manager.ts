@@ -22,9 +22,15 @@ export class PluginManager {
     async activate(): Promise<void> {
 
         const context: PluginContext = {
-            registerCapability: capability => {
-                this.registry.register(capability);
+
+            registerParser: parser => {
+                this.registry.registerParser(parser);
             },
+
+            registerEntityBuilder: builder => {
+                this.registry.registerEntityBuilder(builder);
+            },
+
         };
 
         for (const plugin of this.plugins) {
@@ -44,4 +50,5 @@ export class PluginManager {
     getPlugins(): readonly ForgePlugin[] {
         return this.plugins;
     }
+
 }

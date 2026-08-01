@@ -1,7 +1,6 @@
 // packages/core/src/engine/builder.ts
 
-import type { ParserCapability }
-    from "../../../plugin/src/capabilities/parser.js";
+import type { ParserCapability } from "../parser/index.js";
 
 import type { EntityBuilder }
     from "../graph/entities/entityBuilder.js";

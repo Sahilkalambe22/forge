@@ -11,7 +11,7 @@ import { buildRepositoryGraph } from "../graph/index.js";
 import type { ParsedDocument } from "../parser/types.js";
 import type { RepositoryGraph } from "../graph/index.js";
 import type { EntityBuilder } from "../graph/entities/entityBuilder.js";
-import type { ParserCapability } from "../../../plugin/src/capabilities/parser.js";
+import type { ParserCapability } from "../parser/index.js";
 
 export async function buildRepository(
     parserCapabilities: readonly ParserCapability[],

@@ -9,14 +9,14 @@ export interface EntityBuilder {
 }
 
 export function buildEntities(
-  document: ParsedDocument,
-  builders: readonly EntityBuilder[],
+    document: ParsedDocument,
+    entityBuilders: readonly EntityBuilder[],
 ): RepositoryEntity[] {
-  const entities: RepositoryEntity[] = [];
+    const entities: RepositoryEntity[] = [];
 
-  for (const builder of builders) {
-    entities.push(...builder.build(document));
-  }
+    for (const builder of entityBuilders) {
+        entities.push(...builder.build(document));
+    }
 
-  return entities;
+    return entities;
 }
