@@ -7,6 +7,7 @@ import { buildRepository } from "../../repository/index.js";
 import { createEngine } from "../../engine/index.js";
 import { mernParserCapabilities } from "../../../../plugins/mern/src/parser/index.js";
 import { mernEntityBuilders } from "../../../../plugins/mern/src/entities/index.js";
+import { ExtensionRegistry } from "../../pluginManager/index.js";
 
 async function main(): Promise<void> {
     console.log("");
@@ -33,7 +34,20 @@ async function main(): Promise<void> {
     // Build Repository
     //
 
-    const graph = await buildRepository(mernParserCapabilities, mernEntityBuilders, fixtureRoot);
+    const registry = new ExtensionRegistry();
+
+    for (const parser of mernParserCapabilities) {
+        registry.registerParser(parser);
+    }
+
+    for (const builder of mernEntityBuilders) {
+        registry.registerEntityBuilder(builder);
+    }
+
+    const graph = await buildRepository(
+        registry,
+        fixtureRoot,
+    );
 
     const stats = graph.getStats();
 
@@ -90,7 +104,7 @@ async function main(): Promise<void> {
             newName: `${component.name}Test`,
         },
     });
-    
+
 
     //
     // Validation

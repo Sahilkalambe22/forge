@@ -1,23 +1,34 @@
 // packages/core/src/engine/builder.ts
 
-import type { ParserCapability } from "../parser/index.js";
-
-import type { EntityBuilder }
-    from "../graph/index.js";
-
 import { buildRepository } from "../repository/index.js";
 import { createEngine } from "./factory.js";
 
+import {
+    ExtensionRegistry,
+    PluginManager,
+} from "../pluginManager/index.js";
+
 export async function createForgeEngine(
-    parserCapabilities: readonly ParserCapability[],
-    entityBuilders: readonly EntityBuilder[],
     projectRoot?: string,
 ) {
-    const graph = await buildRepository(
-        parserCapabilities,
-        entityBuilders,
-        projectRoot,
-    );
+
+    const registry =
+        new ExtensionRegistry();
+
+    const pluginManager =
+        new PluginManager(registry);
+
+    //
+    // Plugins will be registered here.
+    //
+
+    await pluginManager.activate();
+
+    const graph =
+        await buildRepository(
+            registry,
+            projectRoot,
+        );
 
     return createEngine(graph);
 }

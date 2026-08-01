@@ -10,12 +10,11 @@ import { buildRepositoryGraph } from "../graph/index.js";
 
 import type { ParsedDocument } from "../parser/types.js";
 import type { RepositoryGraph } from "../graph/index.js";
-import type { EntityBuilder } from "../graph/entities/entityBuilder.js";
-import type { ParserCapability } from "../parser/index.js";
+
+import type { ExtensionRegistry } from "../pluginManager/index.js";
 
 export async function buildRepository(
-    parserCapabilities: readonly ParserCapability[],
-    entityBuilders: readonly EntityBuilder[],
+    registry: ExtensionRegistry,
     projectRoot?: string,
 ): Promise<RepositoryGraph> {
 
@@ -36,7 +35,7 @@ export async function buildRepository(
         const parsed =
             parseDocument(
                 document,
-                parserCapabilities,
+                registry.getParsers(),
             );
 
         if (!parsed) {
@@ -48,6 +47,6 @@ export async function buildRepository(
 
     return buildRepositoryGraph(
         documents,
-        entityBuilders,
+        registry.getEntityBuilders(),
     );
 }
