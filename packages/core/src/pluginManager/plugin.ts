@@ -1,4 +1,4 @@
-// path: packages\plugin\src\plugin.ts
+// path: packages\core\src\pluginManager\plugin.ts
 
 import type { PluginContext } from "./context.js";
 

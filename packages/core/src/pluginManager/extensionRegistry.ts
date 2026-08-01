@@ -1,9 +1,9 @@
-// path: packages\plugin\src\registry.ts
+/// path: packages\core\src\pluginManager\registry.ts
 
-import type { ParserCapability } from "../../core/src/parser/index.js";
-import type { EntityBuilder } from "../../core/src/graph/index.js";
+import type { ParserCapability } from "../parser/index.js";
+import type { EntityBuilder } from "../graph/index.js";
 
-export class CapabilityRegistry {
+export class ExtensionRegistry {
 
     private readonly parsers: ParserCapability[] = [];
 
@@ -12,12 +12,22 @@ export class CapabilityRegistry {
     registerParser(
         parser: ParserCapability,
     ): void {
+
+        if (this.parsers.includes(parser)) {
+            return;
+        }
+
         this.parsers.push(parser);
     }
 
     registerEntityBuilder(
         builder: EntityBuilder,
     ): void {
+
+        if (this.entityBuilders.includes(builder)) {
+            return;
+        }
+
         this.entityBuilders.push(builder);
     }
 

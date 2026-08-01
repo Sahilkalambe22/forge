@@ -3,7 +3,7 @@
 import type { ParserCapability } from "../parser/index.js";
 
 import type { EntityBuilder }
-    from "../graph/entities/entityBuilder.js";
+    from "../graph/index.js";
 
 import { buildRepository } from "../repository/index.js";
 import { createEngine } from "./factory.js";
