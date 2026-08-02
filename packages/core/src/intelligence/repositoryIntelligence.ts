@@ -7,7 +7,7 @@ import type {
 } from "../graph/types.js";
 
 import { Resolver, ResolvedReference, ResolvedEntity } from "../resolver/index.js";
-import type { ComponentInfo } from "../analyzer/index.js";
+import type { ComponentInfo } from "./types.js";
 
 export class RepositoryIntelligence {
 
@@ -52,13 +52,36 @@ export class RepositoryIntelligence {
         return this.graph.findEntitiesByType(type);
     }
 
+    findRootFiles(): readonly GraphNode[] {
+        return this
+            .getFiles()
+            .filter(
+                file =>
+                    this.getFileDependents(
+                        file.document.file.path,
+                    ).length === 0,
+            );
+    }
+
+    findLeafFiles(): readonly GraphNode[] {
+        return this
+            .getFiles()
+            .filter(
+                file =>
+                    this.getFileDependencies(
+                        file.document.file.path,
+                    ).length === 0,
+            );
+    }
+
+
     getComponents(): ComponentInfo[] {
-    return this.findEntitiesByType("component")
-        .map(component => ({
-            name: component.name,
-            path: component.file,
-        }));
-}
+        return this.findEntitiesByType("component")
+            .map(component => ({
+                name: component.name,
+                path: component.file,
+            }));
+    }
 
     findEntitiesByFile(
         file: string,

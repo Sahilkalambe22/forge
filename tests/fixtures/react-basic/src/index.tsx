@@ -1,2 +1,2 @@
-import AppTestTestTestTest from "./App";
-AppTestTestTestTest();
+import AppTestTestTestTestTest from "./App";
+AppTestTestTestTestTest();

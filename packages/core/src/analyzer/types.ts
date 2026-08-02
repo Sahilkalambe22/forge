@@ -6,7 +6,3 @@ export interface DependencyInfo {
     dependents: string[];
 }
 
-export interface ComponentInfo {
-    name: string;
-    path: string;
-}
