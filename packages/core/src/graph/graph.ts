@@ -32,6 +32,10 @@ export class RepositoryGraph {
   // Entity to Node index
   private readonly entityNodeIndex = new Map<string, GraphNode>();
 
+  constructor(
+        public readonly root: string,
+    ) {}
+
   addNode(node: GraphNode): void {
     this.nodes.set(node.document.file.path, node);
 

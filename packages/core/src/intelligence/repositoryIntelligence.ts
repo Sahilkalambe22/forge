@@ -1,5 +1,6 @@
 // packages/core/src/intelligence/repositoryIntelligence.ts
 
+import path from "node:path";
 import { RepositoryGraph } from "../graph/graph.js";
 import type {
     GraphNode,
@@ -21,6 +22,16 @@ export class RepositoryIntelligence {
         path: string,
     ): GraphNode | undefined {
         return this.graph.getNode(path);
+    }
+
+    toRepositoryPath(
+        absolutePath: string,
+    ): string {
+
+        return path
+            .relative(this.graph.root, absolutePath)
+            .replaceAll("\\", "/");
+
     }
 
     findEntityById(

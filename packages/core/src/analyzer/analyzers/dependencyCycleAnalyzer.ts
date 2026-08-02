@@ -7,6 +7,10 @@ import type {
     Diagnostic,
 } from "../index.js";
 
+interface DependencyCycle {
+    readonly files: readonly string[];
+}
+
 export class DependencyCycleAnalyzer
     implements Analyzer {
 
@@ -18,32 +22,118 @@ export class DependencyCycleAnalyzer
         context: AnalyzerContext,
     ): AnalysisResult {
 
-        const diagnostics: Diagnostic[] = [];
+        const cycles =
+            this.detectCycles(context);
+
+        const diagnostics: Diagnostic[] =
+            cycles.map(cycle =>
+                this.buildDiagnostic(cycle),
+            );
+
+        return {
+            diagnostics,
+        };
+    }
+
+    private detectCycles(
+        context: AnalyzerContext,
+    ): DependencyCycle[] {
+
+        const visited = new Set<string>();
+
+        const stack: string[] = [];
+
+        const cycles: DependencyCycle[] = [];
 
         const files =
             context.intelligence.getFiles();
 
         for (const file of files) {
 
-            const dependencies =
-                context.intelligence.getFileDependencies(
-                    file.document.file.path,
-                );
-
-            console.log(
+            this.visit(
                 file.document.file.path,
-                "->",
-                dependencies.map(
-                    dependency =>
-                        dependency.document.file.path,
-                ),
+                context,
+                visited,
+                stack,
+                cycles,
             );
 
         }
 
+        return cycles;
+
+    }
+
+    private visit(
+        path: string,
+        context: AnalyzerContext,
+        visited: Set<string>,
+        stack: string[],
+        cycles: DependencyCycle[],
+    ): void {
+
+        if (visited.has(path)) {
+            return;
+        }
+
+        visited.add(path);
+
+        stack.push(path);
+
+        const dependencies =
+            context.intelligence.getFileDependencies(path);
+
+        for (const dependency of dependencies) {
+
+            this.visit(
+                dependency.document.file.path,
+                context,
+                visited,
+                stack,
+                cycles,
+            );
+
+        }
+
+        console.log(
+            stack
+                .map(path => this.displayPath(context, path))
+                .join(" -> "),
+        );
+
+        stack.pop();
+
+    }
+
+    private buildDiagnostic(
+        cycle: DependencyCycle,
+    ): Diagnostic {
+
         return {
-            diagnostics,
+            code: "dependency-cycle",
+            severity: "warning",
+            message:
+                "Circular dependency detected.",
+            file: cycle.files[0],
+            relatedFiles: cycle.files,
         };
+
+    }
+
+    /**
+     * Temporary helper.
+     *
+     * Once RepositoryIntelligence exposes
+     * repository-relative paths, only this
+     * method needs to change.
+     */
+    private displayPath(
+        context: AnalyzerContext,
+        path: string,
+    ): string {
+
+        return context.intelligence
+            .toRepositoryPath(path);
 
     }
 

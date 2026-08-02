@@ -46,6 +46,7 @@ export async function buildRepository(
     }
 
     return buildRepositoryGraph(
+        root,
         documents,
         registry.entityBuilders.getAll(),
     );

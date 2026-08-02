@@ -15,11 +15,12 @@ import { buildReferences } from "../references/builder.js";
 import { buildSymbols } from "../symbols/index.js";
 
 export function buildRepositoryGraph(
+    root: string,
     documents: ParsedDocument[],
     entityBuilders: readonly EntityBuilder[],
 ): RepositoryGraph {
 
-    const graph = new RepositoryGraph();
+    const graph = new RepositoryGraph(root);
 
     for (const document of documents) {
 

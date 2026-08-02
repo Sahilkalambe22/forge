@@ -7,14 +7,7 @@ export type DiagnosticSeverity =
 
 export interface Diagnostic {
 
-    /**
-     * Unique identifier.
-     * Example:
-     *  - dead-code
-     *  - dependency-cycle
-     *  - architecture-violation
-     */
-    readonly id: string;
+    readonly code: string;
 
     /**
      * Severity of the issue.
