@@ -29,11 +29,15 @@ async function main(): Promise<void> {
     // Fixture Repository
     //
 
+    const fixtureName =
+        process.argv[2] ??
+        "react-basic";
+
     const fixtureRoot = path.resolve(
         process.cwd(),
         "tests",
         "fixtures",
-        "react-basic",
+        fixtureName,
     );
 
     const registry = new ExtensionRegistry();

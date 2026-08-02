@@ -85,8 +85,36 @@ export class DependencyCycleAnalyzer
 
         for (const dependency of dependencies) {
 
+            const dependencyPath =
+                dependency.document.file.path;
+
+            //
+            // Back edge detected.
+            //
+            if (stack.includes(dependencyPath)) {
+
+                const index =
+                    stack.indexOf(dependencyPath);
+
+                cycles.push({
+                    files: [
+                        ...stack.slice(index),
+                        dependencyPath,
+                    ],
+                });
+
+                continue;
+            }
+
+            //
+            // Already explored.
+            //
+            if (visited.has(dependencyPath)) {
+                continue;
+            }
+
             this.visit(
-                dependency.document.file.path,
+                dependencyPath,
                 context,
                 visited,
                 stack,
