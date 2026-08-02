@@ -1,6 +1,6 @@
 // packages/core/src/engine/factory.ts
 
-import { Analyzer } from "../analyzer/index.js";
+
 import { Editor } from "../editor/index.js";
 import { RepositoryGraph } from "../graph/index.js";
 import { RepositoryIntelligence } from "../intelligence/index.js";
@@ -25,9 +25,6 @@ export function createEngine(
             resolver,
         );
 
-    const analyzer =
-        new Analyzer(intelligence);
-
     const planner =
         new Planner(intelligence);
 
@@ -36,9 +33,10 @@ export function createEngine(
 
     return new ForgeEngine(
         graph,
-        analyzer,
+        intelligence,
         planner,
         editor,
         workspace,
     );
+
 }

@@ -1,31 +1,28 @@
-// packages/core/src/analyzer/analyzer.ts
+// path: packages\core\src\analyzer\analyzer.ts
 
-import { RepositoryIntelligence } from "../intelligence/index.js";
-import { ComponentAnalyzer } from "./analyzers/componentAnalyzer.js";
-import { DependencyAnalyzer } from "./analyzers/dependencyAnalyzer.js";
-export class Analyzer {
-  private readonly dependencies: DependencyAnalyzer;
-  private readonly components: ComponentAnalyzer;
-  constructor(intelligence: RepositoryIntelligence) {
-    this.dependencies = new DependencyAnalyzer(intelligence);
-    this.components = new ComponentAnalyzer(intelligence);
-  }
-  getComponents() {
-    return this.components.getComponents();
-  }
-  getDependencies(path: string) {
-    return this.dependencies.getDependencies(path);
-  }
+import type { AnalyzerContext } from "./context.js";
+import type { AnalysisResult } from "./result.js";
 
-  getDependents(path: string) {
-    return this.dependencies.getDependents(path);
-  }
+export interface Analyzer {
 
-  findRoots() {
-    return this.dependencies.findRoots();
-  }
+    /**
+     * Unique identifier.
+     * Example:
+     *  - dead-code
+     *  - dependency-cycle
+     */
+    readonly id: string;
 
-  findLeaves() {
-    return this.dependencies.findLeaves();
-  }
+    /**
+     * Human-readable name.
+     */
+    readonly name: string;
+
+    /**
+     * Analyze the repository.
+     */
+    analyze(
+        context: AnalyzerContext,
+    ): AnalysisResult | Promise<AnalysisResult>;
+
 }

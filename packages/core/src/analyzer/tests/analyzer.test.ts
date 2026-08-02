@@ -1,0 +1,111 @@
+// path: packages\core\src\analyzer\tests\analyzer.test.ts
+
+import assert from "node:assert/strict";
+import path from "node:path";
+
+import { buildRepository } from "../../repository/index.js";
+import { Resolver } from "../../resolver/index.js";
+import { RepositoryIntelligence } from "../../intelligence/index.js";
+
+import {
+    AnalyzerRunner,
+    DependencyCycleAnalyzer,
+} from "../index.js";
+
+import { ExtensionRegistry } from "../../pluginManager/index.js";
+
+import { mernParserCapabilities } from "../../../../plugins/mern/src/parser/index.js";
+import { mernEntityBuilders } from "../../../../plugins/mern/src/entities/index.js";
+
+async function main(): Promise<void> {
+
+    console.log("");
+    console.log("======================================");
+    console.log(" Forge Analyzer Test");
+    console.log("======================================");
+    console.log("");
+
+    //
+    // Fixture Repository
+    //
+
+    const fixtureRoot = path.resolve(
+        process.cwd(),
+        "tests",
+        "fixtures",
+        "react-basic",
+    );
+
+    const registry = new ExtensionRegistry();
+
+    for (const parser of mernParserCapabilities) {
+        registry.parsers.register(parser);
+    }
+
+    for (const builder of mernEntityBuilders) {
+        registry.entityBuilders.register(builder);
+    }
+
+    const graph = await buildRepository(
+        registry,
+        fixtureRoot,
+    );
+
+    console.log("✓ Repository Built");
+
+    //
+    // Intelligence
+    //
+
+    const resolver = new Resolver(graph);
+
+    const intelligence =
+        new RepositoryIntelligence(
+            graph,
+            resolver,
+        );
+
+    console.log("✓ Repository Intelligence");
+
+    //
+    // Analyzer Runner
+    //
+
+    const runner =
+        new AnalyzerRunner([
+            new DependencyCycleAnalyzer(),
+        ]);
+
+    console.log("✓ Analyzer Runner");
+
+    //
+    // Execute
+    //
+
+    const result =
+        await runner.run({
+            intelligence,
+        });
+
+    assert(result);
+
+    console.log("✓ Analyzer Executed");
+    console.log(
+        `  Diagnostics : ${result.diagnostics.length}`,
+    );
+
+    console.log("");
+    console.log("======================================");
+    console.log(" Analyzer Test Passed");
+    console.log("======================================");
+}
+
+main().catch(error => {
+
+    console.error("");
+    console.error("Analyzer Test Failed");
+    console.error(error);
+
+    process.exit(1);
+
+});

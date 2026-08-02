@@ -1,7 +1,5 @@
 // packages/core/src/engine/engine.ts
 
-import { Analyzer } from "../analyzer/index.js";
-import type { ComponentInfo } from "../analyzer/types.js";
 import { Editor } from "../editor/index.js";
 import type {
     EditResult,
@@ -14,12 +12,13 @@ import type { PlannerTask } from "../planner/task.js";
 import type { PlannerResult } from "../planner/types.js";
 import type { Workspace } from "../workspace/index.js";
 import type { EngineResult } from "./types.js";
+import { RepositoryIntelligence } from "../intelligence/index.js";
 
 export class ForgeEngine {
     constructor(
         public readonly graph: RepositoryGraph,
 
-        private readonly analyzer: Analyzer,
+        private readonly intelligence: RepositoryIntelligence,
 
         private readonly planner: Planner,
 
@@ -89,15 +88,11 @@ export class ForgeEngine {
         };
     }
 
-    getComponents(): ComponentInfo[] {
-        return this.analyzer.getComponents();
-    }
+getComponents() {
+    return this.intelligence.getComponents();
+}
 
-    getDependencies(
-        path: string,
-    ) {
-        return this.analyzer.getDependencies(
-            path,
-        );
-    }
+getDependencies(path: string) {
+    return this.intelligence.getFileDependencies(path);
+}
 }

@@ -1,5 +1,8 @@
-// path: packages/core/src/analyzer/index.ts
+// path: packages\core\src\analyzer\index.ts
 
 export * from "./analyzer.js";
+export * from "./context.js";
+export * from "./result.js";
 export * from "./types.js";
-export * from "./analyzers/dependencyAnalyzer.js";
+export * from "./analyzerRunner.js";
+export * from "./analyzers/index.js";
