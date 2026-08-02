@@ -1,6 +1,8 @@
 // path: packages/core/src/symbols/index.ts
 
-export { buildSymbols } from "./builder.js";
-export { extractSymbols } from "./extractor.js";
-export { SymbolTable } from "./symbolTable.js";
-export { symbolId } from "./utils.js";
+export * from "./builder.js";
+export * from "./extractor.js";
+export * from "./symbol.js";
+export * from "./symbolTable.js";
+export * from "./utils.js";
+export * from "./types.js";

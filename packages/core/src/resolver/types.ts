@@ -8,6 +8,8 @@ export interface ResolvedReference {
   node: GraphNode;
   reference: CodeReference;
   symbol: CodeSymbol | null;
+  symbolOwner: GraphNode | null;
+  entity: RepositoryEntity | null;
 }
 
 export interface ResolvedImport {
