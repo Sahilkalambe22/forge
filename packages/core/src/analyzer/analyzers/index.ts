@@ -2,3 +2,4 @@
 
 export * from "./dependencyCycleAnalyzer.js";
 export * from "./unusedFileAnalyzer.js";
+export * from "./deadCodeAnalyzer.js";

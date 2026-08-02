@@ -11,6 +11,7 @@ import {
     AnalyzerRunner,
     DependencyCycleAnalyzer,
     UnusedFileAnalyzer,
+    DeadCodeAnalyzer,
 } from "../index.js";
 
 import { ExtensionRegistry } from "../../pluginManager/index.js";
@@ -80,6 +81,7 @@ async function main(): Promise<void> {
         new AnalyzerRunner([
             new DependencyCycleAnalyzer(),
             new UnusedFileAnalyzer(),
+            new DeadCodeAnalyzer(),
         ]);
 
     console.log("✓ Analyzer Runner");

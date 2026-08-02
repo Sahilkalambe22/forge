@@ -130,6 +130,9 @@ export class RepositoryIntelligence {
         return this.graph.getNodes();
     }
 
+    getEntities(): readonly RepositoryEntity[] {
+        return this.graph.getEntities();
+    }
 
     getDependencies(
         entityId: string,
