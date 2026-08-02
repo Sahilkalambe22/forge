@@ -3,7 +3,7 @@
 import type { ForgePlugin } from "./plugin.js";
 import type { PluginContext } from "./context.js";
 
-import { ExtensionRegistry } from "./extensionRegistry.js";
+import { ExtensionRegistry } from "./registries/index.js";
 
 export class PluginManager {
 
@@ -35,13 +35,13 @@ export class PluginManager {
         const context: PluginContext = {
 
             registerParser: parser => {
-                this.registry.registerParser(parser);
+                this.registry.parsers.register(parser);
 
             },
 
 
             registerEntityBuilder: builder => {
-                this.registry.registerEntityBuilder(builder);
+                this.registry.entityBuilders.register(builder);
             },
 
         };

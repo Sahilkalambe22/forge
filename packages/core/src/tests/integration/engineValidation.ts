@@ -37,11 +37,11 @@ async function main(): Promise<void> {
     const registry = new ExtensionRegistry();
 
     for (const parser of mernParserCapabilities) {
-        registry.registerParser(parser);
+        registry.parsers.register(parser);
     }
 
     for (const builder of mernEntityBuilders) {
-        registry.registerEntityBuilder(builder);
+        registry.entityBuilders.register(builder);
     }
 
     const graph = await buildRepository(

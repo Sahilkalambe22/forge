@@ -110,12 +110,12 @@ async function main(): Promise<void> {
     );
 
     assert.equal(
-        registry.getParsers().length,
+        registry.parsers.getAll().length,
         1,
     );
 
     assert.equal(
-        registry.getEntityBuilders().length,
+        registry.entityBuilders.getAll().length,
         1,
     );
 
@@ -126,12 +126,12 @@ async function main(): Promise<void> {
     await manager.activate();
 
     assert.equal(
-        registry.getParsers().length,
+        registry.parsers.getAll().length,
         1,
     );
 
     assert.equal(
-        registry.getEntityBuilders().length,
+        registry.entityBuilders.getAll().length,
         1,
     );
 
@@ -147,12 +147,12 @@ async function main(): Promise<void> {
     );
 
     assert.equal(
-        registry.getParsers().length,
+        registry.parsers.getAll().length,
         0,
     );
 
     assert.equal(
-        registry.getEntityBuilders().length,
+        registry.entityBuilders.getAll().length,
         0,
     );
 

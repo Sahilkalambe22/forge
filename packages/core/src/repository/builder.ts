@@ -35,7 +35,7 @@ export async function buildRepository(
         const parsed =
             parseDocument(
                 document,
-                registry.getParsers(),
+                registry.parsers.getAll(),
             );
 
         if (!parsed) {
@@ -47,6 +47,6 @@ export async function buildRepository(
 
     return buildRepositoryGraph(
         documents,
-        registry.getEntityBuilders(),
+        registry.entityBuilders.getAll(),
     );
 }
