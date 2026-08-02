@@ -123,12 +123,6 @@ export class DependencyCycleAnalyzer
 
         }
 
-        console.log(
-            stack
-                .map(path => this.displayPath(context, path))
-                .join(" -> "),
-        );
-
         stack.pop();
 
     }
@@ -145,23 +139,6 @@ export class DependencyCycleAnalyzer
             file: cycle.files[0],
             relatedFiles: cycle.files,
         };
-
-    }
-
-    /**
-     * Temporary helper.
-     *
-     * Once RepositoryIntelligence exposes
-     * repository-relative paths, only this
-     * method needs to change.
-     */
-    private displayPath(
-        context: AnalyzerContext,
-        path: string,
-    ): string {
-
-        return context.intelligence
-            .toRepositoryPath(path);
 
     }
 

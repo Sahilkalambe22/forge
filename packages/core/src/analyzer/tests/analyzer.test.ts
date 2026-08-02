@@ -10,6 +10,7 @@ import { RepositoryIntelligence } from "../../intelligence/index.js";
 import {
     AnalyzerRunner,
     DependencyCycleAnalyzer,
+    UnusedFileAnalyzer,
 } from "../index.js";
 
 import { ExtensionRegistry } from "../../pluginManager/index.js";
@@ -78,6 +79,7 @@ async function main(): Promise<void> {
     const runner =
         new AnalyzerRunner([
             new DependencyCycleAnalyzer(),
+            new UnusedFileAnalyzer(),
         ]);
 
     console.log("✓ Analyzer Runner");
@@ -94,9 +96,29 @@ async function main(): Promise<void> {
     assert(result);
 
     console.log("✓ Analyzer Executed");
-    console.log(
-        `  Diagnostics : ${result.diagnostics.length}`,
-    );
+    console.log("✓ Diagnostics");
+
+    for (const diagnostic of result.diagnostics) {
+
+        console.log(
+            `  [${diagnostic.severity}] ${diagnostic.code}`,
+        );
+
+        console.log(
+            `    ${diagnostic.message}`,
+        );
+
+        if (diagnostic.file) {
+
+            console.log(
+                `    ${intelligence.toRepositoryPath(
+                    diagnostic.file,
+                )}`,
+            );
+
+        }
+
+    }
 
     console.log("");
     console.log("======================================");
