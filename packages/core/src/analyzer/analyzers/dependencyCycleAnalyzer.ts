@@ -23,13 +23,28 @@ export class DependencyCycleAnalyzer
         const files =
             context.intelligence.getFiles();
 
-        console.log(
-            `[${this.name}] Analyzing ${files.length} files...`,
-        );
+        for (const file of files) {
+
+            const dependencies =
+                context.intelligence.getFileDependencies(
+                    file.document.file.path,
+                );
+
+            console.log(
+                file.document.file.path,
+                "->",
+                dependencies.map(
+                    dependency =>
+                        dependency.document.file.path,
+                ),
+            );
+
+        }
 
         return {
             diagnostics,
         };
+
     }
 
 }
