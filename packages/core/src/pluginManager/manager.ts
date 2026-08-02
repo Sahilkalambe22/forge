@@ -44,6 +44,10 @@ export class PluginManager {
                 this.registry.entityBuilders.register(builder);
             },
 
+            registerAnalyzer: analyzer => {
+                this.registry.analyzers.register(analyzer);
+            }
+
         };
 
         for (const plugin of this.plugins) {

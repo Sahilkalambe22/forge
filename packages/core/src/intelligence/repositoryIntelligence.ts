@@ -7,6 +7,7 @@ import type {
 } from "../graph/types.js";
 
 import { Resolver, ResolvedReference, ResolvedEntity } from "../resolver/index.js";
+import type { ComponentInfo } from "../analyzer/index.js";
 
 export class RepositoryIntelligence {
 
@@ -50,6 +51,14 @@ export class RepositoryIntelligence {
     ): readonly RepositoryEntity[] {
         return this.graph.findEntitiesByType(type);
     }
+
+    getComponents(): ComponentInfo[] {
+    return this.findEntitiesByType("component")
+        .map(component => ({
+            name: component.name,
+            path: component.file,
+        }));
+}
 
     findEntitiesByFile(
         file: string,

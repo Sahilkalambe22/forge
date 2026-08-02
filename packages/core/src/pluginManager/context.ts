@@ -1,7 +1,8 @@
 // path: packages\core\src\pluginManager\context.ts
 
 import type { ParserCapability } from "../parser/index.js";
-import type { EntityBuilder } from "../graph/entities/index.js";
+import type { EntityBuilder } from "../graph/index.js";
+import type { Analyzer } from "./extensions/index.js";
 
 export interface PluginContext {
 
@@ -11,6 +12,10 @@ export interface PluginContext {
 
     registerEntityBuilder(
         builder: EntityBuilder,
+    ): void;
+
+    registerAnalyzer(
+        analyzer: Analyzer,
     ): void;
 
 }
