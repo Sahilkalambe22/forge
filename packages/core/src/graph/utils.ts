@@ -22,25 +22,3 @@ export function entityRelationshipId(
 ): string {
   return `${from}->${type}->${to}`;
 }
-
-export function componentEntityId(
-  file: string,
-  name: string,
-): string {
-  return `${file}#${name}`;
-}
-
-export function modelEntityId(
-  file: string,
-  name: string,
-): string {
-  return `${file}#${name}`;
-}
-
-export function routeEntityId(
-  file: string,
-  method: string,
-  path: string,
-): string {
-  return `${file}#${method}:${path}`;
-}

@@ -2,15 +2,11 @@
 
 import type { ParsedDocument } from "../../../../core/src/parser/types.js";
 import type { ExpressMetadata } from "../parser/types.js";
-import type {
-  RouteEntity,
-} from "../../../../core/src/graph/entities/index.js";
+import type { ExpressRouteEntity } from "./route.js";
 
 import { RepositoryEntity } from "../../../../core/src/graph/index.js";
 
-import {
-  routeEntityId,
-} from "../../../../core/src/graph/utils.js";
+import { expressRouteEntityId } from "../utils/entityIds.js";
 
 export function buildExpressEntities(
   document: ParsedDocument,
@@ -20,8 +16,8 @@ export function buildExpressEntities(
 const express = document.metadata.express as ExpressMetadata;
 
 for (const route of express.routes) {
-    const entity: RouteEntity = {
-      id: routeEntityId(
+    const entity: ExpressRouteEntity = {
+      id: expressRouteEntityId(
         document.file.path,
         route.method,
         route.path,

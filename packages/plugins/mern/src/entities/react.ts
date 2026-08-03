@@ -3,15 +3,11 @@
 import type { ParsedDocument } from "../../../../core/src/parser/types.js";
 import type { ReactMetadata } from "../parser/types.js";
 
-import type {
-  ComponentEntity,
-} from "../../../../core/src/graph/entities/index.js";
+import type { ReactComponentEntity } from "./component.js";
 
 import type { RepositoryEntity } from "../../../../core/src/graph/index.js";
 
-import {
-  componentEntityId,
-} from "../../../../core/src/graph/utils.js";
+import { reactComponentEntityId } from "../utils/entityIds.js";
 
 export function buildReactEntities(
   document: ParsedDocument,
@@ -21,8 +17,8 @@ export function buildReactEntities(
   const react = document.metadata.react as ReactMetadata;
 
   for (const component of react.components) {
-    const entity: ComponentEntity = {
-      id: componentEntityId(
+    const entity: ReactComponentEntity = {
+      id: reactComponentEntityId(
         document.file.path,
         component.name,
       ),

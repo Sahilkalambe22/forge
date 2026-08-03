@@ -3,15 +3,11 @@
 import type { ParsedDocument } from "../../../../core/src/parser/types.js";
 import type { MongooseMetadata } from "../parser/types.js";
 
-import type {
-  ModelEntity,
-} from "../../../../core/src/graph/entities/index.js";
+import type { MongooseModelEntity } from "./model.js";
 
 import { RepositoryEntity } from "../../../../core/src/graph/index.js";
 
-import {
-  modelEntityId,
-} from "../../../../core/src/graph/utils.js";
+import { mongooseModelEntityId } from "../utils/entityIds.js";
 
 export function buildMongooseEntities(
   document: ParsedDocument,
@@ -20,8 +16,8 @@ export function buildMongooseEntities(
 
   const mongoose = document.metadata.mongoose as MongooseMetadata;
   for (const model of mongoose.models) {
-    const entity: ModelEntity = {
-      id: modelEntityId(
+    const entity: MongooseModelEntity = {
+      id: mongooseModelEntityId(
         document.file.path,
         model.name,
       ),
