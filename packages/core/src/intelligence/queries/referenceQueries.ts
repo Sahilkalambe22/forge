@@ -1,15 +1,12 @@
 // path: packages\core\src\intelligence\queries\referenceQueries.ts
 
 import type {
-    ResolvedReference,
-} from "../../resolver/index.js";
-
-import type {
     RepositoryGraph,
 } from "../../graph/index.js";
 
 import type {
     Resolver,
+    ResolvedReference,
 } from "../../resolver/index.js";
 
 export class ReferenceQueries {
@@ -19,35 +16,80 @@ export class ReferenceQueries {
         readonly resolver: Resolver,
     ) {}
 
+    private getResolvedReferences(): readonly ResolvedReference[] {
+
+        return this.resolver
+            .resolveGraph()
+            .flatMap(
+                node => node.references,
+            );
+
+    }
+
+    getAll(): readonly ResolvedReference[] {
+
+        return this.getResolvedReferences();
+
+    }
+
+    findByName(
+        name: string,
+    ): readonly ResolvedReference[] {
+
+        return this.getResolvedReferences().filter(
+            reference =>
+                reference.reference.name === name,
+        );
+
+    }
+
+    findByFile(
+        file: string,
+    ): readonly ResolvedReference[] {
+
+        return this.getResolvedReferences().filter(
+            reference =>
+                reference.node.document.file.path === file,
+        );
+
+    }
+
+    findResolved(): readonly ResolvedReference[] {
+
+        return this.getResolvedReferences().filter(
+            reference =>
+                reference.symbol !== null,
+        );
+
+    }
+
+    findUnresolved(): readonly ResolvedReference[] {
+
+        return this.getResolvedReferences().filter(
+            reference =>
+                reference.symbol === null,
+        );
+
+    }
+
     findReferences(
         entityId: string,
-    ): ResolvedReference[] {
+    ): readonly ResolvedReference[] {
 
         const resolved =
-            this.resolver.resolveEntity(entityId);
+            this.resolver.resolveEntity(
+                entityId,
+            );
 
         if (!resolved) {
             return [];
         }
 
-        const references: ResolvedReference[] = [];
-
-        for (const node of this.resolver.resolveGraph()) {
-
-            for (const reference of node.references) {
-
-                if (
-                    reference.symbol?.name ===
-                    resolved.entity.name
-                ) {
-                    references.push(reference);
-                }
-
-            }
-
-        }
-
-        return references;
+        return this.getResolvedReferences().filter(
+            reference =>
+                reference.symbol?.name ===
+                resolved.entity.name,
+        );
 
     }
 

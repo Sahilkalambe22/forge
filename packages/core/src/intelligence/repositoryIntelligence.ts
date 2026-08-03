@@ -22,6 +22,8 @@ import {
     DependencyQueries,
     ReferenceQueries,
     FileQueries,
+    DocumentQueries,
+    SymbolQueries,
 } from "./queries/index.js";
 
 export class RepositoryIntelligence {
@@ -33,6 +35,10 @@ export class RepositoryIntelligence {
     readonly references: ReferenceQueries;
 
     readonly files: FileQueries;
+
+    readonly documents: DocumentQueries;
+
+    readonly symbols: SymbolQueries;
 
     constructor(
         private readonly graph: RepositoryGraph,
@@ -50,9 +56,15 @@ export class RepositoryIntelligence {
                 graph,
                 resolver,
             );
-        
+
         this.files =
-        new FileQueries(graph);
+            new FileQueries(graph);
+
+        this.documents =
+            new DocumentQueries(graph);
+
+        this.symbols =
+            new SymbolQueries(graph);
 
     }
 
@@ -169,10 +181,11 @@ export class RepositoryIntelligence {
 
     findReferences(
         entityId: string,
-    ): ResolvedReference[] {
+    ): readonly ResolvedReference[] {
 
-        return this.references
-            .findReferences(entityId);
+        return this.references.findReferences(
+            entityId,
+        );
 
     }
 

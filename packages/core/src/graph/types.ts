@@ -1,11 +1,7 @@
 // path: packages/core/src/graph/types.ts
 
 import type { ParsedDocument } from "../parser/types.js";
-import type {
-  ComponentEntity,
-  RouteEntity,
-  ModelEntity,
-} from "./entities/index.js";
+import type { BaseEntity} from "./entities/index.js";
 import type { SymbolTable } from "../symbols/index.js";
 import type { ReferenceTable } from "../references/index.js";
 
@@ -33,7 +29,4 @@ export interface GraphStats {
 
 
 
-export type RepositoryEntity =
-  | ComponentEntity
-  | RouteEntity
-  | ModelEntity;
+export type RepositoryEntity = BaseEntity;

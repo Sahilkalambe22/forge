@@ -1,13 +1,7 @@
 // path: packages/core/src/graph/entities/base.ts
-
-export type EntityType =
-  | "component"
-  | "route"
-  | "model";
-
 export interface BaseEntity {
   id: string;
-  type: EntityType;
+  type: string;
   name: string;
   file: string;
 }
