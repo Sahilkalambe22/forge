@@ -20,12 +20,16 @@ export class DeadCodeAnalyzer
 
         const diagnostics: Diagnostic[] = [];
 
-        for (const entity of context.intelligence.getEntities()) {
+        for (
+            const entity of
+            context.intelligence.entities.getAll()
+        ) {
 
             const references =
-                context.intelligence.findReferences(
-                    entity.id,
-                );
+                context.intelligence.references
+                    .findReferences(
+                        entity.id,
+                    );
 
             if (references.length > 0) {
                 continue;

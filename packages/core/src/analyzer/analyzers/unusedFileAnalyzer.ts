@@ -23,7 +23,7 @@ export class UnusedFileAnalyzer
         const diagnostics: Diagnostic[] = [];
 
         const files =
-            context.intelligence.getFiles();
+            context.intelligence.files.getAll();
 
         for (const file of files) {
 
@@ -38,9 +38,10 @@ export class UnusedFileAnalyzer
             }
 
             const dependents =
-                context.intelligence.getFileDependents(
-                    filePath,
-                );
+                context.intelligence.dependencies
+                    .getFileDependents(
+                        filePath,
+                    );
 
             if (dependents.length > 0) {
                 continue;

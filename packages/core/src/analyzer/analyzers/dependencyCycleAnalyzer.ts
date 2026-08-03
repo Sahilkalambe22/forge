@@ -46,7 +46,7 @@ export class DependencyCycleAnalyzer
         const cycles: DependencyCycle[] = [];
 
         const files =
-            context.intelligence.getFiles();
+            context.intelligence.files.getAll();
 
         for (const file of files) {
 
@@ -81,7 +81,7 @@ export class DependencyCycleAnalyzer
         stack.push(path);
 
         const dependencies =
-            context.intelligence.getFileDependencies(path);
+            context.intelligence.dependencies.getFileDependencies(path);
 
         for (const dependency of dependencies) {
 
