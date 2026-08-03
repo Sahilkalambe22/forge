@@ -5,7 +5,7 @@ import type {
     EditResult,
     FileEdit,
 } from "../editor/types.js";
-import { RepositoryGraph } from "../graph/index.js";
+import { Repository } from "../repository/index.js";
 import type { Operation } from "../operations/index.js";
 import { Planner } from "../planner/index.js";
 import type { PlannerTask } from "../planner/task.js";
@@ -16,7 +16,7 @@ import { RepositoryIntelligence } from "../intelligence/index.js";
 
 export class ForgeEngine {
     constructor(
-        public readonly graph: RepositoryGraph,
+        public readonly repository: Repository,
 
         private readonly intelligence: RepositoryIntelligence,
 

@@ -45,10 +45,12 @@ async function main(): Promise<void> {
         registry.entityBuilders.register(builder);
     }
 
-    const graph = await buildRepository(
+    const repository = await buildRepository(
         registry,
         fixtureRoot,
     );
+
+    const graph = repository.graph;
 
     console.log("✓ Repository Built");
 

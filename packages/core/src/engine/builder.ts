@@ -24,11 +24,11 @@ export async function createForgeEngine(
 
     await pluginManager.activate();
 
-    const graph =
-        await buildRepository(
-            registry,
-            projectRoot,
-        );
+const repository =
+    await buildRepository(
+        registry,
+        projectRoot,
+    );
 
-    return createEngine(graph);
+return createEngine(repository);
 }

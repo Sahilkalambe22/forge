@@ -2,7 +2,7 @@
 
 
 import { Editor } from "../editor/index.js";
-import { RepositoryGraph } from "../graph/index.js";
+import { Repository } from "../repository/index.js";
 import { RepositoryIntelligence } from "../intelligence/index.js";
 import { Planner } from "../planner/index.js";
 import { Resolver } from "../resolver/index.js";
@@ -13,15 +13,17 @@ import {
 import { ForgeEngine } from "./engine.js";
 
 export function createEngine(
-    graph: RepositoryGraph,
+    repository: Repository,
     workspace: Workspace = new FileSystemWorkspace(),
 ): ForgeEngine {
     const resolver =
-        new Resolver(graph);
+        new Resolver(
+            repository.graph,
+        );
 
     const intelligence =
         new RepositoryIntelligence(
-            graph,
+            repository.graph,
             resolver,
         );
 
@@ -29,10 +31,10 @@ export function createEngine(
         new Planner(intelligence);
 
     const editor =
-        new Editor(resolver,intelligence);
+        new Editor(resolver, intelligence);
 
     return new ForgeEngine(
-        graph,
+        repository,
         intelligence,
         planner,
         editor,
