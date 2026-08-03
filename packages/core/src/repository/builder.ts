@@ -14,8 +14,7 @@ import { Repository } from "./repository.js";
 import type { ParsedDocument } from "../parser/types.js";
 
 import type { ExtensionRegistry } from "../pluginManager/index.js";
-
-import type { RepositoryInfo } from "../shared/types.js";
+import { scanPackageJson } from "../scanner/packageScanner.js";
 
 export async function buildRepository(
     registry: ExtensionRegistry,
@@ -54,21 +53,8 @@ export async function buildRepository(
     // Temporary project information.
     // Later this will come from the scanner/project pipeline.
     //
-    const repositoryInfo: RepositoryInfo = {
-
-        name: "unknown",
-
-        root,
-
-        packageManager: "npm",
-
-        nodeVersion: process.version,
-
-        dependencies: {},
-
-        devDependencies: {},
-
-    };
+    const repositoryInfo =
+        await scanPackageJson(root);
 
     const project =
         buildProject(repositoryInfo);
