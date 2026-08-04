@@ -58,7 +58,10 @@ export class RepositoryIntelligence {
             );
 
         this.files =
-            new FileQueries(graph);
+            new FileQueries(
+                graph,
+                this.dependencies,
+            );
 
         this.documents =
             new DocumentQueries(graph);

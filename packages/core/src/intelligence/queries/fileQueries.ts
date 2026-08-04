@@ -2,12 +2,14 @@
 
 import type { GraphNode } from "../../graph/index.js";
 import type { RepositoryGraph } from "../../graph/index.js";
+import { DependencyQueries } from "./dependencyQueries.js";
 
 export class FileQueries {
 
     constructor(
         private readonly graph: RepositoryGraph,
-    ) {}
+        private readonly dependencies: DependencyQueries,
+    ) { }
 
     findByPath(
         path: string,
@@ -27,9 +29,10 @@ export class FileQueries {
 
         return this.getAll().filter(
             file =>
-                this.getDependents(
-                    file.document.file.path,
-                ).length === 0,
+                this.dependencies
+                    .getFileDependents(
+                        file.document.file.path,
+                    ).length === 0,
         );
 
     }
@@ -38,53 +41,11 @@ export class FileQueries {
 
         return this.getAll().filter(
             file =>
-                this.getDependencies(
-                    file.document.file.path,
-                ).length === 0,
+                this.dependencies
+                    .getFileDependencies(
+                        file.document.file.path,
+                    ).length === 0,
         );
 
     }
-
-    private getDependencies(
-        path: string,
-    ): readonly GraphNode[] {
-
-        return this.graph
-            .getOutgoingFileRelationships(path)
-            .map(
-                relationship =>
-                    this.graph.getNode(
-                        relationship.target,
-                    ),
-            )
-            .filter(
-                (
-                    node,
-                ): node is GraphNode =>
-                    node !== undefined,
-            );
-
-    }
-
-    private getDependents(
-        path: string,
-    ): readonly GraphNode[] {
-
-        return this.graph
-            .getIncomingFileRelationships(path)
-            .map(
-                relationship =>
-                    this.graph.getNode(
-                        relationship.source,
-                    ),
-            )
-            .filter(
-                (
-                    node,
-                ): node is GraphNode =>
-                    node !== undefined,
-            );
-
-    }
-
 }
