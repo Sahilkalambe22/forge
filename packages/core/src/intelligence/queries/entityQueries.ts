@@ -6,13 +6,15 @@ import type {
 } from "../../graph/index.js";
 
 import type { RepositoryGraph } from "../../graph/index.js";
+import type { ReferenceQueries } from "./referenceQueries.js";
 
 export class EntityQueries {
-    
+
 
     constructor(
         private readonly graph: RepositoryGraph,
-    ) {}
+        private readonly references: ReferenceQueries,
+    ) { }
 
     findById(
         id: string,
@@ -46,8 +48,27 @@ export class EntityQueries {
 
     getAll(): readonly RepositoryEntity[] {
 
-    return this.graph.getEntities();
+        return this.graph.getEntities();
 
-}
+    }
+
+    isUnused(
+        entityId: string,
+    ): boolean {
+
+        return this.references
+            .findReferences(entityId)
+            .length === 0;
+
+    }
+
+    findUnused(): readonly RepositoryEntity[] {
+
+        return this.getAll().filter(
+            entity =>
+                this.isUnused(entity.id),
+        );
+
+    }
 
 }

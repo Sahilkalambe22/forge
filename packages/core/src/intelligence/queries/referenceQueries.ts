@@ -11,18 +11,25 @@ import type {
 
 export class ReferenceQueries {
 
+    private readonly resolvedReferences: readonly ResolvedReference[];
+
     constructor(
-        readonly graph: RepositoryGraph,
-        readonly resolver: Resolver,
-    ) {}
+        private readonly graph: RepositoryGraph,
+        private readonly resolver: Resolver,
+    ) {
+
+        this.resolvedReferences =
+            this.resolver
+                .resolveGraph()
+                .flatMap(
+                    node => node.references,
+                );
+
+    }
 
     private getResolvedReferences(): readonly ResolvedReference[] {
 
-        return this.resolver
-            .resolveGraph()
-            .flatMap(
-                node => node.references,
-            );
+        return this.resolvedReferences;
 
     }
 
@@ -76,19 +83,9 @@ export class ReferenceQueries {
         entityId: string,
     ): readonly ResolvedReference[] {
 
-        const resolved =
-            this.resolver.resolveEntity(
-                entityId,
-            );
-
-        if (!resolved) {
-            return [];
-        }
-
         return this.getResolvedReferences().filter(
             reference =>
-                reference.symbol?.name ===
-                resolved.entity.name,
+                reference.entity?.id === entityId,
         );
 
     }

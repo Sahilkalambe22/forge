@@ -45,22 +45,28 @@ export class RepositoryIntelligence {
         private readonly resolver: Resolver,
     ) {
 
-        this.entities =
-            new EntityQueries(graph);
-
-        this.dependencies =
-            new DependencyQueries(graph);
-
-        this.references =
+        const references =
             new ReferenceQueries(
                 graph,
                 resolver,
             );
 
+        const dependencies =
+            new DependencyQueries(graph);
+
+        this.references = references;
+        this.dependencies = dependencies;
+
+        this.entities =
+            new EntityQueries(
+                graph,
+                references,
+            );
+
         this.files =
             new FileQueries(
                 graph,
-                this.dependencies,
+                dependencies,
             );
 
         this.documents =
@@ -122,6 +128,12 @@ export class RepositoryIntelligence {
     ): readonly RepositoryEntity[] {
 
         return this.entities.findByFile(file);
+
+    }
+
+    findUnusedEntities(): readonly RepositoryEntity[] {
+
+        return this.entities.findUnused();
 
     }
 
