@@ -23,7 +23,7 @@ export class UnusedFileAnalyzer
         const diagnostics: Diagnostic[] = [];
 
         const files =
-            context.intelligence.files.getAll();
+            context.intelligence.files.findUnused();
 
         for (const file of files) {
 
@@ -34,16 +34,6 @@ export class UnusedFileAnalyzer
             // Skip repository entry files.
             //
             if (this.isEntryFile(filePath)) {
-                continue;
-            }
-
-            const dependents =
-                context.intelligence.dependencies
-                    .getFileDependents(
-                        filePath,
-                    );
-
-            if (dependents.length > 0) {
                 continue;
             }
 

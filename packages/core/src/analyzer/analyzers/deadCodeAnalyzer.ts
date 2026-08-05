@@ -22,7 +22,7 @@ export class DeadCodeAnalyzer
 
         for (
             const entity of
-            context.intelligence.entities.getAll()
+            context.intelligence.entities.findUnused()
         ) {
 
             const references =

@@ -23,19 +23,19 @@ export class FileQueries {
     }
 
     findImportedEntities(
-    path: string,
-): readonly RepositoryEntity[] {
+        path: string,
+    ): readonly RepositoryEntity[] {
 
-    return this.dependencies
-        .getFileDependencies(path)
-        .flatMap(
-            node =>
-                this.entities.findByFile(
-                    node.document.file.path,
-                ),
-        );
+        return this.dependencies
+            .getFileDependencies(path)
+            .flatMap(
+                node =>
+                    this.entities.findByFile(
+                        node.document.file.path,
+                    ),
+            );
 
-}
+    }
 
     getAll(): readonly GraphNode[] {
 
@@ -63,6 +63,27 @@ export class FileQueries {
                     .getFileDependencies(
                         file.document.file.path,
                     ).length === 0,
+        );
+
+    }
+
+    isUnused(
+        path: string,
+    ): boolean {
+
+        return this.dependencies
+            .getFileDependents(path)
+            .length === 0;
+
+    }
+
+    findUnused(): readonly GraphNode[] {
+
+        return this.getAll().filter(
+            file =>
+                this.isUnused(
+                    file.document.file.path,
+                ),
         );
 
     }
