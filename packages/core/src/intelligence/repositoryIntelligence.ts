@@ -57,6 +57,7 @@ export class RepositoryIntelligence {
             new EntityQueries(
                 graph,
                 references,
+                dependencies,
             );
 
         this.files =

@@ -8,6 +8,7 @@ import type {
 import type { RepositoryGraph } from "../../graph/index.js";
 import type { ReferenceQueries } from "./referenceQueries.js";
 import type { ResolvedReference } from "../../resolver/index.js";
+import type { DependencyQueries } from "./dependencyQueries.js";
 
 export class EntityQueries {
 
@@ -15,6 +16,7 @@ export class EntityQueries {
     constructor(
         private readonly graph: RepositoryGraph,
         private readonly references: ReferenceQueries,
+        private readonly dependencies: DependencyQueries,
     ) { }
 
     findById(
@@ -90,6 +92,26 @@ export class EntityQueries {
         return this.getAll().filter(
             entity =>
                 this.isUnused(entity.id),
+        );
+
+    }
+
+    findDependencies(
+        entityId: string,
+    ): readonly RepositoryEntity[] {
+
+        return this.dependencies.getDependencies(
+            entityId,
+        );
+
+    }
+
+    findDependents(
+        entityId: string,
+    ): readonly RepositoryEntity[] {
+
+        return this.dependencies.getDependents(
+            entityId,
         );
 
     }
