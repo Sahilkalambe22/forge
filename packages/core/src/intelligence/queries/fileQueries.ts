@@ -1,14 +1,17 @@
 // path: packages\core\src\intelligence\queries\fileQueries.ts
 
 import type { GraphNode } from "../../graph/index.js";
-import type { RepositoryGraph } from "../../graph/index.js";
+import type { RepositoryGraph, RepositoryEntity } from "../../graph/index.js";
 import { DependencyQueries } from "./dependencyQueries.js";
+import type { EntityQueries } from "./entityQueries.js";
 
 export class FileQueries {
 
     constructor(
         private readonly graph: RepositoryGraph,
         private readonly dependencies: DependencyQueries,
+        private readonly entities: EntityQueries,
+
     ) { }
 
     findByPath(
@@ -18,6 +21,21 @@ export class FileQueries {
         return this.graph.getNode(path);
 
     }
+
+    findImportedEntities(
+    path: string,
+): readonly RepositoryEntity[] {
+
+    return this.dependencies
+        .getFileDependencies(path)
+        .flatMap(
+            node =>
+                this.entities.findByFile(
+                    node.document.file.path,
+                ),
+        );
+
+}
 
     getAll(): readonly GraphNode[] {
 

@@ -63,6 +63,7 @@ export class RepositoryIntelligence {
             new FileQueries(
                 graph,
                 dependencies,
+                this.entities,
             );
 
         this.documents =
