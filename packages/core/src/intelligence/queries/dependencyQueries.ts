@@ -13,7 +13,7 @@ export class DependencyQueries {
         private readonly graph: RepositoryGraph,
     ) {}
 
-    getDependencies(
+    findDependencies(
         entityId: string,
     ): readonly RepositoryEntity[] {
 
@@ -34,7 +34,7 @@ export class DependencyQueries {
 
     }
 
-    getDependents(
+    findDependents(
         entityId: string,
     ): readonly RepositoryEntity[] {
 
@@ -55,7 +55,7 @@ export class DependencyQueries {
 
     }
 
-    getFileDependencies(
+    findFileDependencies(
         path: string,
     ): readonly GraphNode[] {
 
@@ -76,7 +76,7 @@ export class DependencyQueries {
 
     }
 
-    getFileDependents(
+    findFileDependents(
         path: string,
     ): readonly GraphNode[] {
 

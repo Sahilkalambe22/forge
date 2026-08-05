@@ -100,7 +100,7 @@ export class EntityQueries {
         entityId: string,
     ): readonly RepositoryEntity[] {
 
-        return this.dependencies.getDependencies(
+        return this.dependencies.findDependencies(
             entityId,
         );
 
@@ -110,7 +110,7 @@ export class EntityQueries {
         entityId: string,
     ): readonly RepositoryEntity[] {
 
-        return this.dependencies.getDependents(
+        return this.dependencies.findDependents(
             entityId,
         );
 

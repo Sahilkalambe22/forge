@@ -27,7 +27,7 @@ export class FileQueries {
     ): readonly RepositoryEntity[] {
 
         return this.dependencies
-            .getFileDependencies(path)
+            .findFileDependencies(path)
             .flatMap(
                 node =>
                     this.entities.findByFile(
@@ -48,7 +48,7 @@ export class FileQueries {
         return this.getAll().filter(
             file =>
                 this.dependencies
-                    .getFileDependents(
+                    .findFileDependents(
                         file.document.file.path,
                     ).length === 0,
         );
@@ -60,7 +60,7 @@ export class FileQueries {
         return this.getAll().filter(
             file =>
                 this.dependencies
-                    .getFileDependencies(
+                    .findFileDependencies(
                         file.document.file.path,
                     ).length === 0,
         );
@@ -72,7 +72,7 @@ export class FileQueries {
     ): boolean {
 
         return this.dependencies
-            .getFileDependents(path)
+            .findFileDependents(path)
             .length === 0;
 
     }

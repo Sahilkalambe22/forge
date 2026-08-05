@@ -92,7 +92,7 @@ getComponents() {
     return this.intelligence.getComponents();
 }
 
-getFileDependencies(path: string) {
-    return this.intelligence.dependencies.getFileDependencies(path)
+findFileDependents(path: string) {
+    return this.intelligence.dependencies.findFileDependencies(path)
 }
 }

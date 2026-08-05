@@ -81,7 +81,7 @@ export class DependencyCycleAnalyzer
         stack.push(path);
 
         const dependencies =
-            context.intelligence.dependencies.getFileDependencies(path);
+            context.intelligence.dependencies.findFileDependencies(path);
 
         for (const dependency of dependencies) {
 
