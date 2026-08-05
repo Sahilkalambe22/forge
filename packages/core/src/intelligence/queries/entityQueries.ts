@@ -7,6 +7,7 @@ import type {
 
 import type { RepositoryGraph } from "../../graph/index.js";
 import type { ReferenceQueries } from "./referenceQueries.js";
+import type { ResolvedReference } from "../../resolver/index.js";
 
 export class EntityQueries {
 
@@ -46,6 +47,18 @@ export class EntityQueries {
         return this.graph.findNodeByEntityId(entityId);
     }
 
+    findOneByName(
+        type: RepositoryEntity["type"],
+        name: string,
+    ): RepositoryEntity | undefined {
+
+        return this.findByName(name).find(
+            entity =>
+                entity.type === type,
+        );
+
+    }
+
     getAll(): readonly RepositoryEntity[] {
 
         return this.graph.getEntities();
@@ -56,9 +69,19 @@ export class EntityQueries {
         entityId: string,
     ): boolean {
 
-        return this.references
-            .findReferences(entityId)
-            .length === 0;
+        return this.findReferences(
+            entityId,
+        ).length === 0;
+
+    }
+
+    findReferences(
+        entityId: string,
+    ): readonly ResolvedReference[] {
+
+        return this.references.findReferences(
+            entityId,
+        );
 
     }
 

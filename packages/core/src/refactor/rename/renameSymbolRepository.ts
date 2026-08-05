@@ -23,7 +23,7 @@ export function renameSymbolRepository(
 
     const { entity, node } = resolved;
 
-    const references = intelligence.findReferences(
+    const references = intelligence.entities.findReferences(
         entity.id,
     );
 

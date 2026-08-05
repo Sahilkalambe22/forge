@@ -18,7 +18,7 @@ export class Planner {
     }
 
     private planRename(task: PlannerTask): PlannerResult {
-        const entity = this.intelligence.findEntityByName(
+        const entity = this.intelligence.entities.findOneByName(
             task.target.type,
             task.target.name,
         );

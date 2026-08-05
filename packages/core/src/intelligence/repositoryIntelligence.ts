@@ -2,17 +2,13 @@
 
 import path from "node:path";
 
-import { RepositoryGraph } from "../graph/graph.js";
+import { RepositoryGraph } from "../graph/index.js";
+import type { GraphNode } from "../graph/index.js";
 
-import type {
-    GraphNode,
-    RepositoryEntity,
-} from "../graph/types.js";
 
 import {
     Resolver,
     ResolvedEntity,
-    ResolvedReference,
 } from "../resolver/index.js";
 
 import type { ComponentInfo } from "./types.js";
@@ -96,141 +92,8 @@ export class RepositoryIntelligence {
     }
 
     //
-    // Entity Queries
-    //
-
-    findEntityById(
-        id: string,
-    ): RepositoryEntity | undefined {
-
-        return this.entities.findById(id);
-
-    }
-
-    findEntitiesByName(
-        name: string,
-    ): readonly RepositoryEntity[] {
-
-        return this.entities.findByName(name);
-
-    }
-
-    findEntitiesByType(
-        type: RepositoryEntity["type"],
-    ): readonly RepositoryEntity[] {
-
-        return this.entities.findByType(type);
-
-    }
-
-    findEntitiesByFile(
-        file: string,
-    ): readonly RepositoryEntity[] {
-
-        return this.entities.findByFile(file);
-
-    }
-
-    findUnusedEntities(): readonly RepositoryEntity[] {
-
-        return this.entities.findUnused();
-
-    }
-
-    findEntityByName(
-        type: RepositoryEntity["type"],
-        name: string,
-    ): RepositoryEntity | undefined {
-
-        return this
-            .findEntitiesByName(name)
-            .find(
-                entity => entity.type === type,
-            );
-
-    }
-
-    //
-    // Dependency Queries
-    //
-
-    getDependencies(
-        entityId: string,
-    ): readonly RepositoryEntity[] {
-
-        return this.dependencies
-            .getDependencies(entityId);
-
-    }
-
-    getDependents(
-        entityId: string,
-    ): readonly RepositoryEntity[] {
-
-        return this.dependencies
-            .getDependents(entityId);
-
-    }
-
-    getFileDependencies(
-        path: string,
-    ): readonly GraphNode[] {
-
-        return this.dependencies
-            .getFileDependencies(path);
-
-    }
-
-    getFileDependents(
-        path: string,
-    ): readonly GraphNode[] {
-
-        return this.dependencies
-            .getFileDependents(path);
-
-    }
-
-    //
-    // Reference Queries
-    //
-
-    findReferences(
-        entityId: string,
-    ): readonly ResolvedReference[] {
-
-        return this.references.findReferences(
-            entityId,
-        );
-
-    }
-
-    //
     // Remaining API
     //
-
-    getFiles(): readonly GraphNode[] {
-
-        return this.files.getAll();
-
-    }
-
-    getEntities(): readonly RepositoryEntity[] {
-
-        return this.entities.getAll();
-
-    }
-
-    findRootFiles(): readonly GraphNode[] {
-
-        return this.files.getRootFiles();
-
-    }
-
-    findLeafFiles(): readonly GraphNode[] {
-
-        return this.files.getLeafFiles();
-
-    }
 
     getComponents(): ComponentInfo[] {
 
