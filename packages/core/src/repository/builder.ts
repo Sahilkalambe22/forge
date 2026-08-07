@@ -57,7 +57,10 @@ export async function buildRepository(
         await scanPackageJson(root);
 
     const project =
-        buildProject(repositoryInfo);
+        buildProject(
+            repositoryInfo,
+            registry.projectDetectors.getDetectors(),
+        );
 
     const graph =
         buildRepositoryGraph(

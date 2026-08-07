@@ -3,6 +3,7 @@
 import type { ParserCapability } from "../parser/index.js";
 import type { EntityBuilder } from "../graph/index.js";
 import type { Analyzer } from "./extensions/index.js";
+import type { ProjectDetector } from "../project/index.js";
 
 export interface PluginContext {
 
@@ -17,5 +18,10 @@ export interface PluginContext {
     registerAnalyzer(
         analyzer: Analyzer,
     ): void;
+
+    registerProjectDetector(
+        detector: ProjectDetector,
+    ): void;
+
 
 }
