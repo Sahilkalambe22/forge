@@ -18,7 +18,7 @@ export class ForgeEngine {
     constructor(
         public readonly repository: Repository,
 
-        private readonly intelligence: RepositoryIntelligence,
+        public readonly intelligence: RepositoryIntelligence,
 
         private readonly planner: Planner,
 
@@ -87,12 +87,4 @@ export class ForgeEngine {
             workspace,
         };
     }
-
-getComponents() {
-    return this.intelligence.getComponents();
-}
-
-findFileDependents(path: string) {
-    return this.intelligence.dependencies.findFileDependencies(path)
-}
 }

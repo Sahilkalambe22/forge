@@ -120,7 +120,7 @@ async function main(): Promise<void> {
     //
 
     const components =
-        engine.getComponents();
+        engine.intelligence.getComponents();
 
     assert(
         components.length > 0,
