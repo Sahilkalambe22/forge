@@ -5,3 +5,4 @@ export * from "./project.js";
 export * from "./types.js";
 export * from "./detector.js";
 export * from "./registry.js";
+export * from "./context.js";

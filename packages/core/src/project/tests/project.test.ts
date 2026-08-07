@@ -7,6 +7,7 @@ import { buildProject } from "../builder.js";
 import type { RepositoryInfo } from "../../shared/index.js";
 
 import type { ProjectDetector } from "../detector.js";
+import { RepositoryGraph } from "../../graph/index.js";
 
 const detector: ProjectDetector = {
 
@@ -47,8 +48,14 @@ const repository: RepositoryInfo = {
     devDependencies: {},
 };
 
+const graph =
+    new RepositoryGraph(
+        repository.root,
+    );
+
 const project = buildProject(
     repository,
+    graph,
     [detector],
 );
 

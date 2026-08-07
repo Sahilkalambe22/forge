@@ -56,13 +56,7 @@ export async function buildRepository(
     const repositoryInfo =
         await scanPackageJson(root);
 
-    const project =
-        buildProject(
-            repositoryInfo,
-            registry.projectDetectors.getDetectors(),
-        );
-
-    const graph =
+        const graph =
         buildRepositoryGraph(
             root,
             documents,
@@ -76,6 +70,13 @@ export async function buildRepository(
 
                 ...registry.relationshipBuilders.getAll(),
             ],
+        );
+
+    const project =
+        buildProject(
+            repositoryInfo,
+            graph,
+            registry.projectDetectors.getDetectors(),
         );
 
     return new Repository(

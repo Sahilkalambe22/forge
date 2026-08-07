@@ -1,6 +1,6 @@
 // path: packages\core\src\project\detector.ts
 
-import type { RepositoryInfo } from "../shared/types.js";
+import type { ProjectBuildContext } from "./context.js";
 
 export interface ProjectDetectionResult {
 
@@ -17,7 +17,7 @@ export interface ProjectDetector {
     readonly id: string;
 
     detect(
-        repository: RepositoryInfo,
+        context: ProjectBuildContext,
     ): ProjectDetectionResult;
     
 }

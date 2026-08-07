@@ -6,9 +6,13 @@ import type { ProjectData } from "./types.js";
 
 import type { RepositoryInfo } from "../shared/types.js";
 import type { ProjectDetector } from "./detector.js";
+import type { ProjectBuildContext } from "./context.js";
+import type { RepositoryGraph } from "../graph/index.js";
+
 
 export function buildProject(
     repository: RepositoryInfo,
+    graph: RepositoryGraph,
     detectors: readonly ProjectDetector[],
 ): Project {
 
@@ -18,10 +22,18 @@ export function buildProject(
 
     const metadata: Record<string, unknown> = {};
 
+    const context: ProjectBuildContext = {
+
+    repository,
+
+    graph,
+
+};
+
     for (const detector of detectors) {
 
         const result =
-            detector.detect(repository);
+            detector.detect(context);
 
         if (result.entryPoints) {
 
