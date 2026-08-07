@@ -4,6 +4,10 @@ import type {
     ForgePlugin,
 } from "../../../core/src/pluginManager/index.js";
 
+import { mernParserCapabilities } from "./parser/index.js";
+
+import { mernEntityBuilders } from "./entities/index.js";
+
 export const mernPlugin: ForgePlugin = {
 
     id: "mern",
@@ -12,13 +16,23 @@ export const mernPlugin: ForgePlugin = {
 
     version: "0.1.0",
 
-    activate() {
+    activate(context) {
 
-        //
-        // Parsers, entity builders, analyzers and
-        // project detectors will be registered here.
-        //
+        for (const parser of mernParserCapabilities) {
 
+            context.registerParser(
+                parser,
+            );
+
+        }
+
+        for (const builder of mernEntityBuilders) {
+
+            context.registerEntityBuilder(
+                builder,
+            );
+
+        }
     },
 
 };
