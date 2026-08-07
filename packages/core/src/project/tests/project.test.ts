@@ -1,0 +1,78 @@
+// path: packages\core\src\project\tests\project.test.ts
+
+import assert from "node:assert/strict";
+
+import { buildProject } from "../builder.js";
+
+import type { RepositoryInfo } from "../../shared/index.js";
+
+import type { ProjectDetector } from "../detector.js";
+
+const detector: ProjectDetector = {
+
+    id: "test",
+
+    detect() {
+
+        return {
+
+            entryPoints: [
+                "src/main.tsx",
+            ],
+
+            configurationFiles: [
+                "tsconfig.json",
+            ],
+
+            metadata: {
+                framework: "test",
+            },
+
+        };
+
+    },
+
+};
+
+
+
+const repository: RepositoryInfo = {
+    root: "/repo",
+    name: "test-project",
+    packageManager: "npm",
+    nodeVersion: "20",
+
+    dependencies: {},
+
+    devDependencies: {},
+};
+
+const project = buildProject(
+    repository,
+    [detector],
+);
+
+assert.equal(project.root, repository.root);
+assert.equal(project.name, repository.name);
+assert.equal(project.packageManager, repository.packageManager);
+assert.equal(project.nodeVersion, repository.nodeVersion);
+
+assert.deepEqual(
+    project.entryPoints,
+    ["src/main.tsx"],
+);
+
+assert.deepEqual(
+    project.configurationFiles,
+    ["tsconfig.json"],
+);
+
+assert.deepEqual(
+    project.getMetadata("framework"),
+    "test",
+);
+
+console.log("✓ Project Builder");
+console.log("✓ Project Detection");
+
+
