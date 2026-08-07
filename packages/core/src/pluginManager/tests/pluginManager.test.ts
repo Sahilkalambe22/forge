@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 
 import type { ParserCapability } from "../../parser/capability.js";
 import type { EntityBuilder } from "../../graph/entities/entityBuilder.js";
+import type { RelationshipBuilder } from "../../graph/relationships/builders/index.js";
 import type { ParsedDocument } from "../../parser/types.js";
 import type { RepositoryEntity } from "../../graph/index.js";
 
@@ -14,20 +15,35 @@ import {
 } from "../index.js";
 
 const fakeParser: ParserCapability = {
+
     id: "test.parser",
+
     name: "Test Parser",
 
     parse() {
         return {};
     },
+
 };
 
 const fakeEntityBuilder: EntityBuilder = {
+
     build(
         _document: ParsedDocument,
     ): RepositoryEntity[] {
+
         return [];
+
     },
+
+};
+
+const fakeRelationshipBuilder: RelationshipBuilder = {
+
+    build() {
+        //
+    },
+
 };
 
 async function main(): Promise<void> {
@@ -66,6 +82,11 @@ async function main(): Promise<void> {
             context.registerEntityBuilder(
                 fakeEntityBuilder,
             );
+
+            context.registerRelationshipBuilder(
+                fakeRelationshipBuilder,
+            );
+
         },
 
         deactivate() {
@@ -119,6 +140,11 @@ async function main(): Promise<void> {
         1,
     );
 
+    assert.equal(
+        registry.relationshipBuilders.getAll().length,
+        1,
+    );
+
     //
     // Duplicate Activate
     //
@@ -132,6 +158,11 @@ async function main(): Promise<void> {
 
     assert.equal(
         registry.entityBuilders.getAll().length,
+        1,
+    );
+
+    assert.equal(
+        registry.relationshipBuilders.getAll().length,
         1,
     );
 
@@ -156,6 +187,11 @@ async function main(): Promise<void> {
         0,
     );
 
+    assert.equal(
+        registry.relationshipBuilders.getAll().length,
+        0,
+    );
+
     console.log("✓ Register");
     console.log("✓ Duplicate Register");
     console.log("✓ Activate");
@@ -166,6 +202,7 @@ async function main(): Promise<void> {
     console.log("======================================");
     console.log(" Plugin Manager Test Passed");
     console.log("======================================");
+
 }
 
 main().catch(error => {

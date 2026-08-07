@@ -12,9 +12,15 @@ export class RelationshipBuilderRegistry {
         builder: RelationshipBuilder,
     ): void {
 
+        if (this.builders.includes(builder)) {
+            return;
+        }
+
         this.builders.push(builder);
 
     }
+
+
 
     getAll(): readonly RelationshipBuilder[] {
 

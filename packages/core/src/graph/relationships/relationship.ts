@@ -10,4 +10,6 @@ export interface Relationship {
   from: string;
 
   to: string;
+
+  metadata?: Readonly<Record<string, unknown>>;
 }

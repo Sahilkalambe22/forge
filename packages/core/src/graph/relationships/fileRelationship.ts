@@ -1,6 +1,6 @@
 // path: packages/core/src/graph/relationships/fileRelationship.ts
 
-export type FileRelationshipType = "imports";
+export type FileRelationshipType = string;
 
 export interface FileRelationship {
   id: string;
