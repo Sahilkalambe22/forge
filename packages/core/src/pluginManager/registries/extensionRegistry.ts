@@ -4,6 +4,7 @@ import { ParserRegistry } from "./parserRegistry.js";
 import { EntityBuilderRegistry } from "./entityBuilderRegistry.js";
 import { AnalyzerRegistry } from "./analyzerRegistry.js";
 import { ProjectDetectorRegistry } from "../../project/index.js";
+import { RelationshipBuilderRegistry } from "./relationshipBuilderRegistry.js";
 
 
 export class ExtensionRegistry {
@@ -11,15 +12,19 @@ export class ExtensionRegistry {
     readonly parsers = new ParserRegistry();
 
     readonly entityBuilders = new EntityBuilderRegistry();
+    
+    readonly relationshipBuilders = new RelationshipBuilderRegistry();
 
     readonly analyzers = new AnalyzerRegistry();
 
     readonly projectDetectors = new ProjectDetectorRegistry();
 
+    
     clear(): void {
 
         this.parsers.clear();
         this.entityBuilders.clear();
+        this.relationshipBuilders.clear();
         this.analyzers.clear();
         this.projectDetectors.clear();
     }

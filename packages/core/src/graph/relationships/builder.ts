@@ -7,16 +7,11 @@ import { Resolver } from "../../resolver/index.js";
 import { buildImportRelationships } from "./imports.js";
 import { buildComponentRelationships } from "./components.js";
 
-import type {
-    RelationshipBuilder,
-} from "./builders/index.js";
-
-import {
-    CallRelationshipBuilder,
-} from "./builders/index.js";
+import type { RelationshipBuilder } from "./builders/index.js";
 
 export function buildRelationships(
     graph: RepositoryGraph,
+    builders: readonly RelationshipBuilder[],
 ): void {
 
     //
@@ -37,10 +32,6 @@ export function buildRelationships(
 
     const resolver =
         new Resolver(graph);
-
-    const builders: RelationshipBuilder[] = [
-        new CallRelationshipBuilder(),
-    ];
 
     for (const builder of builders) {
         builder.build(

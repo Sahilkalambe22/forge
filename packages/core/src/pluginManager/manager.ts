@@ -44,6 +44,14 @@ export class PluginManager {
                 this.registry.entityBuilders.register(builder);
             },
 
+            registerRelationshipBuilder: builder => {
+
+                this.registry.relationshipBuilders.register(
+                    builder,
+                );
+
+            },
+
             registerAnalyzer: analyzer => {
                 this.registry.analyzers.register(analyzer);
             },

@@ -1,7 +1,7 @@
 // path: packages\core\src\pluginManager\context.ts
 
 import type { ParserCapability } from "../parser/index.js";
-import type { EntityBuilder } from "../graph/index.js";
+import type { EntityBuilder, RelationshipBuilder } from "../graph/index.js";
 import type { Analyzer } from "./extensions/index.js";
 import type { ProjectDetector } from "../project/index.js";
 
@@ -21,6 +21,10 @@ export interface PluginContext {
 
     registerProjectDetector(
         detector: ProjectDetector,
+    ): void;
+
+    registerRelationshipBuilder(
+        builder: RelationshipBuilder,
     ): void;
 
 

@@ -6,7 +6,7 @@ import { buildIndex } from "../indexer/indexer.js";
 import { loadDocument } from "../loader/index.js";
 import { parseDocument } from "../parser/index.js";
 
-import { buildRepositoryGraph } from "../graph/index.js";
+import { buildRepositoryGraph, CallRelationshipBuilder } from "../graph/index.js";
 import { buildProject } from "../project/index.js";
 
 import { Repository } from "./repository.js";
@@ -67,6 +67,15 @@ export async function buildRepository(
             root,
             documents,
             registry.entityBuilders.getAll(),
+            [
+                //
+                // Temporary built-in relationship builders.
+                // These will move to the Core Plugin.
+                //
+                new CallRelationshipBuilder(),
+
+                ...registry.relationshipBuilders.getAll(),
+            ],
         );
 
     return new Repository(

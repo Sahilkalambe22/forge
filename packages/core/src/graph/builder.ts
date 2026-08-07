@@ -9,15 +9,17 @@ import {
 
 import { buildRelationships } from "./relationships/index.js";
 
-import type { ParsedDocument } from "../parser/types.js";
+import type { ParsedDocument } from "../parser/index.js";
 
-import { buildReferences } from "../references/builder.js";
+import { buildReferences } from "../references/index.js";
 import { buildSymbols } from "../symbols/index.js";
+import type {RelationshipBuilder,} from "./relationships/builders/index.js";
 
 export function buildRepositoryGraph(
     root: string,
     documents: ParsedDocument[],
     entityBuilders: readonly EntityBuilder[],
+    relationshipBuilders: readonly RelationshipBuilder[],
 ): RepositoryGraph {
 
     const graph = new RepositoryGraph(root);
@@ -39,7 +41,7 @@ export function buildRepositoryGraph(
         });
     }
 
-    buildRelationships(graph);
+    buildRelationships(graph, relationshipBuilders);
 
     return graph;
 }
