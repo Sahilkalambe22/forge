@@ -7,7 +7,6 @@ import type { EditResult } from "./types.js";
 import { Executor } from "./executors/executor.js";
 import { Resolver } from "../resolver/index.js";
 import { RepositoryIntelligence } from "../intelligence/index.js"
-import { registerBuiltinHandlers } from "./handlers/index.js";
 
 export class Editor {
     private readonly context: ExecutionContext;
@@ -18,7 +17,6 @@ export class Editor {
         resolver: Resolver,
         intelligence: RepositoryIntelligence,
     ) {
-        registerBuiltinHandlers();
         
         this.context = {
             resolver,
