@@ -8,6 +8,8 @@ import { mernParserCapabilities } from "./parser/index.js";
 
 import { mernEntityBuilders } from "./entities/index.js";
 
+import { mernProjectDetector } from "./project/index.js";
+
 export const mernPlugin: ForgePlugin = {
 
     id: "mern",
@@ -33,6 +35,10 @@ export const mernPlugin: ForgePlugin = {
             );
 
         }
+
+        context.registerProjectDetector(
+            mernProjectDetector,
+        );
     },
 
 };

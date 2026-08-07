@@ -5,10 +5,18 @@ import path from "node:path";
 
 import { buildRepository } from "../../repository/index.js";
 import { createEngine } from "../../engine/index.js";
-import { ExtensionRegistry, PluginManager } from "../../pluginManager/index.js";
-import { mernPlugin } from "../../../../plugins/mern/src/index.js";
+
+import {
+    ExtensionRegistry,
+    PluginManager,
+} from "../../pluginManager/index.js";
+
+import {
+    mernPlugin,
+} from "../../../../plugins/mern/src/index.js";
 
 async function main(): Promise<void> {
+
     console.log("");
     console.log("======================================");
     console.log(" Forge Engine Integration Test");
@@ -47,38 +55,72 @@ async function main(): Promise<void> {
 
     await pluginManager.activate();
 
-    const repository = await buildRepository(
-        registry,
-        fixtureRoot,
+    const repository =
+        await buildRepository(
+            registry,
+            fixtureRoot,
+        );
+
+    //
+    // Project Detection
+    //
+
+    const frameworks =
+        repository.project.getMetadata<string[]>(
+            "frameworks",
+        );
+
+    assert.deepEqual(
+        frameworks,
+        ["react"],
     );
 
-    const graph = repository.graph;
+    console.log("✓ Project Detection");
+    console.log(
+        `  Frameworks          : ${frameworks?.join(", ")}`,
+    );
+    console.log("");
 
+    //
+    // Repository Graph
+    //
 
-    const stats = graph.getStats();
+    const graph =
+        repository.graph;
+
+    const stats =
+        graph.getStats();
 
     assert(stats.nodeCount > 0);
     assert(stats.fileRelationshipCount > 0);
 
     console.log("✓ Repository Built");
-    console.log(`  Nodes                : ${stats.nodeCount}`);
-    console.log(`  File Relationships   : ${stats.fileRelationshipCount}`);
-    console.log(`  Entity Relationships : ${stats.entityRelationshipCount}`);
+    console.log(
+        `  Nodes                : ${stats.nodeCount}`,
+    );
+    console.log(
+        `  File Relationships   : ${stats.fileRelationshipCount}`,
+    );
+    console.log(
+        `  Entity Relationships : ${stats.entityRelationshipCount}`,
+    );
     console.log("");
 
     //
     // Engine
     //
 
-    const engine = createEngine(repository);
+    const engine =
+        createEngine(repository);
 
     console.log("✓ Engine Created");
 
     //
-    // Analyzer
+    // Components
     //
 
-    const components = engine.getComponents();
+    const components =
+        engine.getComponents();
 
     assert(
         components.length > 0,
@@ -93,35 +135,33 @@ async function main(): Promise<void> {
     // Rename
     //
 
-    const component = components[0];
+    const component =
+        components[0];
 
     console.log("");
     console.log(
         `Renaming "${component.name}" -> "${component.name}Test"`,
     );
 
-    const result = await engine.run({
-        intent: "rename",
-        target: {
-            type: "component",
-            name: component.name,
-        },
-        parameters: {
-            newName: `${component.name}Test`,
-        },
-    });
-
+    const result =
+        await engine.run({
+            intent: "rename",
+            target: {
+                type: "component",
+                name: component.name,
+            },
+            parameters: {
+                newName: `${component.name}Test`,
+            },
+        });
 
     //
     // Validation
     //
 
     assert.equal(result.success, true);
-
     assert(result.operations.length > 0);
-
     assert(result.edits.length > 0);
-
     assert.equal(result.diagnostics.length, 0);
 
     console.log("✓ Planner");
@@ -143,11 +183,14 @@ async function main(): Promise<void> {
     console.log("======================================");
     console.log(" Forge Integration Test Passed");
     console.log("======================================");
+
 }
 
 main().catch(error => {
+
     console.error("");
     console.error("Forge Integration Test Failed");
     console.error(error);
     process.exit(1);
+
 });
