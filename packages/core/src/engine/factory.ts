@@ -25,6 +25,7 @@ export function createEngine(
         new RepositoryIntelligence(
             repository.graph,
             resolver,
+            repository.project,
         );
 
     const planner =

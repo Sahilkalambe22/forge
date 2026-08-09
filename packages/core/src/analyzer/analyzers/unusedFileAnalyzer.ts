@@ -31,7 +31,7 @@ export class UnusedFileAnalyzer
             const relativePath =
                 file.document.file.relativePath;
 
-            if (context.project.hasEntryPoint(relativePath)) {
+            if (context.intelligence.entryPoints?.has(relativePath)) {
                 continue;
             }
 

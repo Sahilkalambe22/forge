@@ -81,6 +81,7 @@ async function main(): Promise<void> {
         new RepositoryIntelligence(
             graph,
             resolver,
+            repository.project,
         );
 
     console.log("✓ Repository Intelligence");
@@ -105,7 +106,6 @@ async function main(): Promise<void> {
     const result =
         await runner.run({
             intelligence,
-            project: repository.project,
         });
 
     assert(result);

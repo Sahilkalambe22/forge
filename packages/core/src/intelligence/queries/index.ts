@@ -6,3 +6,4 @@ export * from "./referenceQueries.js";
 export * from "./fileQueries.js";
 export * from "./documentQueries.js";
 export * from "./symbolQueries.js";
+export * from "./EntryPointQueries.js";

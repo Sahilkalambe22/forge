@@ -4,7 +4,7 @@ import path from "node:path";
 
 import { RepositoryGraph } from "../graph/index.js";
 import type { GraphNode } from "../graph/index.js";
-
+import type { Project } from "../project/index.js";
 
 import {
     Resolver,
@@ -20,6 +20,7 @@ import {
     FileQueries,
     DocumentQueries,
     SymbolQueries,
+    EntryPointQueries,
 } from "./queries/index.js";
 
 export class RepositoryIntelligence {
@@ -36,9 +37,12 @@ export class RepositoryIntelligence {
 
     readonly symbols: SymbolQueries;
 
+    readonly entryPoints?: EntryPointQueries;
+
     constructor(
         private readonly graph: RepositoryGraph,
         private readonly resolver: Resolver,
+        private readonly project?: Project,
     ) {
 
         const references =
@@ -72,6 +76,11 @@ export class RepositoryIntelligence {
 
         this.symbols =
             new SymbolQueries(graph);
+
+        if (project) {
+            this.entryPoints =
+                new EntryPointQueries(project);
+        }
 
     }
 
