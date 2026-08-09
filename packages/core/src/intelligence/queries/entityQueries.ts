@@ -81,9 +81,12 @@ export class EntityQueries {
         entityId: string,
     ): readonly ResolvedReference[] {
 
-        return this.references.findReferences(
-            entityId,
-        );
+        return this.references
+            .getAll()
+            .filter(
+                reference =>
+                    reference.entity?.id === entityId,
+            );
 
     }
 

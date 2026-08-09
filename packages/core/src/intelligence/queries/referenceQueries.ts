@@ -78,16 +78,4 @@ export class ReferenceQueries {
         );
 
     }
-
-    findReferences(
-        entityId: string,
-    ): readonly ResolvedReference[] {
-
-        return this.getResolvedReferences().filter(
-            reference =>
-                reference.entity?.id === entityId,
-        );
-
-    }
-
 }

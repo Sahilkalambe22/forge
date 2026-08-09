@@ -26,7 +26,7 @@ export class DeadCodeAnalyzer
         ) {
 
             const references =
-                context.intelligence.references
+                context.intelligence.entities
                     .findReferences(
                         entity.id,
                     );
