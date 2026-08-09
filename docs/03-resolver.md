@@ -175,6 +175,24 @@ Symbol(Button)
 
 ---
 
+## Resolution Contract v1
+
+Resolver v1 follows the lexical binding established by the parsed AST. It does
+not resolve a reference solely because a same-named symbol exists elsewhere.
+
+Resolution proceeds in this order:
+
+1. A local declaration resolves to that exact declaration.
+2. A default, named, or aliased relative import resolves through its import binding.
+3. A namespace member resolves to the matching exported symbol in its target file.
+4. A binding that Forge does not model as a symbol, an external import, or an
+   unbound name remains unresolved.
+
+This prevents a local shadow from being mistaken for an import and makes an
+unresolved result explicit instead of guessing by name.
+
+---
+
 # Entity Resolution
 
 If the resolved symbol belongs to an architectural entity, the Resolver continues one step further.

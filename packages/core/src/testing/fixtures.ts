@@ -4,7 +4,6 @@ import type { File } from "@babel/types";
 
 import type { GraphNode, RepositoryEntity } from "../graph/types.js";
 import type {
-  ImportMetadata,
   ParsedDocument,
 } from "../parser/types.js";
 import { Resolver } from "../resolver/index.js";
@@ -13,12 +12,7 @@ import type { Document } from "../parser/types.js";
 import { buildSymbols } from "../symbols/index.js";
 import { buildReferences } from "../references/index.js";
 import { parseDocument } from "../parser/index.js";
-import {
-  componentEntityId,
-} from "../graph/utils.js";
-import type {
-  ComponentEntity,
-} from "../graph/entities/index.js";
+import { entityId } from "../graph/utils.js";
 import { RepositoryGraph } from "../graph/index.js";
 import { RepositoryIntelligence } from "../intelligence/index.js";
 
@@ -99,25 +93,19 @@ export function createDocument(
 
 
 export function createComponentEntity(
-  overrides: Partial<ComponentEntity> = {},
-): ComponentEntity {
+    overrides: Partial<RepositoryEntity> = {},
+): RepositoryEntity {
   const file = overrides.file ?? "src/App.tsx";
   const name = overrides.name ?? "App";
 
   return {
-    id: componentEntityId(file, name),
+    id: entityId(`test-component:${file}#${name}`),
 
     type: "component",
 
     name,
 
     file,
-
-    kind: "function",
-
-    exported: true,
-
-    defaultExport: true,
 
     ...overrides,
   };
@@ -126,7 +114,7 @@ export function createComponentEntity(
 export function createRepositoryGraph(
   nodes: GraphNode[],
 ): RepositoryGraph {
-  const graph = new RepositoryGraph();
+  const graph = new RepositoryGraph("repo");
 
   for (const node of nodes) {
     graph.addNode(node);

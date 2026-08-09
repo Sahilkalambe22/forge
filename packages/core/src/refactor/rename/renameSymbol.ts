@@ -1,39 +1,202 @@
 // path: packages\core\src\refactor\rename\renameSymbol.ts
 
-import { generateCode } from "../../parser/ast/index.js";
+import type { NodePath } from "@babel/traverse";
+import * as t from "@babel/types";
 
-import type { ParsedDocument } from "../../parser/types.js";
 import type { FileEdit } from "../../editor/types.js";
+import { generateCode, traverse } from "../../parser/ast/index.js";
+import type { ParsedDocument } from "../../parser/types.js";
+import { referenceId } from "../../references/index.js";
+import type { ResolvedReference } from "../../resolver/index.js";
+import type { CodeSymbol } from "../../symbols/index.js";
 
-import {
-    renameDeclaration,
-    renameExports,
-    renameImports,
-    renameReferences,
-} from "./index.js";
+type ReferencePath =
+  | NodePath<t.Identifier>
+  | NodePath<t.JSXIdentifier>;
 
-const visitors = [
-    renameDeclaration,
-    renameExports,
-    renameImports,
-    renameReferences,
-] as const;
+function matchesLocation(
+  left: t.Node["loc"],
+  right: t.Node["loc"],
+): boolean {
+  return !!left && !!right &&
+    left.start.line === right.start.line &&
+    left.start.column === right.start.column;
+}
 
-export function renameSymbol(
-    document: ParsedDocument,
-    oldName: string,
-    newName: string,
-): FileEdit {
+function findReferencePaths(
+  document: ParsedDocument,
+  references: readonly ResolvedReference[],
+): {
+  reference: ResolvedReference;
+  path: ReferencePath;
+}[] {
+  const selected = new Map(
+    references.map(reference => [reference.reference.id, reference]),
+  );
+  const matches: {
+    reference: ResolvedReference;
+    path: ReferencePath;
+  }[] = [];
 
-    const { ast } = document;
-
-    for (const visitor of visitors) {
-        visitor(ast, oldName, newName);
+  const add = (path: ReferencePath) => {
+    if (!path.node.loc) {
+      return;
     }
 
+    const reference = selected.get(referenceId(
+      document.file.relativePath,
+      path.node.name,
+      path.node.loc,
+    ));
+
+    if (reference) {
+      matches.push({ reference, path });
+    }
+  };
+
+  traverse(document.ast, {
+    Identifier(path) {
+      add(path);
+    },
+    JSXIdentifier(path) {
+      add(path);
+    },
+  });
+
+  return matches;
+}
+
+function renameNamespaceMember(
+  path: ReferencePath,
+  oldName: string,
+  newName: string,
+): void {
+  const parent = path.parent;
+
+  if (
+    t.isMemberExpression(parent) &&
+    parent.object === path.node &&
+    !parent.computed &&
+    t.isIdentifier(parent.property) &&
+    parent.property.name === oldName
+  ) {
+    parent.property.name = newName;
+  }
+
+  if (
+    t.isJSXMemberExpression(parent) &&
+    parent.object === path.node &&
+    t.isJSXIdentifier(parent.property) &&
+    parent.property.name === oldName
+  ) {
+    parent.property.name = newName;
+  }
+}
+
+export function renameSymbol(
+  document: ParsedDocument,
+  symbol: CodeSymbol | null,
+  references: readonly ResolvedReference[],
+  newName: string,
+): FileEdit {
+  const oldName = symbol?.name ?? references[0]?.symbol?.name;
+
+  if (!oldName) {
     return {
-        path: document.file.path,
-        original: document.content,
-        updated: generateCode(ast),
+      path: document.file.path,
+      original: document.content,
+      updated: document.content,
     };
+  }
+
+  const referencesWithBindings = findReferencePaths(document, references).map(
+    entry => ({
+      ...entry,
+      binding: entry.path.scope.getBinding(entry.reference.reference.name),
+    }),
+  );
+  const renamedBindings = new Set<t.Identifier>();
+
+  for (const { binding } of referencesWithBindings) {
+    if (!binding) {
+      continue;
+    }
+
+    if (t.isImportDefaultSpecifier(binding.path.node)) {
+      if (binding.path.node.local.name === oldName) {
+        binding.path.node.local.name = newName;
+        renamedBindings.add(binding.identifier);
+      }
+
+      continue;
+    }
+
+    if (t.isImportSpecifier(binding.path.node)) {
+      const { imported, local } = binding.path.node;
+
+      if (t.isIdentifier(imported) && imported.name === oldName) {
+        imported.name = newName;
+      }
+
+      if (local.name === oldName) {
+        local.name = newName;
+        renamedBindings.add(binding.identifier);
+      }
+    }
+  }
+
+  for (const { binding, path } of referencesWithBindings) {
+    if (!binding) {
+      path.node.name = newName;
+      continue;
+    }
+
+    if (
+      t.isImportNamespaceSpecifier(binding.path.node)
+    ) {
+      renameNamespaceMember(path, oldName, newName);
+      continue;
+    }
+
+    const isLocalImport =
+      t.isImportSpecifier(binding.path.node) ||
+      t.isImportDefaultSpecifier(binding.path.node);
+
+    if (!isLocalImport || renamedBindings.has(binding.identifier)) {
+      path.node.name = newName;
+    }
+  }
+
+  if (symbol) {
+    traverse(document.ast, {
+      Identifier(path) {
+        if (matchesLocation(path.node.loc, symbol.location)) {
+          path.node.name = newName;
+        }
+      },
+
+      ExportSpecifier(path) {
+        const binding = path.scope.getBinding(path.node.local.name);
+
+        if (!binding || !matchesLocation(binding.identifier.loc, symbol.location)) {
+          return;
+        }
+
+        path.node.local.name = newName;
+
+        if (
+          t.isIdentifier(path.node.exported) &&
+          path.node.exported.name === oldName
+        ) {
+          path.node.exported.name = newName;
+        }
+      },
+    });
+  }
+
+  return {
+    path: document.file.path,
+    original: document.content,
+    updated: generateCode(document.ast),
+  };
 }

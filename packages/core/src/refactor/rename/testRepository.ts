@@ -3,8 +3,7 @@
 import assert from "node:assert/strict";
 
 import {
-  RepositoryGraph,
-  componentEntityId,
+  RepositoryGraph
 } from "../../graph/index.js";
 
 import { RepositoryIntelligence } from "../../intelligence/index.js";
@@ -18,7 +17,12 @@ import {
 
 import { renameSymbolRepository } from "./renameSymbolRepository.js";
 
-const graph = new RepositoryGraph();
+const graph = new RepositoryGraph("repo");
+
+const appEntity = createComponentEntity({
+    name: "App",
+    file: "src/App.tsx",
+});
 
 const appNode = createGraphNode(
   "src/App.tsx",
@@ -28,16 +32,7 @@ export default function App() {
     return null;
 }
 `,
-    entities: [
-      createComponentEntity({
-        id: componentEntityId(
-          "src/App.tsx",
-          "App",
-        ),
-        name: "App",
-        file: "src/App.tsx",
-      }),
-    ],
+    entities: [appEntity],
   },
 );
 
@@ -68,10 +63,7 @@ const intelligence =
 
 const operation: RenameOperation = {
   kind: "rename",
-  entityId: componentEntityId(
-    "src/App.tsx",
-    "App",
-  ),
+  entityId: appEntity.id,
   data: {
     newName: "Dashboard",
   },

@@ -8,6 +8,7 @@ import { traverse } from "../parser/ast/traverse.js";
 import {
     isDeclarationIdentifier,
     isImportOrExportIdentifier,
+    isJSXMemberProperty,
     isMemberProperty,
     isObjectPropertyKey,
 } from "./helpers.js";
@@ -73,6 +74,10 @@ export function extractReferences(
 
         JSXIdentifier(path) {
             const node = path.node as JSXIdentifier;
+
+            if (isJSXMemberProperty(path)) {
+                return;
+            }
 
             addIdentifierReference(
                 node.name,

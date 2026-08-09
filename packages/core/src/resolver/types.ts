@@ -27,4 +27,5 @@ export interface ResolvedNode {
 export interface ResolvedEntity {
     node: GraphNode;
     entity: RepositoryEntity;
+    symbol: CodeSymbol | null;
 }

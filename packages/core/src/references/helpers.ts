@@ -54,3 +54,14 @@ export function isMemberProperty(
         !parent.computed
     );
 }
+
+export function isJSXMemberProperty(
+    path: NodePath<t.JSXIdentifier>,
+): boolean {
+    const parent = path.parent;
+
+    return (
+        t.isJSXMemberExpression(parent) &&
+        parent.property === path.node
+    );
+}
