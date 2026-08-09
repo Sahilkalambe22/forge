@@ -9,6 +9,7 @@ import {
 import { RepositoryIntelligence } from "../../intelligence/index.js";
 import type { RenameOperation } from "../../operations/types.js";
 import { Resolver } from "../../resolver/index.js";
+import { Project } from "../../project/index.js";
 
 import {
   createComponentEntity,
@@ -20,8 +21,8 @@ import { renameSymbolRepository } from "./renameSymbolRepository.js";
 const graph = new RepositoryGraph("repo");
 
 const appEntity = createComponentEntity({
-    name: "App",
-    file: "src/App.tsx",
+  name: "App",
+  file: "src/App.tsx",
 });
 
 const appNode = createGraphNode(
@@ -55,10 +56,23 @@ graph.addNode(homeNode);
 const resolver =
   new Resolver(graph);
 
+const project =
+  new Project({
+    root: "repo",
+    name: "test",
+    packageManager: "npm",
+    nodeVersion: "unknown",
+    entryPoints: [],
+    configurationFiles: [],
+    metadata: {},
+  });
+
 const intelligence =
   new RepositoryIntelligence(
     graph,
     resolver,
+    project,
+
   );
 
 const operation: RenameOperation = {

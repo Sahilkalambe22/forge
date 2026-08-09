@@ -61,6 +61,7 @@ async function main(): Promise<void> {
         new RepositoryIntelligence(
             graph,
             resolver,
+            repository.project,
         );
 
     //

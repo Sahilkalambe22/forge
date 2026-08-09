@@ -1,4 +1,4 @@
-// path: packages\core\src\intelligence\queries\EntryPointQueries.ts
+// path: packages\core\src\intelligence\queries\entryPointQueries.ts
 
 import type { Project } from "../../project/index.js";
 

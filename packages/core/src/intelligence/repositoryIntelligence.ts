@@ -1,4 +1,4 @@
-// packages/core/src/intelligence/repositoryIntelligence.ts
+// path: packages\core\src\intelligence\repositoryIntelligence.ts
 
 import path from "node:path";
 
@@ -37,12 +37,12 @@ export class RepositoryIntelligence {
 
     readonly symbols: SymbolQueries;
 
-    readonly entryPoints?: EntryPointQueries;
+    readonly entryPoints: EntryPointQueries;
 
     constructor(
         private readonly graph: RepositoryGraph,
         private readonly resolver: Resolver,
-        private readonly project?: Project,
+        private readonly project: Project,
     ) {
 
         const references =
@@ -55,6 +55,7 @@ export class RepositoryIntelligence {
             new DependencyQueries(graph);
 
         this.references = references;
+
         this.dependencies = dependencies;
 
         this.entities =
@@ -77,10 +78,10 @@ export class RepositoryIntelligence {
         this.symbols =
             new SymbolQueries(graph);
 
-        if (project) {
-            this.entryPoints =
-                new EntryPointQueries(project);
-        }
+        this.entryPoints =
+            new EntryPointQueries(
+                project,
+            );
 
     }
 
@@ -97,14 +98,13 @@ export class RepositoryIntelligence {
     ): string {
 
         return path
-            .relative(this.graph.root, absolutePath)
+            .relative(
+                this.graph.root,
+                absolutePath,
+            )
             .replaceAll("\\", "/");
 
     }
-
-    //
-    // Remaining API
-    //
 
     getComponents(): ComponentInfo[] {
 

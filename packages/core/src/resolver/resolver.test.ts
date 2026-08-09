@@ -7,7 +7,7 @@ import { RepositoryIntelligence } from "../intelligence/index.js";
 import type { RenameOperation } from "../operations/index.js";
 import { renameSymbolRepository } from "../refactor/rename/index.js";
 import { createGraphNode } from "../testing/fixtures.js";
-
+import { Project } from "../project/index.js";
 import { Resolver } from "./resolver.js";
 
 function resolve(
@@ -48,6 +48,20 @@ const buttonEntity: RepositoryEntity = {
   name: "Button",
   file: "src/Button.tsx",
 };
+
+function createTestProject(): Project {
+
+  return new Project({
+    root: "repo",
+    name: "test",
+    packageManager: "npm",
+    nodeVersion: "unknown",
+    entryPoints: [],
+    configurationFiles: [],
+    metadata: {},
+  });
+
+}
 
 describe("Resolver", () => {
   it("resolves local declarations without consulting imports", () => {
@@ -123,7 +137,12 @@ describe("Resolver", () => {
     graph.addNode(targetNode);
     graph.addNode(sourceNode);
 
-    const intelligence = new RepositoryIntelligence(graph, new Resolver(graph));
+    const intelligence =
+      new RepositoryIntelligence(
+        graph,
+        new Resolver(graph),
+        createTestProject(),
+      );
     const operation: RenameOperation = {
       kind: "rename",
       entityId: buttonEntity.id,
@@ -175,7 +194,12 @@ function helper() {
       graph.addNode(source);
     }
 
-    const intelligence = new RepositoryIntelligence(graph, new Resolver(graph));
+    const intelligence =
+      new RepositoryIntelligence(
+        graph,
+        new Resolver(graph),
+        createTestProject(),
+      );
     const edits = renameSymbolRepository({
       kind: "rename",
       entityId: buttonEntity.id,

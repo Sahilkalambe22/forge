@@ -15,6 +15,7 @@ import { parseDocument } from "../parser/index.js";
 import { entityId } from "../graph/utils.js";
 import { RepositoryGraph } from "../graph/index.js";
 import { RepositoryIntelligence } from "../intelligence/index.js";
+import { Project } from "../project/index.js";
 
 export function createSourceFile(path: string): SourceFile {
   return {
@@ -93,7 +94,7 @@ export function createDocument(
 
 
 export function createComponentEntity(
-    overrides: Partial<RepositoryEntity> = {},
+  overrides: Partial<RepositoryEntity> = {},
 ): RepositoryEntity {
   const file = overrides.file ?? "src/App.tsx";
   const name = overrides.name ?? "App";
@@ -132,8 +133,22 @@ export function createResolver(
 export function createRepositoryIntelligence(
   graph: RepositoryGraph,
 ): RepositoryIntelligence {
+
+  const project =
+    new Project({
+      root: "repo",
+      name: "test",
+      packageManager: "npm",
+      nodeVersion: "unknown",
+      entryPoints: [],
+      configurationFiles: [],
+      metadata: {},
+    });
+
   return new RepositoryIntelligence(
     graph,
     createResolver(graph),
+    project,
   );
+
 }
