@@ -1,7 +1,5 @@
 // path: packages\core\src\analyzer\analyzers\unusedFileAnalyzer.ts
 
-import path from "node:path";
-
 import type {
     Analyzer,
     AnalyzerContext,
@@ -27,13 +25,13 @@ export class UnusedFileAnalyzer
 
         for (const file of files) {
 
-            const filePath =
+            const absolutePath =
                 file.document.file.path;
 
-            //
-            // Skip repository entry files.
-            //
-            if (this.isEntryFile(filePath)) {
+            const relativePath =
+                file.document.file.relativePath;
+
+            if (context.project.hasEntryPoint(relativePath)) {
                 continue;
             }
 
@@ -41,7 +39,7 @@ export class UnusedFileAnalyzer
                 code: "unused-file",
                 severity: "warning",
                 message: "File is never imported.",
-                file: filePath,
+                file: absolutePath,
             });
 
         }
@@ -51,21 +49,4 @@ export class UnusedFileAnalyzer
         };
 
     }
-
-    private isEntryFile(
-        filePath: string,
-    ): boolean {
-
-        const fileName =
-            path.basename(filePath);
-
-        return (
-            fileName === "index.ts" ||
-            fileName === "index.tsx" ||
-            fileName === "main.ts" ||
-            fileName === "main.tsx"
-        );
-
-    }
-
 }

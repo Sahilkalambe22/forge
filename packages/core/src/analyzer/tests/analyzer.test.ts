@@ -18,6 +18,7 @@ import { ExtensionRegistry } from "../../pluginManager/index.js";
 
 import { mernParserCapabilities } from "../../../../plugins/mern/src/parser/index.js";
 import { mernEntityBuilders } from "../../../../plugins/mern/src/entities/index.js";
+import { mernProjectDetector } from "../../../../plugins/mern/src/project/index.js";
 
 async function main(): Promise<void> {
 
@@ -52,10 +53,19 @@ async function main(): Promise<void> {
         registry.entityBuilders.register(builder);
     }
 
+    registry.projectDetectors.register(
+        mernProjectDetector,
+    );
+
     const repository = await buildRepository(
         registry,
         fixtureRoot,
     );
+
+    console.log(
+    "Entry Points:",
+    repository.project.entryPoints,
+);
 
     const graph = repository.graph;
 
@@ -95,6 +105,7 @@ async function main(): Promise<void> {
     const result =
         await runner.run({
             intelligence,
+            project: repository.project,
         });
 
     assert(result);

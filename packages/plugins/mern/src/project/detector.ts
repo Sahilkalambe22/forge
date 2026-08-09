@@ -36,6 +36,10 @@ export const mernProjectDetector: ProjectDetector = {
 
         return {
 
+            entryPoints: [
+                "src/index.tsx",
+            ],
+
             metadata: {
                 frameworks,
             },
