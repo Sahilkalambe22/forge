@@ -1,6 +1,6 @@
 // path: packages\core\src\pluginManager\registries\analyzerRegistry.ts
 
-import type { Analyzer } from "../../analyzer/index.js";
+import type { Analyzer } from "../extensions/index.js";
 
 export class AnalyzerRegistry {
 

@@ -6,3 +6,4 @@ export * from "./result.js";
 export * from "./types.js";
 export * from "./analyzerRunner.js";
 export * from "./analyzers/index.js";
+export * from "./registerBuiltinAnalyzers.js";

@@ -6,7 +6,10 @@ import { Repository } from "../repository/index.js";
 import { RepositoryIntelligence } from "../intelligence/index.js";
 import { Planner } from "../planner/index.js";
 import { Resolver } from "../resolver/index.js";
+import { registerBuiltinAnalyzers } from "../analyzer/index.js";
 import type { ExtensionRegistry } from "../pluginManager/index.js";
+
+
 import {
     FileSystemWorkspace,
     type Workspace,
@@ -33,6 +36,8 @@ export function createEngine(
 
     const planner =
         new Planner(intelligence);
+
+    registerBuiltinAnalyzers(registry);
 
     const analyzerRunner =
         new AnalyzerRunner(
