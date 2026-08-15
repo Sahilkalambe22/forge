@@ -12,6 +12,7 @@ import {
     type Workspace,
 } from "../workspace/index.js";
 import { ForgeEngine } from "./engine.js";
+import { AnalyzerRunner } from "../analyzer/index.js";
 
 export function createEngine(
     repository: Repository,
@@ -33,6 +34,11 @@ export function createEngine(
     const planner =
         new Planner(intelligence);
 
+    const analyzerRunner =
+        new AnalyzerRunner(
+            registry.analyzers.getAll(),
+        );
+
     const editor =
         new Editor(resolver, intelligence, registry.renameHandlers);
 
@@ -40,6 +46,7 @@ export function createEngine(
         repository,
         intelligence,
         planner,
+        analyzerRunner,
         editor,
         workspace,
     );

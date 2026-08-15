@@ -1,13 +1,5 @@
 // path: packages\core\src\pluginManager\extensions\analyzer.ts
 
-import type { RepositoryIntelligence } from "../../intelligence/index.js";
+import type { Analyzer as CoreAnalyzer } from "../../analyzer/index.js";
 
-export interface Analyzer {
-
-    readonly id: string;
-
-    analyze(
-        intelligence: RepositoryIntelligence,
-    ): void | Promise<void>;
-
-}
+export type Analyzer = CoreAnalyzer;

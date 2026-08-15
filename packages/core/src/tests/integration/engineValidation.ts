@@ -132,6 +132,19 @@ async function main(): Promise<void> {
     );
 
     //
+    // Analyzer
+    //
+
+    const analysis =
+        await engine.analyze();
+
+    console.log("✓ Analyzer");
+
+    console.log(
+        `  Diagnostics : ${analysis.diagnostics.length}`,
+    );
+
+    //
     // Rename
     //
 

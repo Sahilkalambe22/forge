@@ -7,12 +7,12 @@ import type {
 } from "../editor/types.js";
 import { Repository } from "../repository/index.js";
 import type { Operation } from "../operations/index.js";
-import { Planner } from "../planner/index.js";
-import type { PlannerTask } from "../planner/task.js";
-import type { PlannerResult } from "../planner/types.js";
+import { Planner, PlannerResult, PlannerTask } from "../planner/index.js";
 import type { Workspace } from "../workspace/index.js";
 import type { EngineResult } from "./types.js";
 import { RepositoryIntelligence } from "../intelligence/index.js";
+import { AnalyzerRunner } from "../analyzer/index.js";
+import type { AnalysisResult } from "../analyzer/index.js";
 
 export class ForgeEngine {
     constructor(
@@ -21,6 +21,8 @@ export class ForgeEngine {
         public readonly intelligence: RepositoryIntelligence,
 
         private readonly planner: Planner,
+
+        private readonly analyzerRunner: AnalyzerRunner,
 
         private readonly editor: Editor,
 
@@ -38,6 +40,12 @@ export class ForgeEngine {
     ): EditResult {
         return this.editor.execute(operation);
     }
+
+    async analyze(): Promise<AnalysisResult> {
+    return this.analyzerRunner.run({
+        intelligence: this.intelligence,
+    });
+}
 
     async run(
         task: PlannerTask,
