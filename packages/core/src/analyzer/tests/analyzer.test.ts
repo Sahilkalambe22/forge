@@ -57,17 +57,19 @@ async function main(): Promise<void> {
         mernProjectDetector,
     );
 
-    const repository = await buildRepository(
-        registry,
-        fixtureRoot,
-    );
+    const repository =
+        await buildRepository(
+            registry,
+            fixtureRoot,
+        );
 
     console.log(
-    "Entry Points:",
-    repository.project.entryPoints,
-);
+        "Entry Points:",
+        repository.project.entryPoints,
+    );
 
-    const graph = repository.graph;
+    const graph =
+        repository.graph;
 
     console.log("✓ Repository Built");
 
@@ -75,7 +77,8 @@ async function main(): Promise<void> {
     // Intelligence
     //
 
-    const resolver = new Resolver(graph);
+    const resolver =
+        new Resolver(graph);
 
     const intelligence =
         new RepositoryIntelligence(
@@ -108,7 +111,42 @@ async function main(): Promise<void> {
             intelligence,
         });
 
-    assert(result);
+    //
+    // Validation
+    //
+
+    assert.equal(
+        result.diagnostics.length,
+        2,
+    );
+
+    assert(
+        result.diagnostics.some(
+            diagnostic =>
+                diagnostic.code === "unused-file" &&
+                diagnostic.file?.endsWith(
+                    "Dashboard.tsx",
+                ),
+        ),
+    );
+
+    assert(
+        result.diagnostics.some(
+            diagnostic =>
+                diagnostic.code === "dead-code" &&
+                diagnostic.entityId !== undefined,
+        ),
+    );
+
+    assert(
+        !result.diagnostics.some(
+            diagnostic =>
+                diagnostic.code === "unused-file" &&
+                diagnostic.file?.endsWith(
+                    "index.tsx",
+                ),
+        ),
+    );
 
     console.log("✓ Analyzer Executed");
     console.log("✓ Diagnostics");
