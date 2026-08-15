@@ -50,7 +50,7 @@ export class RenameExecutor implements Executor {
             entity: resolved.entity,
         };
 
-        const handler = getRenameHandler(resolved.entity.type);
+        const handler = this.context.renameHandlers.get( resolved.entity.type );
 
         if (!handler) {
             return this.failure(

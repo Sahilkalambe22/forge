@@ -10,7 +10,7 @@ import { mernEntityBuilders } from "./entities/index.js";
 
 import { mernProjectDetector } from "./project/index.js";
 
-import { registerRenameHandler, rename } from "../../../core/src/editor/index.js";
+import { rename } from "../../../core/src/editor/index.js";
 
 export const mernPlugin: ForgePlugin = {
 
@@ -38,7 +38,7 @@ export const mernPlugin: ForgePlugin = {
 
         }
 
-        registerRenameHandler(
+        context.registerRenameHandler(
             "component",
             rename,
         );

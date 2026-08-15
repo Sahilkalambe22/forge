@@ -30,5 +30,5 @@ const repository =
         projectRoot,
     );
 
-return createEngine(repository);
+return createEngine(repository, registry);
 }

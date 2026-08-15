@@ -111,7 +111,7 @@ async function main(): Promise<void> {
     //
 
     const engine =
-        createEngine(repository);
+        createEngine(repository, registry);
 
     console.log("✓ Engine Created");
 

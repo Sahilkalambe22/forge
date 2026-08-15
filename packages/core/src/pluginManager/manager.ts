@@ -64,6 +64,15 @@ export class PluginManager {
 
             },
 
+            registerRenameHandler: (type, handler) => {
+
+                this.registry.renameHandlers.register({
+                    type,
+                    handler,
+                });
+
+            },
+
         };
 
         for (const plugin of this.plugins) {

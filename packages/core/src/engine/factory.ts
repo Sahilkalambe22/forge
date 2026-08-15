@@ -6,6 +6,7 @@ import { Repository } from "../repository/index.js";
 import { RepositoryIntelligence } from "../intelligence/index.js";
 import { Planner } from "../planner/index.js";
 import { Resolver } from "../resolver/index.js";
+import type { ExtensionRegistry } from "../pluginManager/index.js";
 import {
     FileSystemWorkspace,
     type Workspace,
@@ -14,6 +15,7 @@ import { ForgeEngine } from "./engine.js";
 
 export function createEngine(
     repository: Repository,
+    registry: ExtensionRegistry,
     workspace: Workspace = new FileSystemWorkspace(),
 ): ForgeEngine {
     const resolver =
@@ -32,7 +34,7 @@ export function createEngine(
         new Planner(intelligence);
 
     const editor =
-        new Editor(resolver, intelligence);
+        new Editor(resolver, intelligence, registry.renameHandlers);
 
     return new ForgeEngine(
         repository,

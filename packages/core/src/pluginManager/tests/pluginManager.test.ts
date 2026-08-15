@@ -7,7 +7,7 @@ import type { EntityBuilder } from "../../graph/entities/entityBuilder.js";
 import type { RelationshipBuilder } from "../../graph/relationships/builders/index.js";
 import type { ParsedDocument } from "../../parser/types.js";
 import type { RepositoryEntity } from "../../graph/index.js";
-
+import type { RenameHandler } from "../../editor/index.js";
 import {
     ExtensionRegistry,
     PluginManager,
@@ -45,6 +45,15 @@ const fakeRelationshipBuilder: RelationshipBuilder = {
     },
 
 };
+
+const fakeRenameHandler: RenameHandler = (
+    _context,
+    _operation,
+) => ({
+    success: true,
+    edits: [],
+    diagnostics: [],
+});
 
 async function main(): Promise<void> {
 
@@ -85,6 +94,11 @@ async function main(): Promise<void> {
 
             context.registerRelationshipBuilder(
                 fakeRelationshipBuilder,
+            );
+
+            context.registerRenameHandler(
+                "component",
+                fakeRenameHandler,
             );
 
         },
@@ -145,6 +159,11 @@ async function main(): Promise<void> {
         1,
     );
 
+    assert.equal(
+        registry.renameHandlers.get("component"),
+        fakeRenameHandler,
+    );
+
     //
     // Duplicate Activate
     //
@@ -190,6 +209,11 @@ async function main(): Promise<void> {
     assert.equal(
         registry.relationshipBuilders.getAll().length,
         0,
+    );
+
+    assert.equal(
+        registry.renameHandlers.get("component"),
+        undefined,
     );
 
     console.log("✓ Register");

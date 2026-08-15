@@ -5,6 +5,7 @@ import { EntityBuilderRegistry } from "./entityBuilderRegistry.js";
 import { AnalyzerRegistry } from "./analyzerRegistry.js";
 import { ProjectDetectorRegistry } from "../../project/index.js";
 import { RelationshipBuilderRegistry } from "./relationshipBuilderRegistry.js";
+import { RenameHandlerRegistry } from "./renameHandlerRegistry.js";
 
 
 export class ExtensionRegistry {
@@ -18,6 +19,7 @@ export class ExtensionRegistry {
     readonly analyzers = new AnalyzerRegistry();
 
     readonly projectDetectors = new ProjectDetectorRegistry();
+    readonly renameHandlers = new RenameHandlerRegistry();
 
     
     clear(): void {
@@ -27,6 +29,7 @@ export class ExtensionRegistry {
         this.relationshipBuilders.clear();
         this.analyzers.clear();
         this.projectDetectors.clear();
+        this.renameHandlers.clear();
     }
 
 }

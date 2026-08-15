@@ -7,10 +7,12 @@ import type {
 
 import type { Resolver } from "../resolver/index.js";
 import type { RepositoryIntelligence } from "../intelligence/index.js";
+import type { RenameHandlerRegistry } from "../pluginManager/registries/index.js";
 
 export interface ExecutionContext {
     resolver: Resolver;
     intelligence: RepositoryIntelligence;
+    renameHandlers: RenameHandlerRegistry;
 }
 
 export interface EntityExecutionContext {

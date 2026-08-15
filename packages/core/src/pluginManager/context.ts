@@ -1,9 +1,10 @@
 // path: packages\core\src\pluginManager\context.ts
 
 import type { ParserCapability } from "../parser/index.js";
-import type { EntityBuilder, RelationshipBuilder } from "../graph/index.js";
+import type { EntityBuilder, RelationshipBuilder, RepositoryEntity } from "../graph/index.js";
 import type { Analyzer } from "./extensions/index.js";
 import type { ProjectDetector } from "../project/index.js";
+import type { RenameHandler } from "../editor/handlers/index.js";
 
 export interface PluginContext {
 
@@ -27,5 +28,8 @@ export interface PluginContext {
         builder: RelationshipBuilder,
     ): void;
 
-
+    registerRenameHandler(
+        type: RepositoryEntity["type"],
+        handler: RenameHandler,
+    ): void;
 }
