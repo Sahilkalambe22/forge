@@ -102,6 +102,23 @@ async function main(): Promise<void> {
         },
     );
 
+    assert.throws(
+        () =>
+            planner.plan({
+                intent: "rename",
+                target: {
+                    type: "component",
+                    name: "DoesNotExist",
+                },
+                parameters: {
+                    newName: "SomethingElse",
+                },
+            }),
+        /Unable to find component "DoesNotExist"\./,
+    );
+
+    console.log("✓ Missing Entity Handling");
+
     console.log("✓ Repository Intelligence");
     console.log("✓ Rename Planning");
     console.log("✓ Rename Operation");
