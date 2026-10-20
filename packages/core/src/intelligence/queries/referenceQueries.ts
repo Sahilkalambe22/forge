@@ -61,6 +61,17 @@ export class ReferenceQueries {
 
     }
 
+    findBySymbol(
+        symbolId: string,
+    ): readonly ResolvedReference[] {
+
+        return this.getResolvedReferences().filter(
+            reference =>
+                reference.symbol?.id === symbolId,
+        );
+
+    }
+
     findResolved(): readonly ResolvedReference[] {
 
         return this.getResolvedReferences().filter(

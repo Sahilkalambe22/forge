@@ -115,38 +115,79 @@ async function main(): Promise<void> {
     // Validation
     //
 
-    assert.equal(
-        result.diagnostics.length,
-        2,
-    );
+    if (fixtureName === "react-basic") {
 
-    assert(
-        result.diagnostics.some(
-            diagnostic =>
-                diagnostic.code === "unused-file" &&
-                diagnostic.file?.endsWith(
-                    "Dashboard.tsx",
-                ),
-        ),
-    );
+        assert.equal(
+            result.diagnostics.length,
+            2,
+        );
 
-    assert(
-        result.diagnostics.some(
-            diagnostic =>
-                diagnostic.code === "dead-code" &&
-                diagnostic.entityId !== undefined,
-        ),
-    );
+        assert(
+            result.diagnostics.some(
+                diagnostic =>
+                    diagnostic.code === "unused-file" &&
+                    diagnostic.file?.endsWith(
+                        "Dashboard.tsx",
+                    ),
+            ),
+        );
 
-    assert(
-        !result.diagnostics.some(
-            diagnostic =>
-                diagnostic.code === "unused-file" &&
-                diagnostic.file?.endsWith(
-                    "index.tsx",
-                ),
-        ),
-    );
+        assert(
+            result.diagnostics.some(
+                diagnostic =>
+                    diagnostic.code === "dead-code" &&
+                    diagnostic.entityId !== undefined,
+            ),
+        );
+
+        assert(
+            !result.diagnostics.some(
+                diagnostic =>
+                    diagnostic.code === "unused-file" &&
+                    diagnostic.file?.endsWith(
+                        "index.tsx",
+                    ),
+            ),
+        );
+
+    }
+
+    if (fixtureName === "dependency-cycle") {
+
+        assert.equal(
+            result.diagnostics.length,
+            1,
+        );
+
+        const diagnostic =
+            result.diagnostics[0];
+
+        assert.equal(
+            diagnostic.code,
+            "dependency-cycle",
+        );
+
+        assert.equal(
+            diagnostic.severity,
+            "warning",
+        );
+
+        assert(
+            diagnostic.file?.endsWith(
+                "A.ts",
+            ),
+        );
+
+        assert(
+            diagnostic.relatedFiles !== undefined,
+        );
+
+        assert.equal(
+            diagnostic.relatedFiles?.length,
+            4,
+        );
+
+    }
 
     console.log("✓ Analyzer Executed");
     console.log("✓ Diagnostics");

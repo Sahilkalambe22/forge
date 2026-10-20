@@ -1,2 +1,51 @@
 test fils -npx tsx packages/(location of the file)
 
+Phase 1 — Establish the baseline
+Confirm the actual checkout, scripts, and current test results.
+- [ ] Inspect git status and recent commits.
+- [ ] Run npm run validate and npm run build.
+- [ ] Record existing failures before changing anything.
+- [ ] Inspect package scripts and current exports if validation fails.
+
+Phase 2 — Complete engine and plugin bootstrap
+Ensure the intended plugins are activated before repository construction.
+- [ ] Trace the default engine creation path.
+- [ ] Define how the host supplies plugins to the engine.
+- [ ] Wire MERN activation into the appropriate host or CLI path.
+- [ ] Verify React project detection and component discovery through the normal entry point.
+
+Phase 3 — Make edits safe
+Prevent partial or unintended repository modifications.
+- [ ] Define what happens when any planned operation fails.
+- [ ] Prevent workspace application when execution has failed.
+- [ ] Validate edit targets and conflicting edits before writing.
+- [ ] Add tests for missing, conflicting, and ambiguous rename targets.
+
+Phase 4 — Complete the deterministic core workflow
+Make existing capabilities usable through supported entry points.
+- [ ] Build and inspect a repository.
+- [ ] Run built-in analysis and retrieve useful results.
+- [ ] Explain entities, references, and dependencies through intelligence queries.
+- [ ] Perform a semantic rename and verify all affected files.
+- [ ] Expose the supported engine workflow through the CLI.
+
+Phase 5 — Finalize extension contracts
+Make plugin capabilities consistent without unnecessary abstractions.
+- [ ] Review executor registration and the existing executor registry.
+- [ ] Wire extension points only where the architecture requires them.
+- [ ] Verify plugin activation and capability registration with tests.
+- [ ] Implement graph removal only when a required operation needs it.
+
+Phase 6 — Expand repository operations
+Add capabilities after the existing workflow is dependable.
+- [ ] Implement move and create operations as justified by use cases.
+- [ ] Implement update and delete with explicit safety rules.
+- [ ] Use plugin-owned AST refactors for source-code changes.
+- [ ] Add integration tests for each supported operation.
+
+Phase 7 — Add intelligent planning
+Introduce natural-language planning without giving up deterministic execution.
+- [ ] Define a structured planner input/output contract.
+- [ ] Provide relevant repository intelligence to the planner.
+- [ ] Validate proposed operations before execution.
+- [ ] Keep repository discovery, edits, and validation under Forge's control.
