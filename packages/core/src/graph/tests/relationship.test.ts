@@ -78,6 +78,18 @@ async function main(): Promise<void> {
         "Expected entity relationships.",
     );
 
+    assert(
+        graph.getFileRelationships().some(
+            relationship =>
+                intelligence.toRepositoryPath(relationship.source) ===
+                    "src/index.tsx" &&
+                relationship.type === "imports" &&
+                intelligence.toRepositoryPath(relationship.target) ===
+                    "src/App.tsx",
+        ),
+        "Expected src/index.tsx to import src/App.tsx.",
+    );
+
     //
     // File Relationships
     //

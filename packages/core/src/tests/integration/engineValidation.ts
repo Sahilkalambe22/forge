@@ -1,22 +1,13 @@
 // path: packages/core/src/tests/integration/engineValidation.ts
 
+
 import assert from "node:assert/strict";
 import path from "node:path";
 
-import { buildRepository } from "../../repository/index.js";
-import { createEngine } from "../../engine/index.js";
-
-import {
-    ExtensionRegistry,
-    PluginManager,
-} from "../../pluginManager/index.js";
-
-import {
-    mernPlugin,
-} from "../../../../plugins/mern/src/index.js";
+import { createForgeEngine } from "../../engine/index.js";
+import { mernPlugin } from "../../../../plugins/mern/src/index.js";
 
 async function main(): Promise<void> {
-
     console.log("");
     console.log("======================================");
     console.log(" Forge Engine Integration Test");
@@ -38,135 +29,113 @@ async function main(): Promise<void> {
     console.log("");
 
     //
-    // Build Repository
+    // Engine Bootstrap
     //
 
-    const registry =
-        new ExtensionRegistry();
-
-    const pluginManager =
-        new PluginManager(
-            registry,
-        );
-
-    pluginManager.register(
-        mernPlugin,
+    const engine = await createForgeEngine(
+        fixtureRoot,
+        [mernPlugin],
     );
 
-    await pluginManager.activate();
+    const repository = engine.repository;
 
-    const repository =
-        await buildRepository(
-            registry,
-            fixtureRoot,
-        );
+    console.log("✓ Engine Created");
+    console.log("");
 
     //
     // Project Detection
     //
 
     const frameworks =
-        repository.project.getMetadata<string[]>(
-            "frameworks",
-        );
+        repository.project.getMetadata<string[]>("frameworks");
 
-    assert.deepEqual(
-        frameworks,
-        ["react"],
-    );
+    assert.deepEqual(frameworks, ["react"]);
 
     console.log("✓ Project Detection");
-    console.log(
-        `  Frameworks          : ${frameworks?.join(", ")}`,
-    );
+    console.log(`  Frameworks          : ${frameworks?.join(", ")}`);
     console.log("");
 
     //
     // Repository Graph
     //
 
-    const graph =
-        repository.graph;
-
-    const stats =
-        graph.getStats();
+    const graph = repository.graph;
+    const stats = graph.getStats();
 
     assert(stats.nodeCount > 0);
     assert(stats.fileRelationshipCount > 0);
 
     console.log("✓ Repository Built");
-    console.log(
-        `  Nodes                : ${stats.nodeCount}`,
-    );
-    console.log(
-        `  File Relationships   : ${stats.fileRelationshipCount}`,
-    );
-    console.log(
-        `  Entity Relationships : ${stats.entityRelationshipCount}`,
-    );
+    console.log(`  Nodes                : ${stats.nodeCount}`);
+    console.log(`  File Relationships   : ${stats.fileRelationshipCount}`);
+    console.log(`  Entity Relationships : ${stats.entityRelationshipCount}`);
     console.log("");
-
-    //
-    // Engine
-    //
-
-    const engine =
-        createEngine(repository, registry);
-
-    console.log("✓ Engine Created");
 
     //
     // Components
     //
 
-    const components =
-        engine.intelligence.getComponents();
+    const components = engine.intelligence.getComponents();
 
     assert(
         components.length > 0,
         "Expected at least one React component.",
     );
 
-    console.log(
-        `✓ Components Discovered : ${components.length}`,
-    );
+    console.log(`✓ Components Discovered : ${components.length}`);
 
     //
     // Analyzer
     //
 
-    const analysis =
-        await engine.analyze();
+    const analysis = await engine.analyze();
+
+    const unusedDashboard = analysis.diagnostics.some(
+        (diagnostic) =>
+            diagnostic.code === "unused-file" &&
+            diagnostic.file?.endsWith("Dashboard.tsx"),
+    );
+
+    const deadDashboard = analysis.diagnostics.some(
+        (diagnostic) =>
+            diagnostic.code === "dead-code" &&
+            diagnostic.message.includes('"Dashboard"'),
+    );
+
+    assert(
+        unusedDashboard,
+        "Expected unused-file diagnostic for Dashboard.tsx",
+    );
+
+    assert(
+        deadDashboard,
+        'Expected dead-code diagnostic for "Dashboard"',
+    );
 
     console.log("✓ Analyzer");
-
-    console.log(
-        `  Diagnostics : ${analysis.diagnostics.length}`,
-    );
+    console.log(`  Diagnostics : ${analysis.diagnostics.length}`);
 
     //
     // Rename
     //
 
-    const component =
-        components[0];
+    const component = components[0];
 
     console.log("");
     console.log(
         `Renaming "${component.name}" -> "${component.name}Test"`,
     );
 
-    const result =
-        await engine.run({
-            intent: "rename",
-            target: {
-                type: "component",
-                name: component.name,
-            },
-            parameters: {
-                newName: `${component.name}Test`,
-            },
-        });
+    const result = await engine.run({
+        intent: "rename",
+        target: {
+            type: "component",
+            name: component.name,
+        },
+        parameters: {
+            newName: `${component.name}Test`,
+        },
+    });
 
     //
     // Validation
@@ -178,32 +147,23 @@ async function main(): Promise<void> {
     assert.equal(result.diagnostics.length, 0);
 
     console.log("✓ Planner");
-    console.log(
-        `  Operations : ${result.operations.length}`,
-    );
+    console.log(`  Operations : ${result.operations.length}`);
 
     console.log("✓ Editor");
-    console.log(
-        `  File Edits : ${result.edits.length}`,
-    );
+    console.log(`  File Edits : ${result.edits.length}`);
 
     console.log("✓ Workspace");
-    console.log(
-        `  Applied : ${result.workspace.applied}`,
-    );
+    console.log(`  Applied : ${result.workspace.applied}`);
 
     console.log("");
     console.log("======================================");
     console.log(" Forge Integration Test Passed");
     console.log("======================================");
-
 }
 
-main().catch(error => {
-
+main().catch((error) => {
     console.error("");
     console.error("Forge Integration Test Failed");
     console.error(error);
     process.exit(1);
-
 });
