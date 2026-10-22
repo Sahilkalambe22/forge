@@ -1,0 +1,21 @@
+// path: packages/core/src/engine/tests/builder.test.ts
+
+import assert from "node:assert/strict";
+
+import { createForgeEngine } from "../builder.js";
+
+async function main(): Promise<void> {
+    const engine = await createForgeEngine(
+        "tests/fixtures/react-basic",
+    );
+
+    assert.ok(engine);
+
+    console.log("Engine builder test passed");
+}
+
+main().catch((error: unknown) => {
+    console.error("Engine builder test failed");
+    console.error(error);
+    process.exitCode = 1;
+});

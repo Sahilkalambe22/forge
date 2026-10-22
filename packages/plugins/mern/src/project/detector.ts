@@ -4,12 +4,21 @@ import type {
     ProjectDetector,
 } from "../../../../core/src/project/index.js";
 
-export const mernProjectDetector: ProjectDetector = {
+const ENTRY_POINT_CANDIDATES = [
+    "src/index.tsx",
+    "src/index.ts",
+    "src/main.tsx",
+    "src/main.ts",
+    "src/index.jsx",
+    "src/index.js",
+    "src/main.jsx",
+    "src/main.js",
+];
 
+export const mernProjectDetector: ProjectDetector = {
     id: "mern",
 
     detect(context) {
-
         const {
             dependencies,
             devDependencies,
@@ -34,18 +43,18 @@ export const mernProjectDetector: ProjectDetector = {
             frameworks.push("mongoose");
         }
 
+        const entryPoints = ENTRY_POINT_CANDIDATES.filter(candidate =>
+            context.graph.getNodes().some(
+                node => node.document.file.relativePath === candidate,
+            ),
+        );
+
+
         return {
-
-            entryPoints: [
-                "src/index.tsx",
-            ],
-
+            entryPoints,
             metadata: {
                 frameworks,
             },
-
         };
-
     },
-
 };

@@ -4,6 +4,7 @@ import type { GraphNode } from "../../graph/index.js";
 import type { RepositoryGraph, RepositoryEntity } from "../../graph/index.js";
 import { DependencyQueries } from "./dependencyQueries.js";
 import type { EntityQueries } from "./entityQueries.js";
+import type { EntryPointQueries } from "./entryPointQueries.js";
 
 export class FileQueries {
 
@@ -11,6 +12,7 @@ export class FileQueries {
         private readonly graph: RepositoryGraph,
         private readonly dependencies: DependencyQueries,
         private readonly entities: EntityQueries,
+        private readonly entryPoints: EntryPointQueries,
 
     ) { }
 
@@ -67,14 +69,20 @@ export class FileQueries {
 
     }
 
-    isUnused(
-        path: string,
-    ): boolean {
+    isUnused(path: string): boolean {
+        const file = this.graph.getNode(path);
+
+        if (!file) {
+            return false;
+        }
+
+        if (this.entryPoints.has(file.document.file.relativePath)) {
+            return false;
+        }
 
         return this.dependencies
             .findFileDependents(path)
             .length === 0;
-
     }
 
     findUnused(): readonly GraphNode[] {

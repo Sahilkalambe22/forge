@@ -57,6 +57,10 @@ export class RepositoryIntelligence {
         this.references = references;
 
         this.dependencies = dependencies;
+        this.entryPoints =
+            new EntryPointQueries(
+                project,
+            );
 
         this.entities =
             new EntityQueries(
@@ -70,6 +74,7 @@ export class RepositoryIntelligence {
                 graph,
                 dependencies,
                 this.entities,
+                this.entryPoints,
             );
 
         this.documents =
@@ -77,11 +82,6 @@ export class RepositoryIntelligence {
 
         this.symbols =
             new SymbolQueries(graph);
-
-        this.entryPoints =
-            new EntryPointQueries(
-                project,
-            );
 
     }
 
