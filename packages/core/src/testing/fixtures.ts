@@ -132,6 +132,7 @@ export function createResolver(
 
 export function createRepositoryIntelligence(
   graph: RepositoryGraph,
+  entryPoints: string[] = [],
 ): RepositoryIntelligence {
 
   const project =
@@ -140,7 +141,7 @@ export function createRepositoryIntelligence(
       name: "test",
       packageManager: "npm",
       nodeVersion: "unknown",
-      entryPoints: [],
+      entryPoints,
       configurationFiles: [],
       metadata: {},
     });
@@ -150,5 +151,4 @@ export function createRepositoryIntelligence(
     createResolver(graph),
     project,
   );
-
 }

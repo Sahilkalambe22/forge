@@ -344,6 +344,59 @@ assert(
 // with no entry points, so verify the empty contract.
 //
 
+//
+// Configured Entry Points and Unused Files
+//
+
+const entryPointIntelligence =
+    createRepositoryIntelligence(
+        graph,
+        ["src/App.tsx"],
+    );
+
+assert.deepEqual(
+    entryPointIntelligence.entryPoints.getAll(),
+    ["src/App.tsx"],
+);
+
+assert.equal(
+    entryPointIntelligence.entryPoints.has(
+        "src/App.tsx",
+    ),
+    true,
+);
+
+assert.equal(
+    entryPointIntelligence.entryPoints.has(
+        "src/utils.ts",
+    ),
+    false,
+);
+
+assert.equal(
+    entryPointIntelligence.files.isUnused(
+        "src/App.tsx",
+    ),
+    false,
+    "An entry point must not be reported as unused.",
+);
+
+assert.equal(
+    entryPointIntelligence.files.isUnused(
+        "src/utils.ts",
+    ),
+    true,
+    "An unreferenced non-entry-point file should be unused.",
+);
+
+assert.equal(
+    entryPointIntelligence.files.isUnused(
+        "missing.ts",
+    ),
+    false,
+    "A missing file must not be reported as unused.",
+);
+
 assert.deepEqual(
     intelligence.entryPoints.getAll(),
     [],
