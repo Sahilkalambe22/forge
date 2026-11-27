@@ -46,6 +46,7 @@ export function createEngine(
 
     const editor =
         new Editor(
+            repository.project.root,
             resolver,
             intelligence,
             registry.renameHandlers,

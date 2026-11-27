@@ -10,6 +10,7 @@ import type { RepositoryIntelligence } from "../intelligence/index.js";
 import type { RenameHandlerRegistry } from "../pluginManager/registries/index.js";
 
 export interface ExecutionContext {
+    projectRoot: string;
     resolver: Resolver;
     intelligence: RepositoryIntelligence;
     renameHandlers: RenameHandlerRegistry;

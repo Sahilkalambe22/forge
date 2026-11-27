@@ -11,8 +11,10 @@ export interface RenameOperation extends BaseOperation {
     };
 }
 
-export interface CreateOperation extends BaseOperation {
+export interface CreateOperation {
     kind: "create";
+
+    data: Record<string, unknown>;
 }
 
 export interface DeleteOperation extends BaseOperation {

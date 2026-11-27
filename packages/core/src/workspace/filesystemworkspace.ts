@@ -1,6 +1,6 @@
 // path: packages\core\src\workspace\fileSystemWorkspace.ts
 
-import { writeFile } from "node:fs/promises";
+import { unlink, writeFile } from "node:fs/promises";
 
 import type { Workspace, WorkspaceResult } from "./types.js";
 import type { FileEdit } from "../editor/types.js";
@@ -16,22 +16,16 @@ export class FileSystemWorkspace implements Workspace {
             for (const edit of edits) {
                 current = edit;
 
-                await writeFile(
-                    edit.path,
-                    edit.updated,
-                    "utf8",
-                );
+                await write(edit);
 
                 applied.push(edit);
                 current = undefined;
             }
         } catch (error) {
             const rollbacks = await Promise.allSettled(
-                [...applied, ...(current ? [current] : [])]
+                [...applied, ...(current && !current.create ? [current] : [])]
                     .reverse()
-                    .map((edit) =>
-                        writeFile(edit.path, edit.original, "utf8"),
-                    ),
+                    .map(rollback),
             );
 
             const rollbackFailure = rollbacks.find(
@@ -52,4 +46,33 @@ export class FileSystemWorkspace implements Workspace {
             applied: edits.length,
         };
     }
+}
+
+async function write(
+    edit: FileEdit,
+): Promise<void> {
+    if (edit.create) {
+        await writeFile(
+            edit.path,
+            edit.updated,
+            {
+                encoding: "utf8",
+                flag: "wx",
+            },
+        );
+        return;
+    }
+
+    await writeFile(edit.path, edit.updated, "utf8");
+}
+
+async function rollback(
+    edit: FileEdit,
+): Promise<void> {
+    if (edit.create) {
+        await unlink(edit.path);
+        return;
+    }
+
+    await writeFile(edit.path, edit.original, "utf8");
 }

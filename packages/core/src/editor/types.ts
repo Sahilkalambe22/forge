@@ -6,6 +6,8 @@ export interface FileEdit {
     original: string;
 
     updated: string;
+
+    create?: boolean;
 }
 
 export interface EditResult {

@@ -18,6 +18,7 @@ export class Editor {
     private readonly executors: readonly Executor[];
 
     constructor(
+        projectRoot: string,
         resolver: Resolver,
         intelligence: RepositoryIntelligence,
         renameHandlers: RenameHandlerRegistry,
@@ -25,6 +26,7 @@ export class Editor {
     ) {
         
         this.context = {
+            projectRoot,
             resolver,
             intelligence,
             renameHandlers,

@@ -34,6 +34,7 @@ describe("Editor", () => {
         });
 
         const editor = new Editor(
+            "repo",
             resolver,
             intelligence,
             new RenameHandlerRegistry(),
@@ -42,7 +43,7 @@ describe("Editor", () => {
 
         const operation: CreateOperation = {
             kind: "create",
-            entityId: "component:NewComponent",
+            data: {},
         };
 
         expect(editor.execute(operation)).toEqual({
