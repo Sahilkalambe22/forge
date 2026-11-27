@@ -170,7 +170,7 @@ function renderInParent(
     const parentBody = findParentBody(ast.program, parentName);
 
     if (!parentBody) {
-        return `Parent component must be a default-exported function or arrow function: ${parentName}`;
+        return `Parent component must be a default-exported function, arrow function, or class: ${parentName}`;
     }
 
     const returnStatement = parentBody.body.find(
@@ -187,7 +187,7 @@ function renderInParent(
         return `Parent component must return JSX: ${parentName}`;
     }
 
-    // shortcut: supports default-exported function or block-bodied arrow components; upgrade when class components are needed.
+    // shortcut: supports block-bodied components; upgrade when expression-bodied arrows are needed.
     const children = returned.children;
     children.push(
         t.jsxElement(
@@ -230,6 +230,17 @@ function findParentBody(
         return defaultFunction.declaration.body;
     }
 
+    const defaultClass = program.body.find(
+        (statement): statement is t.ExportDefaultDeclaration =>
+            t.isExportDefaultDeclaration(statement) &&
+            t.isClassDeclaration(statement.declaration) &&
+            statement.declaration.id?.name === parentName,
+    );
+
+    if (defaultClass && t.isClassDeclaration(defaultClass.declaration)) {
+        return findRenderBody(defaultClass.declaration);
+    }
+
     const isDefaultExported = program.body.some(
         (statement) =>
             t.isExportDefaultDeclaration(statement) &&
@@ -238,6 +249,16 @@ function findParentBody(
 
     if (!isDefaultExported) {
         return undefined;
+    }
+
+    const classDeclaration = program.body.find(
+        (statement): statement is t.ClassDeclaration =>
+            t.isClassDeclaration(statement) &&
+            statement.id?.name === parentName,
+    );
+
+    if (classDeclaration) {
+        return findRenderBody(classDeclaration);
     }
 
     const variable = program.body.find(
@@ -261,6 +282,19 @@ function findParentBody(
         t.isBlockStatement(declaration.init.body)
         ? declaration.init.body
         : undefined;
+}
+
+function findRenderBody(
+    classDeclaration: t.ClassDeclaration,
+): t.BlockStatement | undefined {
+    const renderMethod = classDeclaration.body.body.find(
+        (member): member is t.ClassMethod =>
+            t.isClassMethod(member) &&
+            !member.static &&
+            t.isIdentifier(member.key, { name: "render" }),
+    );
+
+    return renderMethod?.body;
 }
 
 function importSpecifier(

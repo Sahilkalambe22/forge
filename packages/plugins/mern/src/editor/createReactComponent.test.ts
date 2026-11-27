@@ -167,6 +167,38 @@ describe("createReactComponentExecutor", () => {
         expect(result.edits[1]?.updated).toContain("<ProfileCard />");
     });
 
+    it("imports and renders a component in a default-exported class parent", () => {
+        const parentPath = path.resolve("repo", "src", "App.tsx");
+        const parentNode = {
+            document: {
+                file: { path: parentPath },
+                content: [
+                    "export default class App {",
+                    "    render() {",
+                    "        return <main><h1>Home</h1></main>;",
+                    "    }",
+                    "}",
+                    "",
+                ].join("\n"),
+            },
+        } as GraphNode;
+        const result = createReactComponentExecutor.execute(
+            createContext(
+                undefined,
+                [{ name: "App", path: parentPath }],
+                parentNode,
+            ),
+            createReactComponentOperation(
+                "ProfileCard",
+                "src/components",
+                "App",
+            ),
+        );
+
+        expect(result.success).toBe(true);
+        expect(result.edits[1]?.updated).toContain("<ProfileCard />");
+    });
+
     it("does not guess how to render into a non-JSX parent", () => {
         const parentPath = path.resolve("repo", "src", "App.tsx");
         const parentNode = {
