@@ -167,18 +167,13 @@ function renderInParent(
         parser: { parse: parseBabelAst },
     }) as unknown as t.File;
 
-    const parentFunction = ast.program.body.find(
-        (statement): statement is t.ExportDefaultDeclaration =>
-            t.isExportDefaultDeclaration(statement) &&
-            t.isFunctionDeclaration(statement.declaration) &&
-            statement.declaration.id?.name === parentName,
-    );
+    const parentBody = findParentBody(ast.program, parentName);
 
-    if (!parentFunction || !t.isFunctionDeclaration(parentFunction.declaration)) {
-        return `Parent component must be a default-exported function: ${parentName}`;
+    if (!parentBody) {
+        return `Parent component must be a default-exported function or arrow function: ${parentName}`;
     }
 
-    const returnStatement = parentFunction.declaration.body.body.find(
+    const returnStatement = parentBody.body.find(
         (statement): statement is t.ReturnStatement =>
             t.isReturnStatement(statement) &&
             (t.isJSXElement(statement.argument) ||
@@ -192,7 +187,7 @@ function renderInParent(
         return `Parent component must return JSX: ${parentName}`;
     }
 
-    // shortcut: supports default-exported function components with JSX returns; upgrade when class or arrow parents are needed.
+    // shortcut: supports default-exported function or block-bodied arrow components; upgrade when class components are needed.
     const children = returned.children;
     children.push(
         t.jsxElement(
@@ -218,6 +213,54 @@ function renderInParent(
         original: source,
         updated: print(ast).code,
     };
+}
+
+function findParentBody(
+    program: t.Program,
+    parentName: string,
+): t.BlockStatement | undefined {
+    const defaultFunction = program.body.find(
+        (statement): statement is t.ExportDefaultDeclaration =>
+            t.isExportDefaultDeclaration(statement) &&
+            t.isFunctionDeclaration(statement.declaration) &&
+            statement.declaration.id?.name === parentName,
+    );
+
+    if (defaultFunction && t.isFunctionDeclaration(defaultFunction.declaration)) {
+        return defaultFunction.declaration.body;
+    }
+
+    const isDefaultExported = program.body.some(
+        (statement) =>
+            t.isExportDefaultDeclaration(statement) &&
+            t.isIdentifier(statement.declaration, { name: parentName }),
+    );
+
+    if (!isDefaultExported) {
+        return undefined;
+    }
+
+    const variable = program.body.find(
+        (statement): statement is t.VariableDeclaration =>
+            t.isVariableDeclaration(statement) &&
+            statement.declarations.some(
+                (declaration) =>
+                    t.isIdentifier(declaration.id, { name: parentName }) &&
+                    t.isArrowFunctionExpression(declaration.init) &&
+                    t.isBlockStatement(declaration.init.body),
+            ),
+    );
+    const declaration = variable?.declarations.find(
+        (candidate) =>
+            t.isIdentifier(candidate.id, { name: parentName }) &&
+            t.isArrowFunctionExpression(candidate.init) &&
+            t.isBlockStatement(candidate.init.body),
+    );
+
+    return declaration && t.isArrowFunctionExpression(declaration.init) &&
+        t.isBlockStatement(declaration.init.body)
+        ? declaration.init.body
+        : undefined;
 }
 
 function importSpecifier(
