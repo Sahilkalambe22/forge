@@ -8,17 +8,20 @@ export interface CreateReactComponentOperation extends CreateOperation {
     data: {
         type: "react-component";
         name: string;
+        directory: string;
     };
 }
 
 export function createReactComponentOperation(
     name: string,
+    directory = "src/components",
 ): CreateReactComponentOperation {
     return {
         kind: "create",
         data: {
             type: "react-component",
             name,
+            directory,
         },
     };
 }
@@ -35,7 +38,7 @@ export const createReactComponentExecutor: ExecutorExtension = {
             return failure("Unsupported MERN create operation.");
         }
 
-        const { name } = operation.data;
+        const { directory, name } = operation.data;
 
         if (!isComponentName(name)) {
             return failure(
@@ -43,11 +46,15 @@ export const createReactComponentExecutor: ExecutorExtension = {
             );
         }
 
-        // shortcut: components target src/components until requests support destinations.
-        const filePath = path.join(
+        if (!isProjectDirectory(context.projectRoot, directory)) {
+            return failure(
+                `Component directory must stay inside the project: ${directory}`,
+            );
+        }
+
+        const filePath = path.resolve(
             context.projectRoot,
-            "src",
-            "components",
+            directory,
             `${name}.tsx`,
         );
 
@@ -82,6 +89,23 @@ function isComponentName(
     name: string,
 ): boolean {
     return /^[A-Z][A-Za-z0-9]*$/.test(name);
+}
+
+function isProjectDirectory(
+    projectRoot: string,
+    directory: string,
+): boolean {
+    if (path.isAbsolute(directory)) {
+        return false;
+    }
+
+    const resolved = path.resolve(projectRoot, directory);
+    const relative = path.relative(projectRoot, resolved);
+
+    return relative === "" ||
+        (!relative.startsWith(`..${path.sep}`) &&
+            relative !== ".." &&
+            !path.isAbsolute(relative));
 }
 
 function componentSource(

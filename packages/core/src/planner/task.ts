@@ -21,6 +21,8 @@ export interface CreatePlannerTask {
     intent: "create";
 
     target: TaskTarget;
+
+    parameters?: Record<string, unknown>;
 }
 
 export type PlannerTask =

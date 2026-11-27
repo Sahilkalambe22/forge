@@ -34,7 +34,7 @@ describe("createReactComponentExecutor", () => {
         expect(result).toEqual({
             success: true,
             edits: [{
-                path: path.join(
+                path: path.resolve(
                     "repo",
                     "src",
                     "components",
@@ -75,6 +75,32 @@ describe("createReactComponentExecutor", () => {
         expect(result.diagnostics[0]).toContain(
             "Component file already exists",
         );
+    });
+
+    it("creates a component in an explicit project directory", () => {
+        const result = createReactComponentExecutor.execute(
+            createContext(),
+            createReactComponentOperation("ProfileCard", "src/ui"),
+        );
+
+        expect(result.edits[0]?.path).toBe(path.resolve(
+            "repo",
+            "src",
+            "ui",
+            "ProfileCard.tsx",
+        ));
+    });
+
+    it("rejects a directory outside the project", () => {
+        const result = createReactComponentExecutor.execute(
+            createContext(),
+            createReactComponentOperation("ProfileCard", "../outside"),
+        );
+
+        expect(result.success).toBe(false);
+        expect(result.diagnostics).toEqual([
+            "Component directory must stay inside the project: ../outside",
+        ]);
     });
 
     it("is registered by the MERN plugin", async () => {

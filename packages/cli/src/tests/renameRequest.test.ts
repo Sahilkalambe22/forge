@@ -36,4 +36,19 @@ describe("parsePlannerRequest", () => {
             },
         });
     });
+
+    it("parses a component creation directory", () => {
+        expect(
+            parsePlannerRequest('create component "ProfileCard" in "src/ui"'),
+        ).toEqual({
+            intent: "create",
+            target: {
+                type: "component",
+                name: "ProfileCard",
+            },
+            parameters: {
+                directory: "src/ui",
+            },
+        });
+    });
 });

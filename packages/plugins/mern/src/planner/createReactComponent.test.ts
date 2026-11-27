@@ -40,4 +40,37 @@ describe("createReactComponentPlanner", () => {
         expect(applied.workspace.applied).toBe(1);
         expect(workspace.appliedEdits).toEqual(preview.edits);
     });
+
+    it("plans an explicit component directory", async () => {
+        const fixtureRoot = path.resolve(
+            path.dirname(fileURLToPath(import.meta.url)),
+            "../../../../..",
+            "tests",
+            "fixtures",
+            "react-basic",
+        );
+        const engine = await createForgeEngine(
+            fixtureRoot,
+            [mernPlugin],
+        );
+
+        const preview = await engine.run({
+            intent: "create",
+            target: {
+                type: "component",
+                name: "ProfileCard",
+            },
+            parameters: {
+                directory: "src/components",
+            },
+        });
+
+        expect(preview.success).toBe(true);
+        expect(preview.edits[0]?.path).toBe(path.join(
+            fixtureRoot,
+            "src",
+            "components",
+            "ProfileCard.tsx",
+        ));
+    });
 });

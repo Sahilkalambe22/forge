@@ -14,9 +14,16 @@ export const createReactComponentPlanner: PlannerExtension = {
         task: PlannerTask,
     ) {
         const create = task as CreatePlannerTask;
+        const directory =
+            typeof create.parameters?.directory === "string"
+                ? create.parameters.directory
+                : undefined;
 
         return [
-            createReactComponentOperation(create.target.name),
+            createReactComponentOperation(
+                create.target.name,
+                directory,
+            ),
         ];
     },
 };
