@@ -4,10 +4,14 @@
 
 
 import path from "node:path";
+import { confirm } from "@inquirer/prompts";
 import { Command } from "commander";
 import { scanRepository } from "../../core/src/scanner/scanner.js";
 import { createForgeEngine } from "../../core/src/engine/builder.js";
 import { mernPlugin } from "../../plugins/mern/src/index.js";
+import { formatPreview } from "./preview.js";
+import { parseRenameRequest } from "./renameRequest.js";
+import { validateProject } from "./validateProject.js";
 
 const program = new Command();
 
@@ -54,4 +58,87 @@ program
         console.log(`Total diagnostics: ${result.diagnostics.length}`);
     });
 
-await program.parseAsync();
+program
+    .command("plan")
+    .description("Preview a supported repository change")
+    .argument(
+        "<request>",
+        'For now: rename component "OldName" to "NewName"',
+    )
+    .argument("[projectPath]", "Path to the project to change")
+    .action(async (request: string, projectPath?: string) => {
+        const root = resolveProjectPath(projectPath);
+        const engine = await createForgeEngine(root, [mernPlugin]);
+        const result = await engine.run(parseRenameRequest(request));
+
+        console.log(formatPreview(result, root));
+
+        if (!result.success) {
+            process.exitCode = 1;
+        }
+    });
+
+program
+    .command("apply")
+    .description("Confirm and apply a supported repository change")
+    .argument(
+        "<request>",
+        'For now: rename component "OldName" to "NewName"',
+    )
+    .argument("[projectPath]", "Path to the project to change")
+    .option("-y, --yes", "Apply without an interactive confirmation")
+    .action(async (
+        request: string,
+        projectPath: string | undefined,
+        options: { yes?: boolean },
+    ) => {
+        const root = resolveProjectPath(projectPath);
+        const engine = await createForgeEngine(root, [mernPlugin]);
+        const result = await engine.run(parseRenameRequest(request));
+
+        console.log(formatPreview(result, root));
+
+        if (!result.success) {
+            process.exitCode = 1;
+            return;
+        }
+
+        if (!options.yes) {
+            const accepted = await confirm({
+                message: "Apply this change?",
+                default: false,
+            });
+
+            if (!accepted) {
+                console.log("No changes applied.");
+                return;
+            }
+        }
+
+        const applied = await engine.apply(result);
+
+        console.log(`Applied ${applied.workspace.applied} file edits.`);
+
+        if (!await validateProject(root)) {
+            process.exitCode = 1;
+        }
+    });
+
+function resolveProjectPath(
+    projectPath?: string,
+): string {
+    return projectPath
+        ? path.resolve(projectPath)
+        : process.cwd();
+}
+
+try {
+    await program.parseAsync();
+} catch (error) {
+    console.error(
+        error instanceof Error
+            ? error.message
+            : String(error),
+    );
+    process.exitCode = 1;
+}
