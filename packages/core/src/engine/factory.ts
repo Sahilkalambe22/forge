@@ -45,7 +45,12 @@ export function createEngine(
         );
 
     const editor =
-        new Editor(resolver, intelligence, registry.renameHandlers);
+        new Editor(
+            resolver,
+            intelligence,
+            registry.renameHandlers,
+            registry.executors,
+        );
 
     return new ForgeEngine(
         repository,

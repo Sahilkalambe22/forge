@@ -1,13 +1,16 @@
 // path: packages/core/src/editor/editor.ts
 
-import { RenameExecutor } from "./executors/index.js";
+import { PluginExecutor, RenameExecutor } from "./executors/index.js";
 import type { ExecutionContext } from "./context.js";
 import type { Operation } from "../operations/index.js";
 import type { EditResult } from "./types.js";
 import { Executor } from "./executors/executor.js";
 import { Resolver } from "../resolver/index.js";
 import { RepositoryIntelligence } from "../intelligence/index.js"
-import { RenameHandlerRegistry } from "../pluginManager/index.js";
+import {
+    ExecutorRegistry,
+    RenameHandlerRegistry,
+} from "../pluginManager/index.js";
 
 export class Editor {
     private readonly context: ExecutionContext;
@@ -18,6 +21,7 @@ export class Editor {
         resolver: Resolver,
         intelligence: RepositoryIntelligence,
         renameHandlers: RenameHandlerRegistry,
+        pluginExecutors: ExecutorRegistry,
     ) {
         
         this.context = {
@@ -28,6 +32,9 @@ export class Editor {
 
         this.executors = [
             new RenameExecutor(this.context),
+            ...pluginExecutors.getAll().map(
+                (executor) => new PluginExecutor(this.context, executor),
+            ),
         ];
     }
 

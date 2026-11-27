@@ -1,3 +1,4 @@
 // path: packages/core/src/editor/executors/index.ts
 export * from "./executor.js";
+export * from "./pluginExecutor.js";
 export * from "./renameExecutor.js";

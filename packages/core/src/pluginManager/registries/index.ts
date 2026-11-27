@@ -3,6 +3,7 @@
 export * from "./extensionRegistry.js";
 export * from "./parserRegistry.js";
 export * from "./entityBuilderRegistry.js";
+export * from "./executorRegistry.js";
 export * from "./analyzerRegistry.js";
 export * from "./relationshipBuilderRegistry.js";
 export * from "./renameHandlerRegistry.js";

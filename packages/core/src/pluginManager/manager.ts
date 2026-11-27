@@ -56,6 +56,10 @@ export class PluginManager {
                 this.registry.analyzers.register(analyzer);
             },
 
+            registerExecutor: executor => {
+                this.registry.executors.register(executor);
+            },
+
             registerProjectDetector: detector => {
 
                 this.registry.projectDetectors.register(

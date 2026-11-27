@@ -9,6 +9,7 @@ import type { RelationshipBuilder } from "../../graph/relationships/builders/ind
 import type { ParsedDocument } from "../../parser/types.js";
 import type { RepositoryEntity } from "../../graph/index.js";
 import type { RenameHandler } from "../../editor/index.js";
+import type { ExecutorExtension } from "../extensions/index.js";
 import {
     ExtensionRegistry,
     PluginManager,
@@ -56,6 +57,20 @@ const fakeRenameHandler: RenameHandler = (
     diagnostics: [],
 });
 
+const fakeExecutor: ExecutorExtension = {
+    supports() {
+        return false;
+    },
+
+    execute() {
+        return {
+            success: true,
+            edits: [],
+            diagnostics: [],
+        };
+    },
+};
+
 async function main(): Promise<void> {
 
     console.log("");
@@ -100,6 +115,10 @@ async function main(): Promise<void> {
             context.registerRenameHandler(
                 "component",
                 fakeRenameHandler,
+            );
+
+            context.registerExecutor(
+                fakeExecutor,
             );
 
         },
@@ -165,6 +184,11 @@ async function main(): Promise<void> {
         fakeRenameHandler,
     );
 
+    assert.deepEqual(
+        registry.executors.getAll(),
+        [fakeExecutor],
+    );
+
     //
     // Duplicate Activate
     //
@@ -184,6 +208,11 @@ async function main(): Promise<void> {
     assert.equal(
         registry.relationshipBuilders.getAll().length,
         1,
+    );
+
+    assert.deepEqual(
+        registry.executors.getAll(),
+        [fakeExecutor],
     );
 
     //
@@ -215,6 +244,11 @@ async function main(): Promise<void> {
     assert.equal(
         registry.renameHandlers.get("component"),
         undefined,
+    );
+
+    assert.equal(
+        registry.executors.getAll().length,
+        0,
     );
 
     console.log("✓ Register");
