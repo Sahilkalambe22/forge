@@ -13,12 +13,18 @@ import {
 
 function createContext(
     existingFile?: GraphNode,
+    components: Array<{ name: string; path: string }> = [],
+    parentNode?: GraphNode,
 ): ExecutionContext {
     return {
         projectRoot: "repo",
         resolver: {} as ExecutionContext["resolver"],
         intelligence: {
-            findFile: () => existingFile,
+            findFile: (filePath: string) =>
+                filePath === parentNode?.document.file.path
+                    ? parentNode
+                    : existingFile,
+            getComponents: () => components,
         } as unknown as ExecutionContext["intelligence"],
         renameHandlers: {} as ExecutionContext["renameHandlers"],
     };
@@ -89,6 +95,72 @@ describe("createReactComponentExecutor", () => {
             "ui",
             "ProfileCard.tsx",
         ));
+    });
+
+    it("imports and renders a component in an explicit parent", () => {
+        const parentPath = path.resolve("repo", "src", "App.tsx");
+        const parentNode = {
+            document: {
+                file: { path: parentPath },
+                content: [
+                    "export default function App() {",
+                    "    return <main><h1>Home</h1></main>;",
+                    "}",
+                    "",
+                ].join("\n"),
+            },
+        } as GraphNode;
+        const result = createReactComponentExecutor.execute(
+            createContext(
+                undefined,
+                [{ name: "App", path: parentPath }],
+                parentNode,
+            ),
+            createReactComponentOperation(
+                "ProfileCard",
+                "src/components",
+                "App",
+            ),
+        );
+
+        expect(result.success).toBe(true);
+        expect(result.edits).toHaveLength(2);
+        expect(result.edits[1]).toMatchObject({
+            path: parentPath,
+            original: parentNode.document.content,
+        });
+        expect(result.edits[1]?.updated).toContain(
+            'import ProfileCard from "./components/ProfileCard";',
+        );
+        expect(result.edits[1]?.updated).toContain("<ProfileCard />");
+    });
+
+    it("does not guess how to render into a non-JSX parent", () => {
+        const parentPath = path.resolve("repo", "src", "App.tsx");
+        const parentNode = {
+            document: {
+                file: { path: parentPath },
+                content: "export default function App() {}\n",
+            },
+        } as GraphNode;
+        const result = createReactComponentExecutor.execute(
+            createContext(
+                undefined,
+                [{ name: "App", path: parentPath }],
+                parentNode,
+            ),
+            createReactComponentOperation(
+                "ProfileCard",
+                "src/components",
+                "App",
+            ),
+        );
+
+        expect(result).toMatchObject({
+            success: false,
+            edits: [],
+            diagnostics: ["Parent component must return JSX: App"],
+        });
     });
 
     it("rejects a directory outside the project", () => {

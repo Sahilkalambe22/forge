@@ -3,7 +3,13 @@ import type { CreatePlannerTask } from "../../core/src/planner/index.js";
 export function parseCreateComponentRequest(
     request: string,
 ): CreatePlannerTask | undefined {
-    const match = request.trim().match(
+    const renderMatch = request.trim().match(
+        /\s+and\s+render\s+in\s+(.+)$/i,
+    );
+    const createRequest = renderMatch
+        ? request.trim().slice(0, renderMatch.index)
+        : request.trim();
+    const match = createRequest.match(
         /^create\s+(?:a\s+)?(?:react\s+)?component\s+(.+?)(?:\s+in\s+(.+))?$/i,
     );
 
@@ -16,6 +22,9 @@ export function parseCreateComponentRequest(
         .replace(/^['"]|['"]$/g, "");
     const directory = match[2]
         ?.trim()
+        .replace(/^['"]|['"]$/g, "");
+    const parent = renderMatch?.[1]
+        .trim()
         .replace(/^['"]|['"]$/g, "");
 
     if (!name) {
@@ -32,8 +41,11 @@ export function parseCreateComponentRequest(
         },
     };
 
-    if (directory) {
-        task.parameters = { directory };
+    if (directory || parent) {
+        task.parameters = {
+            ...(directory ? { directory } : {}),
+            ...(parent ? { parent } : {}),
+        };
     }
 
     return task;

@@ -1,5 +1,8 @@
 import path from "node:path";
+import { parse, print } from "recast";
+import * as t from "@babel/types";
 
+import { parseBabelAst } from "../../../../core/src/parser/ast/index.js";
 import type { EditResult } from "../../../../core/src/editor/types.js";
 import type { ExecutorExtension } from "../../../../core/src/pluginManager/extensions/index.js";
 import type { CreateOperation, Operation } from "../../../../core/src/operations/index.js";
@@ -9,12 +12,14 @@ export interface CreateReactComponentOperation extends CreateOperation {
         type: "react-component";
         name: string;
         directory: string;
+        parent?: string;
     };
 }
 
 export function createReactComponentOperation(
     name: string,
     directory = "src/components",
+    parent?: string,
 ): CreateReactComponentOperation {
     return {
         kind: "create",
@@ -22,6 +27,7 @@ export function createReactComponentOperation(
             type: "react-component",
             name,
             directory,
+            parent,
         },
     };
 }
@@ -38,7 +44,7 @@ export const createReactComponentExecutor: ExecutorExtension = {
             return failure("Unsupported MERN create operation.");
         }
 
-        const { directory, name } = operation.data;
+        const { directory, name, parent } = operation.data;
 
         if (!isComponentName(name)) {
             return failure(
@@ -64,14 +70,31 @@ export const createReactComponentExecutor: ExecutorExtension = {
             );
         }
 
+        const edits: EditResult["edits"] = [{
+            path: filePath,
+            original: "",
+            updated: componentSource(name),
+            create: true,
+        }];
+
+        if (parent) {
+            const parentEdit = renderInParent(
+                context,
+                parent,
+                name,
+                filePath,
+            );
+
+            if (typeof parentEdit === "string") {
+                return failure(parentEdit);
+            }
+
+            edits.push(parentEdit);
+        }
+
         return {
             success: true,
-            edits: [{
-                path: filePath,
-                original: "",
-                updated: componentSource(name),
-                create: true,
-            }],
+            edits,
             diagnostics: [],
         };
     },
@@ -117,6 +140,101 @@ function componentSource(
         "}",
         "",
     ].join("\n");
+}
+
+function renderInParent(
+    context: Parameters<ExecutorExtension["execute"]>[0],
+    parentName: string,
+    componentName: string,
+    componentPath: string,
+): EditResult["edits"][number] | string {
+    const parent = context.intelligence
+        .getComponents()
+        .find((component) => component.name === parentName);
+
+    if (!parent) {
+        return `Unable to find parent component: ${parentName}`;
+    }
+
+    const parentNode = context.intelligence.findFile(parent.path);
+
+    if (!parentNode) {
+        return `Unable to read parent component: ${parentName}`;
+    }
+
+    const source = parentNode.document.content;
+    const ast = parse(source, {
+        parser: { parse: parseBabelAst },
+    }) as unknown as t.File;
+
+    const parentFunction = ast.program.body.find(
+        (statement): statement is t.ExportDefaultDeclaration =>
+            t.isExportDefaultDeclaration(statement) &&
+            t.isFunctionDeclaration(statement.declaration) &&
+            statement.declaration.id?.name === parentName,
+    );
+
+    if (!parentFunction || !t.isFunctionDeclaration(parentFunction.declaration)) {
+        return `Parent component must be a default-exported function: ${parentName}`;
+    }
+
+    const returnStatement = parentFunction.declaration.body.body.find(
+        (statement): statement is t.ReturnStatement =>
+            t.isReturnStatement(statement) &&
+            (t.isJSXElement(statement.argument) ||
+                t.isJSXFragment(statement.argument)),
+    );
+
+    const returned = returnStatement?.argument;
+
+    if (!returned ||
+        (!t.isJSXElement(returned) && !t.isJSXFragment(returned))) {
+        return `Parent component must return JSX: ${parentName}`;
+    }
+
+    // shortcut: supports default-exported function components with JSX returns; upgrade when class or arrow parents are needed.
+    const children = returned.children;
+    children.push(
+        t.jsxElement(
+            t.jsxOpeningElement(
+                t.jsxIdentifier(componentName),
+                [],
+                true,
+            ),
+            null,
+            [],
+        ),
+    );
+
+    ast.program.body.unshift(
+        t.importDeclaration(
+            [t.importDefaultSpecifier(t.identifier(componentName))],
+            t.stringLiteral(importSpecifier(parent.path, componentPath)),
+        ),
+    );
+
+    return {
+        path: parent.path,
+        original: source,
+        updated: print(ast).code,
+    };
+}
+
+function importSpecifier(
+    parentPath: string,
+    componentPath: string,
+): string {
+    const relative = path.relative(
+        path.dirname(parentPath),
+        componentPath,
+    );
+    const extension = path.extname(relative);
+    const withoutExtension = relative.slice(0, -extension.length)
+        .replaceAll(path.sep, "/");
+
+    return withoutExtension.startsWith(".")
+        ? withoutExtension
+        : `./${withoutExtension}`;
 }
 
 function failure(

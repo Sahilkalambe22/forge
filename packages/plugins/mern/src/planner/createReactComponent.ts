@@ -18,11 +18,16 @@ export const createReactComponentPlanner: PlannerExtension = {
             typeof create.parameters?.directory === "string"
                 ? create.parameters.directory
                 : undefined;
+        const parent =
+            typeof create.parameters?.parent === "string"
+                ? create.parameters.parent
+                : undefined;
 
         return [
             createReactComponentOperation(
                 create.target.name,
                 directory,
+                parent,
             ),
         ];
     },

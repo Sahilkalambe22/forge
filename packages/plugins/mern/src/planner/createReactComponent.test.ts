@@ -73,4 +73,37 @@ describe("createReactComponentPlanner", () => {
             "ProfileCard.tsx",
         ));
     });
+
+    it("plans an explicit parent component", async () => {
+        const fixtureRoot = path.resolve(
+            path.dirname(fileURLToPath(import.meta.url)),
+            "../../../../..",
+            "tests",
+            "fixtures",
+            "react-basic",
+        );
+        const engine = await createForgeEngine(
+            fixtureRoot,
+            [mernPlugin],
+        );
+
+        expect(engine.plan({
+            intent: "create",
+            target: {
+                type: "component",
+                name: "ProfileCard",
+            },
+            parameters: {
+                parent: "App",
+            },
+        })).toEqual([{
+            kind: "create",
+            data: {
+                type: "react-component",
+                name: "ProfileCard",
+                directory: "src/components",
+                parent: "App",
+            },
+        }]);
+    });
 });
