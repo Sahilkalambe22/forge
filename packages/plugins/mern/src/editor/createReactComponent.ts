@@ -168,26 +168,27 @@ function renderInParent(
     }) as unknown as t.File;
 
     const parentBody = findParentBody(ast.program, parentName);
+    const parentExpression = findParentExpression(ast.program, parentName);
 
-    if (!parentBody) {
+    if (!parentBody && !parentExpression) {
         return `Parent component must be a default-exported function, arrow function, or class: ${parentName}`;
     }
 
-    const returnStatement = parentBody.body.find(
+    const returnStatement = parentBody?.body.find(
         (statement): statement is t.ReturnStatement =>
             t.isReturnStatement(statement) &&
             (t.isJSXElement(statement.argument) ||
                 t.isJSXFragment(statement.argument)),
     );
 
-    const returned = returnStatement?.argument;
+    const returned = parentExpression ?? returnStatement?.argument;
 
     if (!returned ||
         (!t.isJSXElement(returned) && !t.isJSXFragment(returned))) {
         return `Parent component must return JSX: ${parentName}`;
     }
 
-    // shortcut: supports block-bodied components; upgrade when expression-bodied arrows are needed.
+    // shortcut: supports direct JSX expression bodies; upgrade when conditional arrow bodies need insertion strategies.
     const children = returned.children;
     children.push(
         t.jsxElement(
@@ -241,11 +242,7 @@ function findParentBody(
         return findRenderBody(defaultClass.declaration);
     }
 
-    const isDefaultExported = program.body.some(
-        (statement) =>
-            t.isExportDefaultDeclaration(statement) &&
-            t.isIdentifier(statement.declaration, { name: parentName }),
-    );
+    const isDefaultExported = hasDefaultExport(program, parentName);
 
     if (!isDefaultExported) {
         return undefined;
@@ -282,6 +279,53 @@ function findParentBody(
         t.isBlockStatement(declaration.init.body)
         ? declaration.init.body
         : undefined;
+}
+
+function findParentExpression(
+    program: t.Program,
+    parentName: string,
+): t.JSXElement | t.JSXFragment | undefined {
+    if (!hasDefaultExport(program, parentName)) {
+        return undefined;
+    }
+
+    const declaration = program.body.find(
+        (statement): statement is t.VariableDeclaration =>
+            t.isVariableDeclaration(statement) &&
+            statement.declarations.some(
+                (candidate) =>
+                    t.isIdentifier(candidate.id, { name: parentName }) &&
+                    t.isArrowFunctionExpression(candidate.init) &&
+                    (t.isJSXElement(candidate.init.body) ||
+                        t.isJSXFragment(candidate.init.body)),
+            ),
+    )?.declarations.find(
+        (candidate) =>
+            t.isIdentifier(candidate.id, { name: parentName }) &&
+            t.isArrowFunctionExpression(candidate.init) &&
+            (t.isJSXElement(candidate.init.body) ||
+                t.isJSXFragment(candidate.init.body)),
+    );
+
+    if (!declaration || !t.isArrowFunctionExpression(declaration.init)) {
+        return undefined;
+    }
+
+    return t.isJSXElement(declaration.init.body) ||
+        t.isJSXFragment(declaration.init.body)
+        ? declaration.init.body
+        : undefined;
+}
+
+function hasDefaultExport(
+    program: t.Program,
+    parentName: string,
+): boolean {
+    return program.body.some(
+        (statement) =>
+            t.isExportDefaultDeclaration(statement) &&
+            t.isIdentifier(statement.declaration, { name: parentName }),
+    );
 }
 
 function findRenderBody(
