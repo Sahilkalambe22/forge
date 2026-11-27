@@ -2,4 +2,5 @@
 
 export * from "./analyzer.js";
 export * from "./executor.js";
+export * from "./planner.js";
 export * from "./renameHandler.js";

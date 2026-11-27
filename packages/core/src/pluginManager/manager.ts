@@ -60,6 +60,10 @@ export class PluginManager {
                 this.registry.executors.register(executor);
             },
 
+            registerPlanner: planner => {
+                this.registry.planners.register(planner);
+            },
+
             registerProjectDetector: detector => {
 
                 this.registry.projectDetectors.register(

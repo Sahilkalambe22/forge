@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { parseRenameRequest } from "../renameRequest.js";
+import { parsePlannerRequest } from "../plannerRequest.js";
 
-describe("parseRenameRequest", () => {
+describe("parsePlannerRequest", () => {
     it("parses a component rename request", () => {
         expect(
-            parseRenameRequest(
+            parsePlannerRequest(
                 'rename component "App" to "AppShell"',
             ),
         ).toEqual({
@@ -21,7 +21,19 @@ describe("parseRenameRequest", () => {
     });
 
     it("rejects unsupported requests", () => {
-        expect(() => parseRenameRequest("create a component"))
+        expect(() => parsePlannerRequest("create a component"))
             .toThrow("Unsupported request");
+    });
+
+    it("parses a component creation request", () => {
+        expect(
+            parsePlannerRequest('create component "ProfileCard"'),
+        ).toEqual({
+            intent: "create",
+            target: {
+                type: "component",
+                name: "ProfileCard",
+            },
+        });
     });
 });

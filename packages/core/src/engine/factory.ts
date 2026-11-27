@@ -35,7 +35,10 @@ export function createEngine(
         );
 
     const planner =
-        new Planner(intelligence);
+        new Planner(
+            intelligence,
+            registry.planners.getAll(),
+        );
 
     registerBuiltinAnalyzers(registry);
 

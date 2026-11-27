@@ -2,15 +2,27 @@
 
 import type { RepositoryEntity } from "../graph/types.js";
 
-export interface PlannerTask {
+interface TaskTarget {
+    type: RepositoryEntity["type"];
+    name: string;
+}
+
+export interface RenamePlannerTask {
     intent: "rename";
 
-    target: {
-        type: RepositoryEntity["type"];
-        name: string;
-    };
+    target: TaskTarget;
 
     parameters: {
         newName: string;
     };
 }
+
+export interface CreatePlannerTask {
+    intent: "create";
+
+    target: TaskTarget;
+}
+
+export type PlannerTask =
+    | RenamePlannerTask
+    | CreatePlannerTask;

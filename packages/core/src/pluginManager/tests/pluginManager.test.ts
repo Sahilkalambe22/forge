@@ -9,7 +9,10 @@ import type { RelationshipBuilder } from "../../graph/relationships/builders/ind
 import type { ParsedDocument } from "../../parser/types.js";
 import type { RepositoryEntity } from "../../graph/index.js";
 import type { RenameHandler } from "../../editor/index.js";
-import type { ExecutorExtension } from "../extensions/index.js";
+import type {
+    ExecutorExtension,
+    PlannerExtension,
+} from "../extensions/index.js";
 import {
     ExtensionRegistry,
     PluginManager,
@@ -71,6 +74,16 @@ const fakeExecutor: ExecutorExtension = {
     },
 };
 
+const fakePlanner: PlannerExtension = {
+    supports() {
+        return false;
+    },
+
+    plan() {
+        return [];
+    },
+};
+
 async function main(): Promise<void> {
 
     console.log("");
@@ -119,6 +132,10 @@ async function main(): Promise<void> {
 
             context.registerExecutor(
                 fakeExecutor,
+            );
+
+            context.registerPlanner(
+                fakePlanner,
             );
 
         },
@@ -189,6 +206,11 @@ async function main(): Promise<void> {
         [fakeExecutor],
     );
 
+    assert.deepEqual(
+        registry.planners.getAll(),
+        [fakePlanner],
+    );
+
     //
     // Duplicate Activate
     //
@@ -213,6 +235,11 @@ async function main(): Promise<void> {
     assert.deepEqual(
         registry.executors.getAll(),
         [fakeExecutor],
+    );
+
+    assert.deepEqual(
+        registry.planners.getAll(),
+        [fakePlanner],
     );
 
     //
@@ -248,6 +275,11 @@ async function main(): Promise<void> {
 
     assert.equal(
         registry.executors.getAll().length,
+        0,
+    );
+
+    assert.equal(
+        registry.planners.getAll().length,
         0,
     );
 

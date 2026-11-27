@@ -2,7 +2,11 @@
 
 import type { ParserCapability } from "../parser/index.js";
 import type { EntityBuilder, RelationshipBuilder, RepositoryEntity } from "../graph/index.js";
-import type { Analyzer, ExecutorExtension } from "./extensions/index.js";
+import type {
+    Analyzer,
+    ExecutorExtension,
+    PlannerExtension,
+} from "./extensions/index.js";
 import type { ProjectDetector } from "../project/index.js";
 import type { RenameHandler } from "../editor/handlers/index.js";
 
@@ -22,6 +26,10 @@ export interface PluginContext {
 
     registerExecutor(
         executor: ExecutorExtension,
+    ): void;
+
+    registerPlanner(
+        planner: PlannerExtension,
     ): void;
 
     registerProjectDetector(

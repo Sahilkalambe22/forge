@@ -10,7 +10,7 @@ import { scanRepository } from "../../core/src/scanner/scanner.js";
 import { createForgeEngine } from "../../core/src/engine/builder.js";
 import { mernPlugin } from "../../plugins/mern/src/index.js";
 import { formatPreview } from "./preview.js";
-import { parseRenameRequest } from "./renameRequest.js";
+import { parsePlannerRequest } from "./plannerRequest.js";
 import { validateProject } from "./validateProject.js";
 
 const program = new Command();
@@ -63,13 +63,13 @@ program
     .description("Preview a supported repository change")
     .argument(
         "<request>",
-        'For now: rename component "OldName" to "NewName"',
+        'Supported: rename component "OldName" to "NewName"; create component "Name"',
     )
     .argument("[projectPath]", "Path to the project to change")
     .action(async (request: string, projectPath?: string) => {
         const root = resolveProjectPath(projectPath);
         const engine = await createForgeEngine(root, [mernPlugin]);
-        const result = await engine.run(parseRenameRequest(request));
+        const result = await engine.run(parsePlannerRequest(request));
 
         console.log(formatPreview(result, root));
 
@@ -83,7 +83,7 @@ program
     .description("Confirm and apply a supported repository change")
     .argument(
         "<request>",
-        'For now: rename component "OldName" to "NewName"',
+        'Supported: rename component "OldName" to "NewName"; create component "Name"',
     )
     .argument("[projectPath]", "Path to the project to change")
     .option("-y, --yes", "Apply without an interactive confirmation")
@@ -94,7 +94,7 @@ program
     ) => {
         const root = resolveProjectPath(projectPath);
         const engine = await createForgeEngine(root, [mernPlugin]);
-        const result = await engine.run(parseRenameRequest(request));
+        const result = await engine.run(parsePlannerRequest(request));
 
         console.log(formatPreview(result, root));
 
