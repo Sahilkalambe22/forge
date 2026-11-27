@@ -1,7 +1,5 @@
 // path: packages/core/src/testing/fixtures.ts
 
-import type { File } from "@babel/types";
-
 import type { GraphNode, RepositoryEntity } from "../graph/types.js";
 import type {
   ParsedDocument,

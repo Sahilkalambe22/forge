@@ -1,6 +1,7 @@
 // path: packages\plugins\mern\src\project\test\detector.test.ts
 
 import assert from "node:assert/strict";
+import { it } from "vitest";
 
 import { createGraphNode, createRepositoryGraph } from "../../../../../core/src/testing/index.js";
 
@@ -8,6 +9,7 @@ import type { RepositoryInfo } from "../../../../../core/src/shared/index.js";
 
 import { mernProjectDetector } from "../detector.js";
 
+it("detects React projects", () => {
 const repository: RepositoryInfo = {
     root: "D:/repo",
     name: "react-app",
@@ -35,3 +37,4 @@ assert.deepEqual(result.entryPoints, ["src/index.tsx"]);
 assert.deepEqual(result.metadata?.frameworks, ["react"]);
 
 console.log("✓ MERN Project Detector");
+});

@@ -55,7 +55,7 @@ export class RepositoryGraph {
     return this.nodes.has(path);
   }
 
-  removeNode(path: string): boolean {
+  removeNode(_path: string): boolean {
   throw new Error(
     "RepositoryGraph.removeNode is not implemented.",
   );

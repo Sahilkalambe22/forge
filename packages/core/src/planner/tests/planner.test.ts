@@ -2,6 +2,8 @@
 
 import assert from "node:assert/strict";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { it } from "vitest";
 
 import { buildRepository } from "../../repository/index.js";
 import { Resolver } from "../../resolver/index.js";
@@ -22,7 +24,8 @@ async function main(): Promise<void> {
     console.log("");
 
     const fixtureRoot = path.resolve(
-        process.cwd(),
+        path.dirname(fileURLToPath(import.meta.url)),
+        "../../../../..",
         "tests",
         "fixtures",
         "react-basic",
@@ -129,12 +132,4 @@ async function main(): Promise<void> {
     console.log("======================================");
 }
 
-main().catch(error => {
-
-    console.error("");
-    console.error("Planner Test Failed");
-    console.error(error);
-
-    process.exit(1);
-
-});
+it("plans repository changes", main);

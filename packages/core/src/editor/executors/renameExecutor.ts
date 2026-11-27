@@ -11,7 +11,6 @@ import type {
 } from "../context.js";
 import type { EditResult } from "../types.js";
 import type { Executor } from "./executor.js";
-import { getRenameHandler } from "../handlers/index.js";
 
 export class RenameExecutor implements Executor {
 

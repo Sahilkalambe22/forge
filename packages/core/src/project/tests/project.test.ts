@@ -1,6 +1,7 @@
 // path: packages\core\src\project\tests\project.test.ts
 
 import assert from "node:assert/strict";
+import { it } from "vitest";
 
 import { buildProject } from "../builder.js";
 
@@ -9,6 +10,7 @@ import type { RepositoryInfo } from "../../shared/index.js";
 import type { ProjectDetector } from "../detector.js";
 import { RepositoryGraph } from "../../graph/index.js";
 
+it("builds a project from repository metadata", () => {
 const detector: ProjectDetector = {
 
     id: "test",
@@ -81,5 +83,6 @@ assert.deepEqual(
 
 console.log("✓ Project Builder");
 console.log("✓ Project Detection");
+});
 
 

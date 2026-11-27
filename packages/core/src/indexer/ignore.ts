@@ -1,7 +1,5 @@
 // path: packages/core/src/indexer/ignore.ts
 
-import path from "node:path";
-
 const IGNORED_DIRECTORIES = new Set([
   "node_modules",
   ".git",

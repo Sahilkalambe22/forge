@@ -7,10 +7,12 @@ import {
     PluginManager,
     type ForgePlugin,
 } from "../pluginManager/index.js";
+import type { Workspace } from "../workspace/index.js";
 
 export async function createForgeEngine(
     projectRoot?: string,
     plugins: readonly ForgePlugin[] = [],
+    workspace?: Workspace,
 ) {
     const registry = new ExtensionRegistry();
     const pluginManager = new PluginManager(registry);
@@ -26,5 +28,5 @@ export async function createForgeEngine(
         projectRoot,
     );
 
-    return createEngine(repository, registry);
+    return createEngine(repository, registry, workspace);
 }

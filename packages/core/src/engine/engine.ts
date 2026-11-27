@@ -76,11 +76,6 @@ export class ForgeEngine {
             );
         }
 
-        const workspace =
-            await this.workspace.apply(
-                edits,
-            );
-
         return {
             success:
                 editorSuccess &&
@@ -92,7 +87,24 @@ export class ForgeEngine {
 
             diagnostics,
 
-            workspace,
+            workspace: {
+                applied: 0,
+            },
+        };
+    }
+
+    async apply(
+        result: EngineResult,
+    ): Promise<EngineResult> {
+        if (!result.success) {
+            return result;
+        }
+
+        return {
+            ...result,
+            workspace: await this.workspace.apply(
+                result.edits,
+            ),
         };
     }
 }

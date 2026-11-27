@@ -6,6 +6,7 @@ import path from "node:path";
 
 import { createForgeEngine } from "../../engine/index.js";
 import { mernPlugin } from "../../../../plugins/mern/src/index.js";
+import { TestWorkspace } from "../../workspace/test-workspace.js";
 
 async function main(): Promise<void> {
     console.log("");
@@ -32,9 +33,12 @@ async function main(): Promise<void> {
     // Engine Bootstrap
     //
 
+    const workspace = new TestWorkspace();
+
     const engine = await createForgeEngine(
         fixtureRoot,
         [mernPlugin],
+        workspace,
     );
 
     const repository = engine.repository;
@@ -145,6 +149,7 @@ async function main(): Promise<void> {
     assert(result.operations.length > 0);
     assert(result.edits.length > 0);
     assert.equal(result.diagnostics.length, 0);
+    assert.equal(result.workspace.applied, 0);
 
     console.log("✓ Planner");
     console.log(`  Operations : ${result.operations.length}`);
@@ -152,8 +157,13 @@ async function main(): Promise<void> {
     console.log("✓ Editor");
     console.log(`  File Edits : ${result.edits.length}`);
 
+    const applied = await engine.apply(result);
+
+    assert.equal(applied.workspace.applied, result.edits.length);
+    assert.equal(workspace.appliedEdits.length, result.edits.length);
+
     console.log("✓ Workspace");
-    console.log(`  Applied : ${result.workspace.applied}`);
+    console.log(`  Applied : ${applied.workspace.applied}`);
 
     console.log("");
     console.log("======================================");

@@ -1,6 +1,7 @@
 // path: packages\core\src\pluginManager\tests\pluginManager.test.ts
 
 import assert from "node:assert/strict";
+import { it } from "vitest";
 
 import type { ParserCapability } from "../../parser/capability.js";
 import type { EntityBuilder } from "../../graph/entities/entityBuilder.js";
@@ -229,14 +230,4 @@ async function main(): Promise<void> {
 
 }
 
-main().catch(error => {
-
-    console.error("");
-
-    console.error("Plugin Manager Test Failed");
-
-    console.error(error);
-
-    process.exit(1);
-
-});
+it("manages plugin lifecycles", main);

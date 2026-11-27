@@ -1,6 +1,7 @@
 // path: packages\core\src\refactor\rename\test.ts
 
 import { strict as assert } from "node:assert";
+import type { File } from "@babel/types";
 
 import { parseDocument } from "../../parser/index.js";
 import { generateCode } from "../../parser/ast/index.js";
@@ -15,7 +16,7 @@ import {
 function transform(
     source: string,
     refactor: (
-        ast: any,
+        ast: File,
         oldName: string,
         newName: string,
     ) => unknown,

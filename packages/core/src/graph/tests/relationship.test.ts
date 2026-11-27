@@ -2,6 +2,8 @@
 
 import assert from "node:assert/strict";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { it } from "vitest";
 
 import { buildRepository } from "../../repository/index.js";
 import { Resolver } from "../../resolver/index.js";
@@ -29,7 +31,8 @@ async function main(): Promise<void> {
         "react-basic";
 
     const fixtureRoot = path.resolve(
-        process.cwd(),
+        path.dirname(fileURLToPath(import.meta.url)),
+        "../../../../..",
         "tests",
         "fixtures",
         fixtureName,
@@ -208,14 +211,4 @@ async function main(): Promise<void> {
 
 }
 
-main().catch(error => {
-
-    console.error("");
-    console.error(
-        "Relationship Test Failed",
-    );
-    console.error(error);
-
-    process.exit(1);
-
-});
+it("builds repository relationships", main);

@@ -1,6 +1,7 @@
 // path: packages\core\src\intelligence\tests\intelligence.test.ts
 
 import assert from "node:assert/strict";
+import { it } from "vitest";
 
 import {
     createComponentEntity,
@@ -9,6 +10,7 @@ import {
     createRepositoryIntelligence,
 } from "../../testing/fixtures.js";
 
+it("answers repository intelligence queries", () => {
 const app =
     createGraphNode(
         "src/App.tsx",
@@ -412,3 +414,4 @@ assert.equal(
 console.log(
     "✓ Repository Intelligence tests passed",
 );
+});
