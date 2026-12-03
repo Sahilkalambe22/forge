@@ -319,13 +319,19 @@ function renderInParent(
     componentPath: string,
     propValues: ReadonlyMap<string, ComponentPropValue>,
 ): EditResult["edits"][number] | string {
-    const parent = context.intelligence
+    const parents = context.intelligence
         .getComponents()
-        .find((component) => component.name === parentName);
+        .filter((component) => component.name === parentName);
 
-    if (!parent) {
+    if (parents.length === 0) {
         return `Unable to find parent component: ${parentName}`;
     }
+
+    if (parents.length > 1) {
+        return `Parent component is ambiguous: ${parentName}`;
+    }
+
+    const [parent] = parents;
 
     const parentNode = context.intelligence.findFile(parent.path);
 

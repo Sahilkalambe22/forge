@@ -313,6 +313,37 @@ describe("createReactComponentExecutor", () => {
         });
     });
 
+    it("rejects an ambiguous parent component", () => {
+        const parentPath = path.resolve("repo", "src", "App.tsx");
+        const parentNode = {
+            document: {
+                file: { path: parentPath },
+                content: "export default function App() { return <main />; }\n",
+            },
+        } as GraphNode;
+        const result = createReactComponentExecutor.execute(
+            createContext(
+                undefined,
+                [
+                    { name: "App", path: parentPath },
+                    { name: "App", path: path.resolve("repo", "src", "Other.tsx") },
+                ],
+                parentNode,
+            ),
+            createReactComponentOperation(
+                "ProfileCard",
+                "src/components",
+                "App",
+            ),
+        );
+
+        expect(result).toMatchObject({
+            success: false,
+            edits: [],
+            diagnostics: ["Parent component is ambiguous: App"],
+        });
+    });
+
     it("imports and renders a component in a default-exported arrow parent", () => {
         const parentPath = path.resolve("repo", "src", "App.tsx");
         const parentNode = {
