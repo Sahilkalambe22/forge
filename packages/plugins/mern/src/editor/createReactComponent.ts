@@ -497,6 +497,16 @@ function findParentBody(
         return undefined;
     }
 
+    const functionDeclaration = program.body.find(
+        (statement): statement is t.FunctionDeclaration =>
+            t.isFunctionDeclaration(statement) &&
+            statement.id?.name === parentName,
+    );
+
+    if (functionDeclaration) {
+        return functionDeclaration.body;
+    }
+
     const classDeclaration = program.body.find(
         (statement): statement is t.ClassDeclaration =>
             t.isClassDeclaration(statement) &&
