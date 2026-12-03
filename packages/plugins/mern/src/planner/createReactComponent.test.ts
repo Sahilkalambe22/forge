@@ -106,4 +106,63 @@ describe("createReactComponentPlanner", () => {
             },
         }]);
     });
+
+    it("plans typed component props", async () => {
+        const fixtureRoot = path.resolve(
+            path.dirname(fileURLToPath(import.meta.url)),
+            "../../../../..",
+            "tests",
+            "fixtures",
+            "react-basic",
+        );
+        const engine = await createForgeEngine(
+            fixtureRoot,
+            [mernPlugin],
+        );
+
+        expect(engine.plan({
+            intent: "create",
+            target: {
+                type: "component",
+                name: "ProfileCard",
+            },
+            parameters: {
+                props: "title: string",
+            },
+        })[0]).toMatchObject({
+            data: {
+                props: "title: string",
+            },
+        });
+    });
+
+    it("plans component prop values", async () => {
+        const fixtureRoot = path.resolve(
+            path.dirname(fileURLToPath(import.meta.url)),
+            "../../../../..",
+            "tests",
+            "fixtures",
+            "react-basic",
+        );
+        const engine = await createForgeEngine(
+            fixtureRoot,
+            [mernPlugin],
+        );
+
+        expect(engine.plan({
+            intent: "create",
+            target: {
+                type: "component",
+                name: "ProfileCard",
+            },
+            parameters: {
+                props: "title: string",
+                values: "title: 'Welcome'",
+            },
+        })[0]).toMatchObject({
+            data: {
+                values: "title: 'Welcome'",
+            },
+        });
+    });
 });

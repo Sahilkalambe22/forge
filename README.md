@@ -1,5 +1,18 @@
 test fils -npx tsx packages/(location of the file)
 
+## React component creation
+
+Forge previews every change before it can be applied. The MERN plugin currently supports:
+
+```text
+forge plan "create component ProfileCard"
+forge plan "create component ProfileCard in src/ui"
+forge plan "create component ProfileCard with props 'title: string, count?: number'"
+forge plan "create component ProfileCard with props 'title: string' with values 'title: \"Welcome\"' and render in App"
+```
+
+Use `forge apply "…" --yes` only after reviewing the preview. When rendering into a parent, Forge validates the component's props and the parent AST before producing an import and JSX edit. It rejects stale, conflicting, or duplicate filesystem edits before writing files.
+
 Phase 1 — Establish the baseline
 Confirm the actual checkout, scripts, and current test results.
 - [ ] Inspect git status and recent commits.

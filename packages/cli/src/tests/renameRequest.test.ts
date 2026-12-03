@@ -69,4 +69,40 @@ describe("parsePlannerRequest", () => {
             },
         });
     });
+
+    it("parses typed component props", () => {
+        expect(
+            parsePlannerRequest(
+                'create component "ProfileCard" with props "title: string, count?: number"',
+            ),
+        ).toEqual({
+            intent: "create",
+            target: {
+                type: "component",
+                name: "ProfileCard",
+            },
+            parameters: {
+                props: "title: string, count?: number",
+            },
+        });
+    });
+
+    it("parses component prop values for a parent", () => {
+        expect(
+            parsePlannerRequest(
+                'create component "ProfileCard" with props "title: string, count?: number" with values "title: \'Welcome\', count: 2" and render in "App"',
+            ),
+        ).toEqual({
+            intent: "create",
+            target: {
+                type: "component",
+                name: "ProfileCard",
+            },
+            parameters: {
+                props: "title: string, count?: number",
+                values: "title: 'Welcome', count: 2",
+                parent: "App",
+            },
+        });
+    });
 });

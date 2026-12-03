@@ -22,12 +22,22 @@ export const createReactComponentPlanner: PlannerExtension = {
             typeof create.parameters?.parent === "string"
                 ? create.parameters.parent
                 : undefined;
+        const props =
+            typeof create.parameters?.props === "string"
+                ? create.parameters.props
+                : undefined;
+        const values =
+            typeof create.parameters?.values === "string"
+                ? create.parameters.values
+                : undefined;
 
         return [
             createReactComponentOperation(
                 create.target.name,
                 directory,
                 parent,
+                props,
+                values,
             ),
         ];
     },

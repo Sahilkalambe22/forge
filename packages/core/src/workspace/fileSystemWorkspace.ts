@@ -4,6 +4,7 @@ import {
     mkdir,
     open,
     rmdir,
+    readFile,
     stat,
     unlink,
     writeFile,
@@ -17,6 +18,8 @@ export class FileSystemWorkspace implements Workspace {
     async apply(
         edits: readonly FileEdit[],
     ): Promise<WorkspaceResult> {
+        await validateEdits(edits);
+
         const applied: AppliedEdit[] = [];
         let current: AppliedEdit | undefined;
 
@@ -66,6 +69,64 @@ export class FileSystemWorkspace implements Workspace {
             applied: edits.length,
         };
     }
+}
+
+async function validateEdits(
+    edits: readonly FileEdit[],
+): Promise<void> {
+    const paths = new Map<string, FileEdit>();
+
+    for (const edit of edits) {
+        if (!path.isAbsolute(edit.path)) {
+            throw new Error(`File edit path must be absolute: ${edit.path}`);
+        }
+
+        const resolved = path.resolve(edit.path);
+
+        if (paths.has(resolved)) {
+            throw new Error(`Duplicate file edit path: ${edit.path}`);
+        }
+
+        paths.set(resolved, edit);
+    }
+
+    for (const [createdPath, edit] of paths) {
+        if (!edit.create) {
+            continue;
+        }
+
+        for (const otherPath of paths.keys()) {
+            if (otherPath !== createdPath && isNestedPath(createdPath, otherPath)) {
+                throw new Error(
+                    `File edit path is nested inside a created file: ${otherPath}`,
+                );
+            }
+        }
+    }
+
+    await Promise.all(
+        [...paths.entries()]
+            .filter(([, edit]) => !edit.create)
+            .map(async ([filePath, edit]) => {
+                const current = await readFile(filePath, "utf8");
+
+                if (current !== edit.original) {
+                    throw new Error(`File changed since planning: ${filePath}`);
+                }
+            }),
+    );
+}
+
+function isNestedPath(
+    parentPath: string,
+    childPath: string,
+): boolean {
+    const relative = path.relative(parentPath, childPath);
+
+    return relative !== "" &&
+        !relative.startsWith(`..${path.sep}`) &&
+        relative !== ".." &&
+        !path.isAbsolute(relative);
 }
 
 interface AppliedEdit {

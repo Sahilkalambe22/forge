@@ -9,7 +9,19 @@ export function parseCreateComponentRequest(
     const createRequest = renderMatch
         ? request.trim().slice(0, renderMatch.index)
         : request.trim();
-    const match = createRequest.match(
+    const valuesMatch = createRequest.match(
+        /\s+with\s+values\s+(.+)$/i,
+    );
+    const propRequest = valuesMatch
+        ? createRequest.slice(0, valuesMatch.index)
+        : createRequest;
+    const propsMatch = propRequest.match(
+        /\s+with\s+props\s+(.+)$/i,
+    );
+    const componentRequest = propsMatch
+        ? propRequest.slice(0, propsMatch.index)
+        : propRequest;
+    const match = componentRequest.match(
         /^create\s+(?:a\s+)?(?:react\s+)?component\s+(.+?)(?:\s+in\s+(.+))?$/i,
     );
 
@@ -24,6 +36,12 @@ export function parseCreateComponentRequest(
         ?.trim()
         .replace(/^['"]|['"]$/g, "");
     const parent = renderMatch?.[1]
+        .trim()
+        .replace(/^['"]|['"]$/g, "");
+    const props = propsMatch?.[1]
+        .trim()
+        .replace(/^['"]|['"]$/g, "");
+    const values = valuesMatch?.[1]
         .trim()
         .replace(/^['"]|['"]$/g, "");
 
@@ -41,10 +59,12 @@ export function parseCreateComponentRequest(
         },
     };
 
-    if (directory || parent) {
+    if (directory || parent || props || values) {
         task.parameters = {
             ...(directory ? { directory } : {}),
             ...(parent ? { parent } : {}),
+            ...(props ? { props } : {}),
+            ...(values ? { values } : {}),
         };
     }
 

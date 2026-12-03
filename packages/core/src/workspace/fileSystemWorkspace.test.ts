@@ -101,6 +101,98 @@ describe("FileSystemWorkspace", () => {
         }
     });
 
+    it("rejects conflicting edits before changing a file", async () => {
+        const directory = await mkdtemp(
+            path.join(tmpdir(), "forge-workspace-"),
+        );
+        const file = path.join(directory, "Component.tsx");
+
+        await writeFile(file, "before", "utf8");
+
+        try {
+            await expect(
+                new FileSystemWorkspace().apply([
+                    {
+                        path: file,
+                        original: "before",
+                        updated: "after one",
+                    },
+                    {
+                        path: file,
+                        original: "before",
+                        updated: "after two",
+                    },
+                ]),
+            ).rejects.toThrow(`Duplicate file edit path: ${file}`);
+
+            expect(await readFile(file, "utf8")).toBe("before");
+        } finally {
+            await rm(directory, {
+                recursive: true,
+                force: true,
+            });
+        }
+    });
+
+    it("rejects an edit when its source changed after planning", async () => {
+        const directory = await mkdtemp(
+            path.join(tmpdir(), "forge-workspace-"),
+        );
+        const file = path.join(directory, "Component.tsx");
+
+        await writeFile(file, "current", "utf8");
+
+        try {
+            await expect(
+                new FileSystemWorkspace().apply([{
+                    path: file,
+                    original: "planned",
+                    updated: "updated",
+                }]),
+            ).rejects.toThrow(`File changed since planning: ${file}`);
+
+            expect(await readFile(file, "utf8")).toBe("current");
+        } finally {
+            await rm(directory, {
+                recursive: true,
+                force: true,
+            });
+        }
+    });
+
+    it("rejects edits nested inside a file created by the same plan", async () => {
+        const directory = await mkdtemp(
+            path.join(tmpdir(), "forge-workspace-"),
+        );
+        const file = path.join(directory, "Component.tsx");
+
+        try {
+            await expect(
+                new FileSystemWorkspace().apply([
+                    {
+                        path: file,
+                        original: "",
+                        updated: "component",
+                        create: true,
+                    },
+                    {
+                        path: path.join(file, "nested.ts"),
+                        original: "",
+                        updated: "nested",
+                        create: true,
+                    },
+                ]),
+            ).rejects.toThrow("File edit path is nested inside a created file");
+
+            await expect(stat(file)).rejects.toThrow();
+        } finally {
+            await rm(directory, {
+                recursive: true,
+                force: true,
+            });
+        }
+    });
+
     it("creates missing parent directories for a new file", async () => {
         const directory = await mkdtemp(
             path.join(tmpdir(), "forge-workspace-"),

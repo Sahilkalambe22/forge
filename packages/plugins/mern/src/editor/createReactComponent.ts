@@ -13,6 +13,8 @@ export interface CreateReactComponentOperation extends CreateOperation {
         name: string;
         directory: string;
         parent?: string;
+        props?: string;
+        values?: string;
     };
 }
 
@@ -20,6 +22,8 @@ export function createReactComponentOperation(
     name: string,
     directory = "src/components",
     parent?: string,
+    props?: string,
+    values?: string,
 ): CreateReactComponentOperation {
     return {
         kind: "create",
@@ -28,6 +32,8 @@ export function createReactComponentOperation(
             name,
             directory,
             parent,
+            props,
+            values,
         },
     };
 }
@@ -44,7 +50,13 @@ export const createReactComponentExecutor: ExecutorExtension = {
             return failure("Unsupported MERN create operation.");
         }
 
-        const { directory, name, parent } = operation.data;
+        const {
+            directory,
+            name,
+            parent,
+            props,
+            values,
+        } = operation.data;
 
         if (!isComponentName(name)) {
             return failure(
@@ -55,6 +67,33 @@ export const createReactComponentExecutor: ExecutorExtension = {
         if (!isProjectDirectory(context.projectRoot, directory)) {
             return failure(
                 `Component directory must stay inside the project: ${directory}`,
+            );
+        }
+
+        const componentProps = parseComponentProps(props);
+
+        if (typeof componentProps === "string") {
+            return failure(componentProps);
+        }
+
+        if (!parent && values !== undefined) {
+            return failure("Component prop values require a parent component.");
+        }
+
+        const propValues = parseComponentPropValues(
+            values,
+            componentProps,
+        );
+
+        if (typeof propValues === "string") {
+            return failure(propValues);
+        }
+
+        if (parent && componentProps.some(
+            (prop) => !prop.optional && !propValues.has(prop.name),
+        )) {
+            return failure(
+                "Cannot render a component with required props without values.",
             );
         }
 
@@ -73,7 +112,7 @@ export const createReactComponentExecutor: ExecutorExtension = {
         const edits: EditResult["edits"] = [{
             path: filePath,
             original: "",
-            updated: componentSource(name),
+            updated: componentSource(name, componentProps),
             create: true,
         }];
 
@@ -83,6 +122,7 @@ export const createReactComponentExecutor: ExecutorExtension = {
                 parent,
                 name,
                 filePath,
+                propValues,
             );
 
             if (typeof parentEdit === "string") {
@@ -133,7 +173,25 @@ function isProjectDirectory(
 
 function componentSource(
     name: string,
+    props: readonly ComponentProp[],
 ): string {
+    if (props.length > 0) {
+        return [
+            `export interface ${name}Props {`,
+            ...props.map(
+                (prop) => `    ${prop.name}${prop.optional ? "?" : ""}: ${prop.type};`,
+            ),
+            "}",
+            "",
+            `export default function ${name}({`,
+            ...props.map((prop) => `    ${prop.name},`),
+            `}: ${name}Props) {`,
+            `    return <div>${name}</div>;`,
+            "}",
+            "",
+        ].join("\n");
+    }
+
     return [
         `export default function ${name}() {`,
         `    return <div>${name}</div>;`,
@@ -142,11 +200,124 @@ function componentSource(
     ].join("\n");
 }
 
+interface ComponentProp {
+    name: string;
+    optional: boolean;
+    type: "string" | "number" | "boolean";
+}
+
+type ComponentPropValue = string | number | boolean;
+
+function parseComponentProps(
+    source: string | undefined,
+): readonly ComponentProp[] | string {
+    if (source === undefined) {
+        return [];
+    }
+
+    const declarations = source.split(",").map((value) => value.trim());
+
+    if (declarations.some((value) => !value)) {
+        return "Component props must be comma-separated declarations.";
+    }
+
+    const names = new Set<string>();
+    const props: ComponentProp[] = [];
+
+    for (const declaration of declarations) {
+        // shortcut: supports simple primitive props; upgrade to a TypeScript type parser when object or union props are needed.
+        const match = declaration.match(
+            /^([A-Za-z_$][A-Za-z0-9_$]*)(\?)?:\s*(string|number|boolean)$/,
+        );
+
+        if (!match) {
+            return `Invalid component prop: ${declaration}`;
+        }
+
+        if (names.has(match[1])) {
+            return `Duplicate component prop: ${match[1]}`;
+        }
+
+        names.add(match[1]);
+        props.push({
+            name: match[1],
+            optional: match[2] === "?",
+            type: match[3] as ComponentProp["type"],
+        });
+    }
+
+    return props;
+}
+
+function parseComponentPropValues(
+    source: string | undefined,
+    props: readonly ComponentProp[],
+): ReadonlyMap<string, ComponentPropValue> | string {
+    if (source === undefined) {
+        return new Map();
+    }
+
+    const propTypes = new Map(
+        props.map((prop) => [prop.name, prop.type]),
+    );
+    const values = new Map<string, ComponentPropValue>();
+    const declarations = source.split(",").map((value) => value.trim());
+
+    if (declarations.some((value) => !value)) {
+        return "Component prop values must be comma-separated declarations.";
+    }
+
+    for (const declaration of declarations) {
+        const match = declaration.match(
+            /^([A-Za-z_$][A-Za-z0-9_$]*):\s*("[^"]*"|'[^']*'|-?\d+(?:\.\d+)?|true|false)$/,
+        );
+
+        if (!match) {
+            return `Invalid component prop value: ${declaration}`;
+        }
+
+        const type = propTypes.get(match[1]);
+
+        if (!type) {
+            return `Unknown component prop value: ${match[1]}`;
+        }
+
+        if (values.has(match[1])) {
+            return `Duplicate component prop value: ${match[1]}`;
+        }
+
+        const value = parsePropValue(match[2]);
+
+        if (typeof value !== type) {
+            return `Component prop value type does not match ${match[1]}: expected ${type}`;
+        }
+
+        values.set(match[1], value);
+    }
+
+    return values;
+}
+
+function parsePropValue(
+    source: string,
+): ComponentPropValue {
+    if (source === "true" || source === "false") {
+        return source === "true";
+    }
+
+    if (/^-?\d+(?:\.\d+)?$/.test(source)) {
+        return Number(source);
+    }
+
+    return source.slice(1, -1);
+}
+
 function renderInParent(
     context: Parameters<ExecutorExtension["execute"]>[0],
     parentName: string,
     componentName: string,
     componentPath: string,
+    propValues: ReadonlyMap<string, ComponentPropValue>,
 ): EditResult["edits"][number] | string {
     const parent = context.intelligence
         .getComponents()
@@ -166,6 +337,10 @@ function renderInParent(
     const ast = parse(source, {
         parser: { parse: parseBabelAst },
     }) as unknown as t.File;
+
+    if (hasProgramBinding(ast.program, componentName)) {
+        return `Parent already declares a binding named ${componentName}.`;
+    }
 
     const parentBody = findParentBody(ast.program, parentName);
     const parentExpression = findParentExpression(ast.program, parentName);
@@ -189,12 +364,23 @@ function renderInParent(
     }
 
     // shortcut: supports direct JSX expression bodies; upgrade when conditional arrow bodies need insertion strategies.
-    const children = returned.children;
-    children.push(
+    appendJsxChild(
+        returned,
         t.jsxElement(
             t.jsxOpeningElement(
                 t.jsxIdentifier(componentName),
-                [],
+                [...propValues].map(([name, value]) =>
+                    t.jsxAttribute(
+                        t.jsxIdentifier(name),
+                        typeof value === "string"
+                            ? t.stringLiteral(value)
+                            : t.jsxExpressionContainer(
+                                typeof value === "number"
+                                    ? t.numericLiteral(value)
+                                    : t.booleanLiteral(value),
+                            ),
+                    ),
+                ),
                 true,
             ),
             null,
@@ -214,6 +400,63 @@ function renderInParent(
         original: source,
         updated: print(ast).code,
     };
+}
+
+function hasProgramBinding(
+    program: t.Program,
+    name: string,
+): boolean {
+    return program.body.some((statement) => {
+        if (t.isImportDeclaration(statement)) {
+            return statement.specifiers.some(
+                (specifier) => specifier.local.name === name,
+            );
+        }
+
+        if (t.isExportNamedDeclaration(statement) && statement.declaration) {
+            return declarationBinds(statement.declaration, name);
+        }
+
+        if (t.isExportDefaultDeclaration(statement)) {
+            const declaration = statement.declaration;
+
+            return (t.isFunctionDeclaration(declaration) ||
+                t.isClassDeclaration(declaration)) &&
+                declaration.id?.name === name;
+        }
+
+        return declarationBinds(statement, name);
+    });
+}
+
+function declarationBinds(
+    declaration: t.Statement | t.Declaration,
+    name: string,
+): boolean {
+    if (t.isFunctionDeclaration(declaration) ||
+        t.isClassDeclaration(declaration)) {
+        return declaration.id?.name === name;
+    }
+
+    return t.isVariableDeclaration(declaration) &&
+        declaration.declarations.some(
+            (candidate) =>
+                t.isIdentifier(candidate.id, { name }),
+        );
+}
+
+function appendJsxChild(
+    parent: t.JSXElement | t.JSXFragment,
+    child: t.JSXElement,
+): void {
+    if (t.isJSXElement(parent) && parent.openingElement.selfClosing) {
+        parent.openingElement.selfClosing = false;
+        parent.closingElement = t.jsxClosingElement(
+            t.cloneNode(parent.openingElement.name),
+        );
+    }
+
+    parent.children.push(child);
 }
 
 function findParentBody(

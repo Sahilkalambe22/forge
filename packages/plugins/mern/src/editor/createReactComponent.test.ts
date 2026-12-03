@@ -97,6 +97,149 @@ describe("createReactComponentExecutor", () => {
         ));
     });
 
+    it("creates a component with typed props", () => {
+        const result = createReactComponentExecutor.execute(
+            createContext(),
+            createReactComponentOperation(
+                "ProfileCard",
+                "src/components",
+                undefined,
+                "title: string, count?: number",
+            ),
+        );
+
+        expect(result).toMatchObject({
+            success: true,
+            diagnostics: [],
+        });
+        expect(result.edits[0]?.updated).toBe([
+            "export interface ProfileCardProps {",
+            "    title: string;",
+            "    count?: number;",
+            "}",
+            "",
+            "export default function ProfileCard({",
+            "    title,",
+            "    count,",
+            "}: ProfileCardProps) {",
+            "    return <div>ProfileCard</div>;",
+            "}",
+            "",
+        ].join("\n"));
+    });
+
+    it("rejects invalid component props", () => {
+        const result = createReactComponentExecutor.execute(
+            createContext(),
+            createReactComponentOperation(
+                "ProfileCard",
+                "src/components",
+                undefined,
+                "title: Record<string, string>",
+            ),
+        );
+
+        expect(result).toMatchObject({
+            success: false,
+            edits: [],
+            diagnostics: [
+                "Invalid component prop: title: Record<string",
+            ],
+        });
+    });
+
+    it("does not render required props without values", () => {
+        const parentPath = path.resolve("repo", "src", "App.tsx");
+        const parentNode = {
+            document: {
+                file: { path: parentPath },
+                content: "export default function App() { return <main />; }\n",
+            },
+        } as GraphNode;
+        const result = createReactComponentExecutor.execute(
+            createContext(
+                undefined,
+                [{ name: "App", path: parentPath }],
+                parentNode,
+            ),
+            createReactComponentOperation(
+                "ProfileCard",
+                "src/components",
+                "App",
+                "title: string",
+            ),
+        );
+
+        expect(result).toMatchObject({
+            success: false,
+            edits: [],
+            diagnostics: [
+                "Cannot render a component with required props without values.",
+            ],
+        });
+    });
+
+    it("renders typed prop values in a parent", () => {
+        const parentPath = path.resolve("repo", "src", "App.tsx");
+        const parentNode = {
+            document: {
+                file: { path: parentPath },
+                content: "export default function App() { return <main />; }\n",
+            },
+        } as GraphNode;
+        const result = createReactComponentExecutor.execute(
+            createContext(
+                undefined,
+                [{ name: "App", path: parentPath }],
+                parentNode,
+            ),
+            createReactComponentOperation(
+                "ProfileCard",
+                "src/components",
+                "App",
+                "title: string, count?: number",
+                "title: 'Welcome', count: 2",
+            ),
+        );
+
+        expect(result.success).toBe(true);
+        expect(result.edits[1]?.updated).toContain(
+            '<ProfileCard title="Welcome" count={2} />',
+        );
+    });
+
+    it("rejects prop values with the wrong type", () => {
+        const parentPath = path.resolve("repo", "src", "App.tsx");
+        const parentNode = {
+            document: {
+                file: { path: parentPath },
+                content: "export default function App() { return <main />; }\n",
+            },
+        } as GraphNode;
+        const result = createReactComponentExecutor.execute(
+            createContext(
+                undefined,
+                [{ name: "App", path: parentPath }],
+                parentNode,
+            ),
+            createReactComponentOperation(
+                "ProfileCard",
+                "src/components",
+                "App",
+                "title: string",
+                "title: 2",
+            ),
+        );
+
+        expect(result).toMatchObject({
+            success: false,
+            edits: [],
+            diagnostics: [
+                "Component prop value type does not match title: expected string",
+            ],
+        });
+    });
+
     it("imports and renders a component in an explicit parent", () => {
         const parentPath = path.resolve("repo", "src", "App.tsx");
         const parentNode = {
@@ -133,6 +276,41 @@ describe("createReactComponentExecutor", () => {
             'import ProfileCard from "./components/ProfileCard";',
         );
         expect(result.edits[1]?.updated).toContain("<ProfileCard />");
+    });
+
+    it("rejects a parent that already binds the component name", () => {
+        const parentPath = path.resolve("repo", "src", "App.tsx");
+        const parentNode = {
+            document: {
+                file: { path: parentPath },
+                content: [
+                    'import ProfileCard from "./legacy/ProfileCard";',
+                    "",
+                    "export default function App() { return <main />; }",
+                    "",
+                ].join("\n"),
+            },
+        } as GraphNode;
+        const result = createReactComponentExecutor.execute(
+            createContext(
+                undefined,
+                [{ name: "App", path: parentPath }],
+                parentNode,
+            ),
+            createReactComponentOperation(
+                "ProfileCard",
+                "src/components",
+                "App",
+            ),
+        );
+
+        expect(result).toMatchObject({
+            success: false,
+            edits: [],
+            diagnostics: [
+                "Parent already declares a binding named ProfileCard.",
+            ],
+        });
     });
 
     it("imports and renders a component in a default-exported arrow parent", () => {
