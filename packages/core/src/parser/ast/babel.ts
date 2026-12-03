@@ -14,6 +14,7 @@ export function parseBabelAst(code: string): ParseResult<File> {
     ],
     errorRecovery: true,
     allowImportExportEverywhere: false,
+    tokens: true,
   });
 }
 

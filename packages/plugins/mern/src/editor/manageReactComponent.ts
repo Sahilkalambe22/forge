@@ -7,6 +7,16 @@ import type { EditResult } from "../../../../core/src/editor/types.js";
 import type { ExecutorExtension } from "../../../../core/src/pluginManager/extensions/index.js";
 import type { DeleteOperation, MoveOperation, Operation, UpdateOperation } from "../../../../core/src/operations/index.js";
 
+function parseComponentAst(source: string): t.File {
+    return parse(source, {
+        parser: {
+            parse(code: string) {
+                return parseBabelAst(code);
+            },
+        },
+    }) as unknown as t.File;
+}
+
 export const manageReactComponentExecutor: ExecutorExtension = {
     supports(operation: Operation): boolean {
         return operation.kind === "update" || operation.kind === "move" || operation.kind === "delete";
@@ -51,7 +61,7 @@ function addComponentProp(
     }
 
     const source = resolved.node.document.content;
-    const ast = parse(source, { parser: { parse: parseBabelAst } }) as unknown as t.File;
+    const ast = parseComponentAst(source);
     const component = findComponentFunction(
         ast.program,
         resolved.entity.name,
@@ -200,9 +210,7 @@ function moveComponent(
             continue;
         }
 
-        const ast = parse(node.document.content, {
-            parser: { parse: parseBabelAst },
-        }) as unknown as t.File;
+        const ast = parseComponentAst(node.document.content);
 
         for (const statement of ast.program.body) {
             if (t.isImportDeclaration(statement) &&
@@ -251,13 +259,26 @@ function findComponentFunction(
     name: string,
 ): t.FunctionDeclaration | undefined {
     for (const statement of program.body) {
-        if (t.isFunctionDeclaration(statement) && statement.id?.name === name) {
+        if (
+            t.isFunctionDeclaration(statement) &&
+            statement.id?.name === name
+        ) {
             return statement;
         }
 
-        if (t.isExportDefaultDeclaration(statement) &&
+        if (
+            t.isExportNamedDeclaration(statement) &&
             t.isFunctionDeclaration(statement.declaration) &&
-            statement.declaration.id?.name === name) {
+            statement.declaration.id?.name === name
+        ) {
+            return statement.declaration;
+        }
+
+        if (
+            t.isExportDefaultDeclaration(statement) &&
+            t.isFunctionDeclaration(statement.declaration) &&
+            statement.declaration.id?.name === name
+        ) {
             return statement.declaration;
         }
     }

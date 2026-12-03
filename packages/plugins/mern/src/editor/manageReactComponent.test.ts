@@ -1,0 +1,306 @@
+// path: packages\plugins\mern\src\editor\manageReactComponent.test.ts
+
+
+
+import path from "node:path";
+import { describe, expect, it } from "vitest";
+
+import type { ExecutionContext } from "../../../../core/src/editor/context.js";
+import type { GraphNode } from "../../../../core/src/graph/index.js";
+import type { Operation } from "../../../../core/src/operations/index.js";
+import { manageReactComponentExecutor } from "./manageReactComponent.js";
+
+
+const root = path.resolve("repo");
+const sourcePath = path.join(root, "src/components/Card.tsx");
+const entity = { id: "component-1", type: "component", name: "Card" };
+
+
+function createNode(
+    filePath: string,
+    content: string,
+    imports: Array<{ source: string }> = [],
+    entities = [entity],
+): GraphNode {
+    return {
+        document: {
+            file: { path: filePath },
+            content,
+            imports,
+        },
+        entities,
+    } as unknown as GraphNode;
+}
+
+function createContext(
+    source: GraphNode,
+    otherFiles: GraphNode[] = [],
+    options: {
+        entityUnused?: boolean;
+        fileUnused?: boolean;
+        destinationExists?: boolean;
+    } = {},
+): ExecutionContext {
+    const files = [source, ...otherFiles];
+
+    return {
+        projectRoot: root,
+        resolver: {
+            resolveEntity: () => ({
+                node: source,
+                entity,
+                symbol: null,
+            }),
+        } as unknown as ExecutionContext["resolver"],
+        intelligence: {
+            findFile: (filePath: string) =>
+                options.destinationExists
+                    ? files.find((file) => file.document.file.path === filePath)
+                        ?? ({} as GraphNode)
+                    : files.find((file) => file.document.file.path === filePath),
+            files: {
+                getAll: () => files,
+                isUnused: () => options.fileUnused ?? true,
+            },
+            entities: {
+                isUnused: () => options.entityUnused ?? true,
+            },
+        } as unknown as ExecutionContext["intelligence"],
+        renameHandlers: {} as ExecutionContext["renameHandlers"],
+    };
+}
+
+function operation(
+    kind: "update" | "move" | "delete",
+    data: Record<string, unknown> = {},
+): Operation {
+    return {
+        kind,
+        entityId: entity.id,
+        data,
+    } as unknown as Operation;
+}
+
+describe("manageReactComponentExecutor", () => {
+    describe("update", () => {
+        it("adds a typed prop to an existing Props interface", () => {
+            const source = createNode(
+                sourcePath,
+                [
+                    "interface CardProps {",
+                    "    title: string;",
+                    "}",
+                    "",
+                    "export function Card({ title }: CardProps) {",
+                    "    return <div>{title}</div>;",
+                    "}",
+                    "",
+                ].join("\n"),
+            );
+
+            const result = manageReactComponentExecutor.execute(
+                createContext(source),
+                operation("update", {
+                    type: "react-component-prop",
+                    prop: "count?: number",
+                }),
+            );
+
+            expect(result.success).toBe(true);
+            expect(result.edits[0]?.updated).toContain("count?: number;");
+            expect(result.edits[0]?.updated).toMatch(/count\s*[,}]/);
+        });
+
+        it("creates a Props interface when the component has no props", () => {
+            const source = createNode(
+                sourcePath,
+                "export function Card() { return <div />; }\n",
+            );
+
+            const result = manageReactComponentExecutor.execute(
+                createContext(source),
+                operation("update", {
+                    type: "react-component-prop",
+                    prop: "title: string",
+                }),
+            );
+
+            expect(result.success).toBe(true);
+            expect(result.edits[0]?.updated).toContain(
+                "export interface CardProps",
+            );
+            expect(result.edits[0]?.updated).toMatch(
+                /function Card\s*\(\s*\{\s*title\s*\}\s*:\s*CardProps\s*\)/,
+            );
+        });
+
+        it("rejects a duplicate prop", () => {
+            const source = createNode(
+                sourcePath,
+                [
+                    "interface CardProps {",
+                    "    title: string;",
+                    "}",
+                    "export function Card({ title }: CardProps) {",
+                    "    return <div />;",
+                    "}",
+                ].join("\n"),
+            );
+
+            const result = manageReactComponentExecutor.execute(
+                createContext(source),
+                operation("update", {
+                    type: "react-component-prop",
+                    prop: "title: string",
+                }),
+            );
+
+            expect(result.success).toBe(false);
+            expect(result.diagnostics).toContain(
+                "Component prop already exists: title",
+            );
+        });
+
+        it("rejects unsupported prop types", () => {
+            const source = createNode(
+                sourcePath,
+                "export function Card() { return <div />; }\n",
+            );
+
+            const result = manageReactComponentExecutor.execute(
+                createContext(source),
+                operation("update", {
+                    type: "react-component-prop",
+                    prop: "data: Record<string, string>",
+                }),
+            );
+
+            expect(result.success).toBe(false);
+            expect(result.edits).toHaveLength(0);
+        });
+    });
+
+    describe("move", () => {
+        it("moves a component and updates importing files", () => {
+            const source = createNode(
+                sourcePath,
+                "export default function Card() { return <div />; }\n",
+            );
+
+            const importerPath = path.join(root, "src/App.tsx");
+            const importer = createNode(
+                importerPath,
+                [
+                    'import Card from "./components/Card";',
+                    "export default function App() { return <Card />; }",
+                ].join("\n"),
+                [{ source: "./components/Card" }],
+                [],
+            );
+
+            const result = manageReactComponentExecutor.execute(
+                createContext(source, [importer]),
+                operation("move", { destination: "src/ui" }),
+            );
+
+            expect(result.success).toBe(true);
+            expect(result.edits).toHaveLength(3);
+
+            expect(result.edits).toContainEqual(
+                expect.objectContaining({
+                    path: path.join(root, "src/ui/Card.tsx"),
+                    create: true,
+                }),
+            );
+
+            expect(result.edits).toContainEqual(
+                expect.objectContaining({
+                    path: sourcePath,
+                    delete: true,
+                }),
+            );
+
+            const importerEdit = result.edits.find(
+                (edit) => edit.path === importerPath,
+            );
+
+            expect(importerEdit?.updated).toContain(
+                'import Card from "./ui/Card";',
+            );
+        });
+
+        it("rejects moving a component containing relative imports", () => {
+            const source = createNode(
+                sourcePath,
+                "export default function Card() { return <div />; }\n",
+                [{ source: "./CardHeader" }],
+            );
+
+            const result = manageReactComponentExecutor.execute(
+                createContext(source),
+                operation("move", { destination: "src/ui" }),
+            );
+
+            expect(result.success).toBe(false);
+            expect(result.diagnostics).toContain(
+                "Component move does not support files with relative imports.",
+            );
+        });
+
+        it("rejects destinations outside the project", () => {
+            const source = createNode(
+                sourcePath,
+                "export default function Card() { return <div />; }\n",
+            );
+
+            const result = manageReactComponentExecutor.execute(
+                createContext(source),
+                operation("move", { destination: "../outside" }),
+            );
+
+            expect(result.success).toBe(false);
+            expect(result.diagnostics[0]).toContain(
+                "Component destination must stay inside the project",
+            );
+        });
+    });
+
+    describe("delete", () => {
+        it("deletes an unused component file", () => {
+            const source = createNode(
+                sourcePath,
+                "export default function Card() { return <div />; }\n",
+            );
+
+            const result = manageReactComponentExecutor.execute(
+                createContext(source),
+                operation("delete"),
+            );
+
+            expect(result.success).toBe(true);
+            expect(result.edits).toEqual([{
+                path: sourcePath,
+                original: source.document.content,
+                updated: "",
+                delete: true,
+            }]);
+        });
+
+        it("rejects deleting a component that is still in use", () => {
+            const source = createNode(
+                sourcePath,
+                "export default function Card() { return <div />; }\n",
+            );
+
+            const result = manageReactComponentExecutor.execute(
+                createContext(source, [], { entityUnused: false }),
+                operation("delete"),
+            );
+
+            expect(result.success).toBe(false);
+            expect(result.diagnostics).toContain(
+                "Component is still in use: Card",
+            );
+        });
+    });
+});
