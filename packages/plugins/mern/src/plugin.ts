@@ -11,8 +11,8 @@ import { mernEntityBuilders } from "./entities/index.js";
 import { mernProjectDetector } from "./project/index.js";
 
 import { rename } from "../../../core/src/editor/index.js";
-import { createExpressRouteExecutor, createReactComponentExecutor, manageReactComponentExecutor } from "./editor/index.js";
-import { createExpressRoutePlanner, createReactComponentPlanner, manageReactComponentPlanner } from "./planner/index.js";
+import { createExpressRouteExecutor, createMongooseModelExecutor, createReactComponentExecutor, manageReactComponentExecutor } from "./editor/index.js";
+import { createExpressRoutePlanner, createMongooseModelPlanner, createReactComponentPlanner, manageReactComponentPlanner } from "./planner/index.js";
 
 export const mernPlugin: ForgePlugin = {
 
@@ -57,6 +57,10 @@ export const mernPlugin: ForgePlugin = {
             createExpressRouteExecutor,
         );
 
+        context.registerExecutor(
+            createMongooseModelExecutor,
+        );
+
         context.registerPlanner(
             createReactComponentPlanner,
         );
@@ -67,6 +71,10 @@ export const mernPlugin: ForgePlugin = {
 
         context.registerPlanner(
             createExpressRoutePlanner,
+        );
+
+        context.registerPlanner(
+            createMongooseModelPlanner,
         );
 
         context.registerProjectDetector(

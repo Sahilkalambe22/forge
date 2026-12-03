@@ -139,4 +139,11 @@ describe("parsePlannerRequest", () => {
             target: { type: "route", name: "users" },
         });
     });
+
+    it("parses Mongoose model creation", () => {
+        expect(parsePlannerRequest('create model "User"')).toEqual({
+            intent: "create",
+            target: { type: "model", name: "User" },
+        });
+    });
 });

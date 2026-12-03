@@ -13,6 +13,7 @@ forge plan "add prop 'status: string' to component Button"
 forge plan "move component Button to src/ui"
 forge plan "delete component Dashboard"
 forge plan "create route users"
+forge plan "create model User"
 ```
 
 Use `forge apply "…" --yes` only after reviewing the preview. When rendering into a parent, Forge validates the component's props and the parent AST before producing an import and JSX edit. It rejects stale, conflicting, or duplicate filesystem edits before writing files.
@@ -22,6 +23,8 @@ Moving is intentionally limited to a file containing one React component and no 
 Deletion is only planned when both component-reference and file-dependency intelligence report that the component is unused.
 
 Route creation produces an unmounted Express router and controller under `src/routes` and `src/controllers`; mounting is left for explicit review because server entry points vary by project.
+
+Model creation produces a timestamped Mongoose schema under `src/models`; fields and database wiring remain explicit follow-up work.
 
 Phase 1 — Establish the baseline
 Confirm the actual checkout, scripts, and current test results.
