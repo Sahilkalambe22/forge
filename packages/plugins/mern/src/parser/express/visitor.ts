@@ -1,63 +1,92 @@
 // path: packages\plugins\mern\src\parser\express\visitor.ts
 
+
 import traverse from "@babel/traverse";
 import * as t from "@babel/types";
 
 import type { ExpressRouteMetadata } from "../../parser/types.js";
 
 import {
-  getIdentifier,
-  getStringLiteral,
-  isExpressObject,
-  isHttpMethod,
+    getIdentifier,
+    getStringLiteral,
+    isExpressObject,
+    isHttpMethod,
 } from "./helpers.js";
 
 export function visitExpressRoutes(
-  ast: t.File,
+    ast: t.File,
 ): ExpressRouteMetadata[] {
-  const routes: ExpressRouteMetadata[] = [];
+    const routes: ExpressRouteMetadata[] = [];
 
-  traverse(ast, {
-    CallExpression(path) {
-      const callee = path.node.callee;
+    traverse(ast, {
+        CallExpression(path) {
+            const callee = path.node.callee;
 
-      if (!t.isMemberExpression(callee)) {
-        return;
-      }
+            if (!t.isMemberExpression(callee)) {
+                return;
+            }
 
-      if (!isExpressObject(callee.object)) {
-        return;
-      }
+            const receiver = callee.object;
 
-      if (!isHttpMethod(callee.property)) {
-        return;
-      }
+            let isExpressReceiver = isExpressObject(receiver);
 
-      const args = path.node.arguments;
+            if (!isExpressReceiver && t.isIdentifier(receiver)) {
+                const binding = path.scope.getBinding(receiver.name);
 
-      if (args.length < 2) {
-        return;
-      }
+                if (binding?.path.isVariableDeclarator()) {
+                    const initializer = binding.path.node.init;
 
-      const routePath = getStringLiteral(args[0]);
+                    if (
+                        t.isCallExpression(initializer) &&
+                        t.isIdentifier(initializer.callee, { name: "Router" })
+                    ) {
+                        const routerBinding =
+                            binding.path.scope.getBinding("Router");
 
-      if (routePath === null) {
-        return;
-      }
+                        if (routerBinding?.path.isImportSpecifier()) {
+                            const declaration = routerBinding.path.parentPath;
 
-      const handler = getIdentifier(args[1]);
+                            isExpressReceiver =
+                                declaration?.isImportDeclaration() === true &&
+                                declaration.node.source.value === "express" &&
+                                t.isIdentifier(
+                                    routerBinding.path.node.imported,
+                                    { name: "Router" },
+                                );
+                        }
+                    }
+                }
+            }
 
-      if (handler === null) {
-        return;
-      }
+            if (!isExpressReceiver || !isHttpMethod(callee.property)) {
+                return;
+            }
 
-      routes.push({
-        method: callee.property.name.toUpperCase(),
-        path: routePath,
-        handler,
-      });
-    },
-  });
+            const args = path.node.arguments;
 
-  return routes;
+            if (args.length < 2) {
+                return;
+            }
+
+            const routePath = getStringLiteral(args[0]);
+
+            if (routePath === null) {
+                return;
+            }
+
+            const handler = getIdentifier(args[1]);
+
+            if (handler === null) {
+                return;
+            }
+
+            routes.push({
+                method: callee.property.name.toUpperCase(),
+                path: routePath,
+                handler,
+            });
+        },
+    });
+
+    return routes;
 }
