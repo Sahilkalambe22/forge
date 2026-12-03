@@ -132,4 +132,11 @@ describe("parsePlannerRequest", () => {
             target: { type: "component", name: "Dashboard" },
         });
     });
+
+    it("parses Express route creation", () => {
+        expect(parsePlannerRequest('create route "users"')).toEqual({
+            intent: "create",
+            target: { type: "route", name: "users" },
+        });
+    });
 });
