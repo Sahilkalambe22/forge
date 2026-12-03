@@ -45,4 +45,29 @@ describe("manageReactComponentPlanner", () => {
             (edit) => edit.updated.includes('from "./ui/Button"'),
         )).toBe(true);
     });
+
+    it("deletes an unused standalone component", async () => {
+        const engine = await createForgeEngine(fixtureRoot, [mernPlugin]);
+        const result = await engine.run({
+            intent: "delete",
+            target: { type: "component", name: "Dashboard" },
+        });
+
+        expect(result.success).toBe(true);
+        expect(result.edits).toEqual([
+            expect.objectContaining({
+                delete: true,
+                original: expect.stringContaining("function Dashboard"),
+            }),
+        ]);
+    });
+
+    it("refuses to delete a component that is still in use", async () => {
+        const engine = await createForgeEngine(fixtureRoot, [mernPlugin]);
+
+        await expect(engine.run({
+            intent: "delete",
+            target: { type: "component", name: "Button" },
+        })).rejects.toThrow('Component is still in use: "Button".');
+    });
 });

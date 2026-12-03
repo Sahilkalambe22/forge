@@ -3,6 +3,7 @@ import { parseCreateComponentRequest } from "./createComponentRequest.js";
 import { parseRenameRequest } from "./renameRequest.js";
 import { parseUpdateComponentRequest } from "./updateComponentRequest.js";
 import { parseMoveComponentRequest } from "./moveComponentRequest.js";
+import { parseDeleteComponentRequest } from "./deleteComponentRequest.js";
 
 export function parsePlannerRequest(
     request: string,
@@ -10,5 +11,6 @@ export function parsePlannerRequest(
     return parseCreateComponentRequest(request) ??
         parseUpdateComponentRequest(request) ??
         parseMoveComponentRequest(request) ??
+        parseDeleteComponentRequest(request) ??
         parseRenameRequest(request);
 }

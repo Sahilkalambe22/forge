@@ -1,10 +1,10 @@
 import type { PlannerExtension } from "../../../../core/src/pluginManager/extensions/index.js";
-import type { MovePlannerTask, PlannerTask, UpdatePlannerTask } from "../../../../core/src/planner/index.js";
-import type { MoveOperation, UpdateOperation } from "../../../../core/src/operations/index.js";
+import type { DeletePlannerTask, MovePlannerTask, PlannerTask, UpdatePlannerTask } from "../../../../core/src/planner/index.js";
+import type { DeleteOperation, MoveOperation, UpdateOperation } from "../../../../core/src/operations/index.js";
 
 export const manageReactComponentPlanner: PlannerExtension = {
     supports(task: PlannerTask): boolean {
-        return (task.intent === "update" || task.intent === "move") &&
+        return (task.intent === "update" || task.intent === "move" || task.intent === "delete") &&
             task.target.type === "component";
     },
 
@@ -21,6 +21,21 @@ export const manageReactComponentPlanner: PlannerExtension = {
         }
 
         const [entity] = matches;
+
+        if (task.intent === "delete") {
+            const deletion = task as DeletePlannerTask;
+
+            if (!intelligence.entities.isUnused(entity.id) ||
+                !intelligence.files.isUnused(entity.file)) {
+                throw new Error(`Component is still in use: "${deletion.target.name}".`);
+            }
+
+            const operation: DeleteOperation = {
+                kind: "delete",
+                entityId: entity.id,
+            };
+            return [operation];
+        }
 
         if (task.intent === "update") {
             const update = task as UpdatePlannerTask;

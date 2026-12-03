@@ -43,8 +43,15 @@ export interface MovePlannerTask {
     };
 }
 
+export interface DeletePlannerTask {
+    intent: "delete";
+
+    target: TaskTarget;
+}
+
 export type PlannerTask =
     | RenamePlannerTask
     | CreatePlannerTask
     | UpdatePlannerTask
-    | MovePlannerTask;
+    | MovePlannerTask
+    | DeletePlannerTask;

@@ -125,4 +125,11 @@ describe("parsePlannerRequest", () => {
             parameters: { destination: "src/ui" },
         });
     });
+
+    it("parses a component deletion", () => {
+        expect(parsePlannerRequest('delete component "Dashboard"')).toEqual({
+            intent: "delete",
+            target: { type: "component", name: "Dashboard" },
+        });
+    });
 });

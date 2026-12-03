@@ -5,11 +5,11 @@ import * as t from "@babel/types";
 import { parseBabelAst } from "../../../../core/src/parser/ast/index.js";
 import type { EditResult } from "../../../../core/src/editor/types.js";
 import type { ExecutorExtension } from "../../../../core/src/pluginManager/extensions/index.js";
-import type { MoveOperation, Operation, UpdateOperation } from "../../../../core/src/operations/index.js";
+import type { DeleteOperation, MoveOperation, Operation, UpdateOperation } from "../../../../core/src/operations/index.js";
 
 export const manageReactComponentExecutor: ExecutorExtension = {
     supports(operation: Operation): boolean {
-        return operation.kind === "update" || operation.kind === "move";
+        return operation.kind === "update" || operation.kind === "move" || operation.kind === "delete";
     },
 
     execute(context, operation): EditResult {
@@ -19,6 +19,10 @@ export const manageReactComponentExecutor: ExecutorExtension = {
 
         if (operation.kind === "move") {
             return moveComponent(context, operation);
+        }
+
+        if (operation.kind === "delete") {
+            return deleteComponent(context, operation);
         }
 
         return failure("Unsupported MERN component operation.");
@@ -114,6 +118,33 @@ function addComponentProp(
         path: resolved.node.document.file.path,
         original: source,
         updated: print(ast).code,
+    }]);
+}
+
+function deleteComponent(
+    context: Parameters<ExecutorExtension["execute"]>[0],
+    operation: DeleteOperation,
+): EditResult {
+    const resolved = context.resolver.resolveEntity(operation.entityId);
+
+    if (!resolved || resolved.entity.type !== "component") {
+        return failure("Unable to resolve React component for deletion.");
+    }
+
+    if (!context.intelligence.entities.isUnused(resolved.entity.id) ||
+        !context.intelligence.files.isUnused(resolved.node.document.file.path)) {
+        return failure(`Component is still in use: ${resolved.entity.name}`);
+    }
+
+    if (resolved.node.entities.filter((entity) => entity.type === "component").length !== 1) {
+        return failure("Component deletion requires a file with exactly one component.");
+    }
+
+    return success([{
+        path: resolved.node.document.file.path,
+        original: resolved.node.document.content,
+        updated: "",
+        delete: true,
     }]);
 }
 
