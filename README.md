@@ -14,6 +14,7 @@ forge plan "move component Button to src/ui"
 forge plan "delete component Dashboard"
 forge plan "create route users"
 forge plan "create model User"
+forge plan "create model User with fields 'email: string required, age?: number'"
 ```
 
 Use `forge apply "…" --yes` only after reviewing the preview. When rendering into a parent, Forge validates the component's props and the parent AST before producing an import and JSX edit. It rejects stale, conflicting, or duplicate filesystem edits before writing files.
@@ -24,7 +25,7 @@ Deletion is only planned when both component-reference and file-dependency intel
 
 Route creation produces an unmounted Express router and controller under `src/routes` and `src/controllers`; mounting is left for explicit review because server entry points vary by project.
 
-Model creation produces a timestamped Mongoose schema under `src/models`; fields and database wiring remain explicit follow-up work.
+Model creation produces a timestamped Mongoose schema under `src/models`. It supports `string`, `number`, `boolean`, and `date` fields, with explicit `required` constraints; database wiring remains a follow-up step.
 
 Phase 1 — Establish the baseline
 Confirm the actual checkout, scripts, and current test results.

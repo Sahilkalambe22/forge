@@ -18,4 +18,17 @@ describe("createMongooseModelPlanner", () => {
         expect(result.edits).toHaveLength(1);
         expect(result.edits[0]?.create).toBe(true);
     });
+
+    it("plans model fields", async () => {
+        const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../../..", "tests", "fixtures", "react-basic");
+        const engine = await createForgeEngine(root, [mernPlugin]);
+        const result = await engine.run({
+            intent: "create",
+            target: { type: "model", name: "User" },
+            parameters: { fields: "email: string required" },
+        });
+
+        expect(result.success).toBe(true);
+        expect(result.edits[0]?.updated).toContain("email: { type: String, required: true }");
+    });
 });

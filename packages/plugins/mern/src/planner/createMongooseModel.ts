@@ -1,5 +1,5 @@
 import type { PlannerExtension } from "../../../../core/src/pluginManager/extensions/index.js";
-import type { PlannerTask } from "../../../../core/src/planner/index.js";
+import type { CreatePlannerTask, PlannerTask } from "../../../../core/src/planner/index.js";
 import { createMongooseModelOperation } from "../editor/index.js";
 
 export const createMongooseModelPlanner: PlannerExtension = {
@@ -8,6 +8,11 @@ export const createMongooseModelPlanner: PlannerExtension = {
     },
 
     plan(task) {
-        return [createMongooseModelOperation(task.target.name)];
+        const create = task as CreatePlannerTask;
+        const fields = typeof create.parameters?.fields === "string"
+            ? create.parameters.fields
+            : undefined;
+
+        return [createMongooseModelOperation(create.target.name, fields)];
     },
 };

@@ -146,4 +146,14 @@ describe("parsePlannerRequest", () => {
             target: { type: "model", name: "User" },
         });
     });
+
+    it("parses Mongoose model fields", () => {
+        expect(parsePlannerRequest(
+            'create model "User" with fields "email: string required, age?: number"',
+        )).toEqual({
+            intent: "create",
+            target: { type: "model", name: "User" },
+            parameters: { fields: "email: string required, age?: number" },
+        });
+    });
 });

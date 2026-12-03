@@ -40,4 +40,32 @@ describe("createMongooseModelExecutor", () => {
             diagnostics: ["Model name must be PascalCase: user"],
         });
     });
+
+    it("creates typed schema fields", () => {
+        const result = createMongooseModelExecutor.execute(
+            context(),
+            createMongooseModelOperation(
+                "User",
+                "email: string required, age?: number, active: boolean, born: date",
+            ),
+        );
+
+        expect(result.success).toBe(true);
+        expect(result.edits[0]?.updated).toContain(
+            "email: { type: String, required: true },",
+        );
+        expect(result.edits[0]?.updated).toContain("age: { type: Number },");
+        expect(result.edits[0]?.updated).toContain("active: { type: Boolean },");
+        expect(result.edits[0]?.updated).toContain("born: { type: Date },");
+    });
+
+    it("rejects contradictory field constraints", () => {
+        expect(createMongooseModelExecutor.execute(
+            context(),
+            createMongooseModelOperation("User", "email?: string required"),
+        )).toMatchObject({
+            success: false,
+            diagnostics: ["Optional model field cannot be required: email"],
+        });
+    });
 });
