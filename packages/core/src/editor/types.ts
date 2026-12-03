@@ -8,6 +8,8 @@ export interface FileEdit {
     updated: string;
 
     create?: boolean;
+
+    delete?: boolean;
 }
 
 export interface EditResult {

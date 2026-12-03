@@ -30,6 +30,7 @@ export interface MoveOperation extends BaseOperation {
 
 export interface UpdateOperation extends BaseOperation {
     kind: "update";
+    data: Record<string, unknown>;
 }
 
 export type Operation =

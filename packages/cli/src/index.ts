@@ -63,7 +63,7 @@ program
     .description("Preview a supported repository change")
     .argument(
         "<request>",
-        'Supported: rename component "OldName" to "NewName"; create component "Name" [in "src/components"] [with props "title: string"] [with values "title: \'Welcome\'"] [and render in "App"]',
+        'Supported: rename, create, move components; add prop "name: type" to component "Name"',
     )
     .argument("[projectPath]", "Path to the project to change")
     .action(async (request: string, projectPath?: string) => {
@@ -83,7 +83,7 @@ program
     .description("Confirm and apply a supported repository change")
     .argument(
         "<request>",
-        'Supported: rename component "OldName" to "NewName"; create component "Name" [in "src/components"] [with props "title: string"] [with values "title: \'Welcome\'"] [and render in "App"]',
+        'Supported: rename, create, move components; add prop "name: type" to component "Name"',
     )
     .argument("[projectPath]", "Path to the project to change")
     .option("-y, --yes", "Apply without an interactive confirmation")

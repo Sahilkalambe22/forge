@@ -105,4 +105,24 @@ describe("parsePlannerRequest", () => {
             },
         });
     });
+
+    it("parses a component prop update", () => {
+        expect(parsePlannerRequest(
+            'add prop "status: string" to component "Button"',
+        )).toEqual({
+            intent: "update",
+            target: { type: "component", name: "Button" },
+            parameters: { prop: "status: string" },
+        });
+    });
+
+    it("parses a component move", () => {
+        expect(parsePlannerRequest(
+            'move component "Button" to "src/ui"',
+        )).toEqual({
+            intent: "move",
+            target: { type: "component", name: "Button" },
+            parameters: { destination: "src/ui" },
+        });
+    });
 });

@@ -25,6 +25,26 @@ export interface CreatePlannerTask {
     parameters?: Record<string, unknown>;
 }
 
+export interface UpdatePlannerTask {
+    intent: "update";
+
+    target: TaskTarget;
+
+    parameters: Record<string, unknown>;
+}
+
+export interface MovePlannerTask {
+    intent: "move";
+
+    target: TaskTarget;
+
+    parameters: {
+        destination: string;
+    };
+}
+
 export type PlannerTask =
     | RenamePlannerTask
-    | CreatePlannerTask;
+    | CreatePlannerTask
+    | UpdatePlannerTask
+    | MovePlannerTask;

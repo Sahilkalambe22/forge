@@ -153,6 +153,11 @@ async function write(
         return;
     }
 
+    if (edit.delete) {
+        await unlink(edit.path);
+        return;
+    }
+
     await writeFile(edit.path, edit.updated, "utf8");
 }
 
@@ -164,6 +169,18 @@ async function rollback(
     try {
         if (edit.create && applied.createdFile) {
             await unlink(edit.path);
+            return;
+        }
+
+        if (edit.delete) {
+            const handle = await open(edit.path, "wx");
+
+            try {
+                await handle.writeFile(edit.original, "utf8");
+            } finally {
+                await handle.close();
+            }
+
             return;
         }
 

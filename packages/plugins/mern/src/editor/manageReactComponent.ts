@@ -1,0 +1,288 @@
+import path from "node:path";
+import { parse, print } from "recast";
+import * as t from "@babel/types";
+
+import { parseBabelAst } from "../../../../core/src/parser/ast/index.js";
+import type { EditResult } from "../../../../core/src/editor/types.js";
+import type { ExecutorExtension } from "../../../../core/src/pluginManager/extensions/index.js";
+import type { MoveOperation, Operation, UpdateOperation } from "../../../../core/src/operations/index.js";
+
+export const manageReactComponentExecutor: ExecutorExtension = {
+    supports(operation: Operation): boolean {
+        return operation.kind === "update" || operation.kind === "move";
+    },
+
+    execute(context, operation): EditResult {
+        if (operation.kind === "update") {
+            return addComponentProp(context, operation);
+        }
+
+        if (operation.kind === "move") {
+            return moveComponent(context, operation);
+        }
+
+        return failure("Unsupported MERN component operation.");
+    },
+};
+
+function addComponentProp(
+    context: Parameters<ExecutorExtension["execute"]>[0],
+    operation: UpdateOperation,
+): EditResult {
+    if (operation.data.type !== "react-component-prop" ||
+        typeof operation.data.prop !== "string") {
+        return failure("Unsupported React component update.");
+    }
+
+    const resolved = context.resolver.resolveEntity(operation.entityId);
+
+    if (!resolved || resolved.entity.type !== "component") {
+        return failure("Unable to resolve React component for update.");
+    }
+
+    const prop = parseProp(operation.data.prop);
+
+    if (typeof prop === "string") {
+        return failure(prop);
+    }
+
+    const source = resolved.node.document.content;
+    const ast = parse(source, { parser: { parse: parseBabelAst } }) as unknown as t.File;
+    const component = findComponentFunction(
+        ast.program,
+        resolved.entity.name,
+    );
+
+    if (!component) {
+        return failure(`Component must be a named function: ${resolved.entity.name}`);
+    }
+
+    const interfaceName = `${resolved.entity.name}Props`;
+    const propsInterface = ast.program.body.find(
+        (statement): statement is t.TSInterfaceDeclaration =>
+            t.isTSInterfaceDeclaration(statement) &&
+            statement.id.name === interfaceName,
+    );
+
+    if (propsInterface?.body.body.some(
+        (member) => t.isTSPropertySignature(member) &&
+            t.isIdentifier(member.key, { name: prop.name }),
+    )) {
+        return failure(`Component prop already exists: ${prop.name}`);
+    }
+
+    const signature = t.tsPropertySignature(
+        t.identifier(prop.name),
+        t.tsTypeAnnotation(typeNode(prop.type)),
+    );
+    signature.optional = prop.optional;
+
+    if (propsInterface) {
+        propsInterface.body.body.push(signature);
+    } else {
+        if (component.params.length > 0) {
+            return failure("Component props must use a generated Props interface.");
+        }
+
+        ast.program.body.unshift(
+            t.exportNamedDeclaration(
+                t.tsInterfaceDeclaration(
+                    t.identifier(interfaceName),
+                    null,
+                    [],
+                    t.tsInterfaceBody([signature]),
+                ),
+                [],
+            ),
+        );
+        component.params.push(propsPattern(prop, interfaceName));
+    }
+
+    if (propsInterface) {
+        const parameter = component.params[0];
+
+        if (!parameter || !t.isObjectPattern(parameter)) {
+            return failure("Component props must use a generated Props interface.");
+        }
+
+        parameter.properties.push(
+            propBinding(prop.name),
+        );
+    }
+
+    return success([{
+        path: resolved.node.document.file.path,
+        original: source,
+        updated: print(ast).code,
+    }]);
+}
+
+function moveComponent(
+    context: Parameters<ExecutorExtension["execute"]>[0],
+    operation: MoveOperation,
+): EditResult {
+    const resolved = context.resolver.resolveEntity(operation.entityId);
+
+    if (!resolved || resolved.entity.type !== "component") {
+        return failure("Unable to resolve React component for move.");
+    }
+
+    if (!isProjectDirectory(context.projectRoot, operation.data.destination)) {
+        return failure(`Component destination must stay inside the project: ${operation.data.destination}`);
+    }
+
+    if (resolved.node.entities.filter((entity) => entity.type === "component").length !== 1) {
+        return failure("Component move requires a file with exactly one component.");
+    }
+
+    if (resolved.node.document.imports.some((item) => item.source.startsWith("."))) {
+        return failure("Component move does not support files with relative imports.");
+    }
+
+    const sourcePath = resolved.node.document.file.path;
+    const destinationPath = path.resolve(
+        context.projectRoot,
+        operation.data.destination,
+        path.basename(sourcePath),
+    );
+
+    if (sourcePath === destinationPath) {
+        return failure("Component is already in that destination.");
+    }
+
+    if (context.intelligence.findFile(destinationPath)) {
+        return failure(`Component destination already exists: ${destinationPath}`);
+    }
+
+    const edits: EditResult["edits"] = [];
+
+    for (const node of context.intelligence.files.getAll()) {
+        if (node.document.file.path === sourcePath) {
+            continue;
+        }
+
+        const matchingImports = node.document.imports.filter(
+            (item) => resolvesTo(item.source, node.document.file.path, sourcePath),
+        );
+
+        if (matchingImports.length === 0) {
+            continue;
+        }
+
+        const ast = parse(node.document.content, {
+            parser: { parse: parseBabelAst },
+        }) as unknown as t.File;
+
+        for (const statement of ast.program.body) {
+            if (t.isImportDeclaration(statement) &&
+                resolvesTo(statement.source.value, node.document.file.path, sourcePath)) {
+                statement.source.value = importSpecifier(
+                    node.document.file.path,
+                    destinationPath,
+                );
+            }
+        }
+
+        edits.push({
+            path: node.document.file.path,
+            original: node.document.content,
+            updated: print(ast).code,
+        });
+    }
+
+    edits.push({
+        path: destinationPath,
+        original: "",
+        updated: resolved.node.document.content,
+        create: true,
+    }, {
+        path: sourcePath,
+        original: resolved.node.document.content,
+        updated: "",
+        delete: true,
+    });
+
+    return success(edits);
+}
+
+function parseProp(source: string): Prop | string {
+    const match = source.match(/^([A-Za-z_$][A-Za-z0-9_$]*)(\?)?:\s*(string|number|boolean)$/);
+
+    if (!match) {
+        return `Invalid component prop: ${source}`;
+    }
+
+    return { name: match[1], optional: match[2] === "?", type: match[3] as Prop["type"] };
+}
+
+function findComponentFunction(
+    program: t.Program,
+    name: string,
+): t.FunctionDeclaration | undefined {
+    for (const statement of program.body) {
+        if (t.isFunctionDeclaration(statement) && statement.id?.name === name) {
+            return statement;
+        }
+
+        if (t.isExportDefaultDeclaration(statement) &&
+            t.isFunctionDeclaration(statement.declaration) &&
+            statement.declaration.id?.name === name) {
+            return statement.declaration;
+        }
+    }
+
+    return undefined;
+}
+
+interface Prop { name: string; optional: boolean; type: "string" | "number" | "boolean"; }
+
+function propsPattern(prop: Prop, interfaceName: string): t.ObjectPattern {
+    const pattern = t.objectPattern([
+        propBinding(prop.name),
+    ]);
+    pattern.typeAnnotation = t.tsTypeAnnotation(
+        t.tsTypeReference(t.identifier(interfaceName)),
+    );
+    return pattern;
+}
+
+function propBinding(name: string): t.ObjectProperty {
+    const property = t.objectProperty(
+        t.identifier(name),
+        t.identifier(name),
+    );
+    property.shorthand = true;
+    return property;
+}
+
+function typeNode(type: Prop["type"]): t.TSType {
+    return type === "string" ? t.tsStringKeyword() :
+        type === "number" ? t.tsNumberKeyword() : t.tsBooleanKeyword();
+}
+
+function isProjectDirectory(root: string, directory: string): boolean {
+    return !path.isAbsolute(directory) && !path.relative(root, path.resolve(root, directory)).startsWith("..");
+}
+
+function resolvesTo(source: string, from: string, target: string): boolean {
+    if (!source.startsWith(".")) return false;
+    return normalPath(removeExtension(path.resolve(path.dirname(from), source))) ===
+        normalPath(removeExtension(target));
+}
+
+function normalPath(filePath: string): string {
+    return filePath.replaceAll("\\", "/");
+}
+
+function removeExtension(filePath: string): string {
+    const extension = path.extname(filePath);
+    return extension ? filePath.slice(0, -extension.length) : filePath;
+}
+
+function importSpecifier(from: string, to: string): string {
+    const relative = removeExtension(path.relative(path.dirname(from), to)).replaceAll(path.sep, "/");
+    return relative.startsWith(".") ? relative : `./${relative}`;
+}
+
+function success(edits: EditResult["edits"]): EditResult { return { success: true, edits, diagnostics: [] }; }
+function failure(diagnostic: string): EditResult { return { success: false, edits: [], diagnostics: [diagnostic] }; }
