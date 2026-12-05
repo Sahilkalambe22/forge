@@ -157,4 +157,81 @@ describe("React component management integration", () => {
         destinationPath.replace(/\\/g, "/"),
     );
     });
+
+
+    it("deletes an unused component through the engine and workspace", async () => {
+        projectRoot = await mkdtemp(
+            path.join(tmpdir(), "forge-delete-component-"),
+        );
+
+        const componentsDirectory = path.join(
+            projectRoot,
+            "src",
+            "components",
+        );
+
+        await mkdir(componentsDirectory, { recursive: true });
+
+        await writeFile(
+            path.join(projectRoot, "package.json"),
+            JSON.stringify({
+                name: "forge-delete-component-test",
+                version: "1.0.0",
+                dependencies: {
+                    react: "^19.0.0",
+                },
+            }),
+        );
+
+        const sourcePath = path.join(
+            componentsDirectory,
+            "Card.tsx",
+        );
+
+        await writeFile(
+            sourcePath,
+            [
+                "export default function Card() {",
+                "    return <div>Card</div>;",
+                "}",
+            ].join("\n"),
+        );
+
+        const engine = await createForgeEngine(
+            projectRoot,
+            [mernPlugin],
+        );
+
+        const result = await engine.run({
+            intent: "delete",
+            target: {
+                type: "component",
+                name: "Card",
+            },
+        });
+
+        expect(result.success).toBe(true);
+        expect(result.operations).toHaveLength(1);
+        expect(result.edits).toHaveLength(1);
+        expect(result.diagnostics).toHaveLength(0);
+
+        const applied = await engine.apply(result);
+
+        expect(applied.workspace.applied).toBe(1);
+
+        // The component file should no longer exist.
+        await expect(access(sourcePath)).rejects.toThrow();
+
+        // Rebuild repository intelligence and verify the component is gone.
+        const rebuiltEngine = await createForgeEngine(
+            projectRoot,
+            [mernPlugin],
+        );
+
+        const components = rebuiltEngine.intelligence.entities
+            .findByType("component");
+
+        expect(components).toHaveLength(0);
+    });
+
 });
