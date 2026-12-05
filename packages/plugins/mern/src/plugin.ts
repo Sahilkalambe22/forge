@@ -12,7 +12,13 @@ import { mernProjectDetector } from "./project/index.js";
 
 import { rename } from "../../../core/src/editor/index.js";
 import { createExpressRouteExecutor, createMongooseModelExecutor, createReactComponentExecutor, manageExpressRouteExecutor, manageReactComponentExecutor } from "./editor/index.js";
-import { createExpressRoutePlanner, createMongooseModelPlanner, createReactComponentPlanner, manageReactComponentPlanner } from "./planner/index.js";
+import {
+    createExpressRoutePlanner,
+    createMongooseModelPlanner,
+    createReactComponentPlanner,
+    manageExpressRoutePlanner,
+    manageReactComponentPlanner,
+} from "./planner/index.js";
 import { renameExpressRoute } from "./editor/index.js";
 
 export const mernPlugin: ForgePlugin = {
@@ -72,6 +78,10 @@ export const mernPlugin: ForgePlugin = {
 
         context.registerPlanner(
             createExpressRoutePlanner,
+        );
+
+        context.registerPlanner(
+            manageExpressRoutePlanner,
         );
 
         context.registerPlanner(
