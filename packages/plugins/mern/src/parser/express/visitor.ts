@@ -11,6 +11,7 @@ import {
     getStringLiteral,
     isExpressObject,
     isHttpMethod,
+    isExpressRouteCall,
 } from "./helpers.js";
 
 export function visitExpressRoutes(
@@ -22,7 +23,7 @@ export function visitExpressRoutes(
         CallExpression(path) {
             const callee = path.node.callee;
 
-            if (!t.isMemberExpression(callee)) {
+            if (!t.isMemberExpression(callee) || !isExpressRouteCall(path)) {
                 return;
             }
 

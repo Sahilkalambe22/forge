@@ -1,3 +1,5 @@
+// path: packages\plugins\mern\src\editor\manageReactComponent.ts
+
 import path from "node:path";
 import { parse, print } from "recast";
 import * as t from "@babel/types";
@@ -19,8 +21,13 @@ function parseComponentAst(source: string): t.File {
 
 export const manageReactComponentExecutor: ExecutorExtension = {
     supports(operation: Operation): boolean {
-        return operation.kind === "update" || operation.kind === "move" || operation.kind === "delete";
-    },
+            if (operation.kind === "update") {
+                return operation.data.type === "react-component-prop";
+            }
+
+            return operation.kind === "move" ||
+                operation.kind === "delete";
+        },
 
     execute(context, operation): EditResult {
         if (operation.kind === "update") {
