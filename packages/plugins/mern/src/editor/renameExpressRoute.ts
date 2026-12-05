@@ -1,6 +1,5 @@
 // path: packages\plugins\mern\src\editor\renameExpressRoute.ts
 
-
 import { parse, print } from "recast";
 import traverse from "@babel/traverse";
 import * as t from "@babel/types";
@@ -11,6 +10,7 @@ import type { EditResult } from "../../../../core/src/editor/types.js";
 import type { ExpressRouteEntity } from "../entities/route.js";
 
 import { parseBabelAst } from "../../../../core/src/parser/ast/index.js";
+import { isExpressRouteCall } from "../parser/express/helpers.js";
 
 function failure(diagnostic: string): EditResult {
     return {
@@ -59,20 +59,27 @@ export function renameExpressRoute(
 
     traverse(ast, {
         CallExpression(callPath) {
+            if (!isExpressRouteCall(callPath)) {
+                return;
+            }
+
             const callee = callPath.node.callee;
 
-            if (!t.isMemberExpression(callee) ||
+            if (
+                !t.isMemberExpression(callee) ||
                 !t.isIdentifier(callee.object) ||
-                !["app", "router"].includes(callee.object.name) ||
                 !t.isIdentifier(callee.property) ||
-                callee.property.name.toUpperCase() !== entity.method) {
+                callee.property.name.toUpperCase() !== entity.method
+            ) {
                 return;
             }
 
             const routeArgument = callPath.get("arguments.0");
 
-            if (!routeArgument.isStringLiteral() ||
-                routeArgument.node.value !== entity.path) {
+            if (
+                !routeArgument.isStringLiteral() ||
+                routeArgument.node.value !== entity.path
+            ) {
                 return;
             }
 
@@ -99,39 +106,51 @@ export function renameExpressRoute(
 
     traverse(ast, {
         CallExpression(callPath) {
+            if (!isExpressRouteCall(callPath)) {
+                return;
+            }
+
             const callee = callPath.node.callee;
 
-            if (!t.isMemberExpression(callee) ||
+            if (
+                !t.isMemberExpression(callee) ||
                 !t.isIdentifier(callee.object, {
                     name: match.receiverName,
                 }) ||
                 !t.isIdentifier(callee.property) ||
-                callee.property.name.toUpperCase() !== entity.method) {
+                callee.property.name.toUpperCase() !== entity.method
+            ) {
                 return;
             }
 
             const argument = callPath.node.arguments[0];
 
-            if (t.isStringLiteral(argument) &&
-                argument.value === newPath) {
+            if (
+                t.isStringLiteral(argument) &&
+                argument.value === newPath
+            ) {
                 duplicate = true;
             }
         },
     });
 
     if (duplicate) {
-        return failure(`Route already exists: ${entity.method} ${newPath}`);
+        return failure(
+            `Route already exists: ${entity.method} ${newPath}`,
+        );
     }
 
     match.path.node.value = newPath;
 
     return {
         success: true,
-        edits: [{
-            path: context.node.document.file.path,
-            original: source,
-            updated: print(ast).code,
-        }],
+        edits: [
+            {
+                path: context.node.document.file.path,
+                original: source,
+                updated: print(ast).code,
+            },
+        ],
         diagnostics: [],
     };
 }

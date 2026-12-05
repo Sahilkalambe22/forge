@@ -152,4 +152,28 @@ router.get("/users", getUsers);
             diagnostics: ["Expected one matching route declaration, found 2."],
         });
     });
+
+    it("renames routes created with imported Express Router", () => {
+            const routerSource = `
+        import { Router } from "express";
+
+        const usersRouter = Router();
+
+        usersRouter.get("/users", getUsers);
+        usersRouter.post("/users", createUser);
+        `;
+
+            const result = renameExpressRoute(
+                createContext(routerSource),
+                renameOperation("/customers"),
+            );
+
+            expect(result.success).toBe(true);
+            expect(result.edits[0]?.updated).toContain(
+                'usersRouter.get("/customers", getUsers)',
+            );
+            expect(result.edits[0]?.updated).toContain(
+                'usersRouter.post("/users", createUser)',
+            );
+        });
 });
