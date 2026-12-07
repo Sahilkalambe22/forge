@@ -1,8 +1,10 @@
 // path: packages\core\src\workspace\fileSystemWorkspace.ts
 
 import {
+    lstat,
     mkdir,
     open,
+    realpath,
     rmdir,
     readFile,
     stat,
@@ -15,10 +17,11 @@ import type { Workspace, WorkspaceResult } from "./types.js";
 import type { FileEdit } from "../editor/types.js";
 
 export class FileSystemWorkspace implements Workspace {
+    constructor(private readonly root: string) {}
     async apply(
         edits: readonly FileEdit[],
     ): Promise<WorkspaceResult> {
-        await validateEdits(edits);
+        await validateEdits(this.root,edits);
 
         const applied: AppliedEdit[] = [];
         let current: AppliedEdit | undefined;
@@ -44,20 +47,26 @@ export class FileSystemWorkspace implements Workspace {
                 applied.push(current);
                 current = undefined;
             }
+        
         } catch (error) {
-            const rollbacks = await Promise.allSettled(
-                [...applied, ...(current ? [current] : [])]
-                    .reverse()
-                    .map(rollback),
-            );
+            const rollbackErrors: unknown[] = [];
 
-            const rollbackFailure = rollbacks.find(
-                (rollback) => rollback.status === "rejected",
-            );
+            const pending = [
+                ...applied,
+                ...(current ? [current] : []),
+            ].reverse();
 
-            if (rollbackFailure?.status === "rejected") {
+            for (const item of pending) {
+                try {
+                    await rollback(item);
+                } catch (rollbackError) {
+                    rollbackErrors.push(rollbackError);
+                }
+            }
+
+            if (rollbackErrors.length > 0) {
                 throw new AggregateError(
-                    [error, rollbackFailure.reason],
+                    [error, ...rollbackErrors],
                     "Failed to apply edits and roll back the workspace.",
                 );
             }
@@ -72,8 +81,10 @@ export class FileSystemWorkspace implements Workspace {
 }
 
 async function validateEdits(
+    rootPath: string,
     edits: readonly FileEdit[],
 ): Promise<void> {
+    const root = await realpath(rootPath);
     const paths = new Map<string, FileEdit>();
 
     for (const edit of edits) {
@@ -83,20 +94,31 @@ async function validateEdits(
 
         const resolved = path.resolve(edit.path);
 
-        if (paths.has(resolved)) {
+        if (!isPathInside(root, resolved)) {
+            throw new Error(`File edit path is outside the project: ${edit.path}`);
+        }
+
+        const realPath = await resolveRealPath(resolved);
+
+        if (!isPathInside(root, realPath)) {
+            throw new Error(`File edit path escapes the project through a symlink: ${edit.path}`);
+        }
+
+        if (paths.has(realPath)) {
             throw new Error(`Duplicate file edit path: ${edit.path}`);
         }
 
-        paths.set(resolved, edit);
+        paths.set(realPath, edit);
     }
 
     for (const [createdPath, edit] of paths) {
-        if (!edit.create) {
-            continue;
-        }
+        if (!edit.create) continue;
 
         for (const otherPath of paths.keys()) {
-            if (otherPath !== createdPath && isNestedPath(createdPath, otherPath)) {
+            if (
+                otherPath !== createdPath &&
+                isNestedPath(createdPath, otherPath)
+            ) {
                 throw new Error(
                     `File edit path is nested inside a created file: ${otherPath}`,
                 );
@@ -115,6 +137,50 @@ async function validateEdits(
                 }
             }),
     );
+}
+
+function isPathInside(root: string, target: string): boolean {
+    const relative = path.relative(root, target);
+
+    return relative === "" ||
+        (!relative.startsWith(`..${path.sep}`) &&
+            relative !== ".." &&
+            !path.isAbsolute(relative));
+}
+
+async function resolveRealPath(filePath: string): Promise<string> {
+    let current = filePath;
+    const remaining: string[] = [];
+
+    while (true) {
+        try {
+            return path.join(
+                await realpath(current),
+                ...remaining.reverse(),
+            );
+        } catch (error) {
+            if (!isError(error, "ENOENT")) throw error;
+        }
+
+        try {
+            const entry = await lstat(current);
+
+            if (entry.isSymbolicLink()) {
+                throw new Error(`Cannot resolve symbolic link: ${current}`);
+            }
+        } catch (error) {
+            if (!isError(error, "ENOENT")) throw error;
+        }
+
+        const parent = path.dirname(current);
+
+        if (parent === current) {
+            throw new Error(`Cannot resolve file path: ${filePath}`);
+        }
+
+        remaining.push(path.basename(current));
+        current = parent;
+    }
 }
 
 function isNestedPath(

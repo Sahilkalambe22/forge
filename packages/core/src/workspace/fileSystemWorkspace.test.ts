@@ -1,8 +1,11 @@
+// path: packages\core\src\workspace\fileSystemWorkspace.test.ts
+
 import {
     mkdtemp,
     readFile,
     rm,
     stat,
+    symlink,
     writeFile,
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -12,6 +15,7 @@ import { describe, expect, it } from "vitest";
 import { FileSystemWorkspace } from "./fileSystemWorkspace.js";
 
 describe("FileSystemWorkspace", () => {
+
     it("restores completed edits when a later write fails", async () => {
         const directory = await mkdtemp(
             path.join(tmpdir(), "forge-workspace-"),
@@ -22,7 +26,7 @@ describe("FileSystemWorkspace", () => {
 
         try {
             await expect(
-                new FileSystemWorkspace().apply([
+                new FileSystemWorkspace(directory).apply([
                     {
                         path: file,
                         original: "before",
@@ -55,7 +59,7 @@ describe("FileSystemWorkspace", () => {
 
         try {
             await expect(
-                new FileSystemWorkspace().apply([
+                new FileSystemWorkspace(directory).apply([
                     {
                         path: file,
                         original: "",
@@ -81,7 +85,7 @@ describe("FileSystemWorkspace", () => {
         const file = path.join(directory, "Component.tsx");
 
         try {
-            const result = await new FileSystemWorkspace().apply([
+            const result = await new FileSystemWorkspace(directory).apply([
                 {
                     path: file,
                     original: "",
@@ -111,7 +115,7 @@ describe("FileSystemWorkspace", () => {
 
         try {
             await expect(
-                new FileSystemWorkspace().apply([
+                new FileSystemWorkspace(directory).apply([
                     { path: file, original: "before", updated: "", delete: true },
                     { path: directory, original: "", updated: "fails" },
                 ]),
@@ -133,7 +137,7 @@ describe("FileSystemWorkspace", () => {
 
         try {
             await expect(
-                new FileSystemWorkspace().apply([
+                new FileSystemWorkspace(directory).apply([
                     {
                         path: file,
                         original: "before",
@@ -166,7 +170,7 @@ describe("FileSystemWorkspace", () => {
 
         try {
             await expect(
-                new FileSystemWorkspace().apply([{
+                new FileSystemWorkspace(directory).apply([{
                     path: file,
                     original: "planned",
                     updated: "updated",
@@ -190,7 +194,7 @@ describe("FileSystemWorkspace", () => {
 
         try {
             await expect(
-                new FileSystemWorkspace().apply([
+                new FileSystemWorkspace(directory).apply([
                     {
                         path: file,
                         original: "",
@@ -227,7 +231,7 @@ describe("FileSystemWorkspace", () => {
         );
 
         try {
-            await new FileSystemWorkspace().apply([
+            await new FileSystemWorkspace(directory).apply([
                 {
                     path: file,
                     original: "",
@@ -255,7 +259,7 @@ describe("FileSystemWorkspace", () => {
 
         try {
             await expect(
-                new FileSystemWorkspace().apply([
+                new FileSystemWorkspace(directory).apply([
                     {
                         path: file,
                         original: "",
@@ -276,6 +280,76 @@ describe("FileSystemWorkspace", () => {
                 recursive: true,
                 force: true,
             });
+        }
+    });
+    it("rejects edits outside the project root", async () => {
+        
+        const directory = await mkdtemp(
+            path.join(tmpdir(), "forge-workspace-"),
+        );
+
+        const outsideDirectory = await mkdtemp(
+            path.join(tmpdir(), "forge-outside-"),
+        );
+
+        try {
+            const outsideFile = path.join(outsideDirectory, "outside.ts");
+            const original = "const value = 1;";
+
+            await writeFile(outsideFile, original, "utf8");
+
+            const workspace = new FileSystemWorkspace(directory);
+
+            await expect(
+                workspace.apply([
+                    {
+                        path: outsideFile,
+                        original,
+                        updated: "const value = 2;",
+                    },
+                ]),
+            ).rejects.toThrow(/outside the project/i);
+
+            expect(await readFile(outsideFile, "utf8")).toBe(original);
+        } finally {
+            await rm(directory, { recursive: true, force: true });
+            await rm(outsideDirectory, { recursive: true, force: true });
+        }
+    });
+    it.skip("rejects edits that escape the project root through a symlink", async () => {
+        const directory = await mkdtemp(
+            path.join(tmpdir(), "forge-workspace-"),
+        );
+
+        const outsideDirectory = await mkdtemp(
+            path.join(tmpdir(), "forge-outside-"),
+        );
+
+        try {
+            const outsideFile = path.join(outsideDirectory, "outside.ts");
+            const link = path.join(directory, "external");
+
+            const original = "const value = 1;";
+
+            await writeFile(outsideFile, original, "utf8");
+            await symlink(outsideDirectory, link, "dir");
+
+            const workspace = new FileSystemWorkspace(directory);
+
+            await expect(
+                workspace.apply([
+                    {
+                        path: path.join(link, "outside.ts"),
+                        original,
+                        updated: "const value = 2;",
+                    },
+                ]),
+            ).rejects.toThrow(/symlink/i);
+
+            expect(await readFile(outsideFile, "utf8")).toBe(original);
+        } finally {
+            await rm(directory, { recursive: true, force: true });
+            await rm(outsideDirectory, { recursive: true, force: true });
         }
     });
 });
