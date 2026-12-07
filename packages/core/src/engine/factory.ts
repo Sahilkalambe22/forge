@@ -20,7 +20,7 @@ import { AnalyzerRunner } from "../analyzer/index.js";
 export function createEngine(
     repository: Repository,
     registry: ExtensionRegistry,
-    workspace: Workspace = new FileSystemWorkspace(),
+    workspace: Workspace = new FileSystemWorkspace(repository.project.root),
 ): ForgeEngine {
     const resolver =
         new Resolver(
