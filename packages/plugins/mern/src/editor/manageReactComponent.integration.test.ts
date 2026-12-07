@@ -234,4 +234,80 @@ describe("React component management integration", () => {
         expect(components).toHaveLength(0);
     });
 
+
+    it("updates re-export paths when moving a component", async () => {
+        projectRoot = await mkdtemp(
+            path.join(tmpdir(), "forge-move-reexport-"),
+        );
+
+        const componentsDirectory = path.join(
+            projectRoot,
+            "src",
+            "components",
+        );
+
+        await mkdir(componentsDirectory, { recursive: true });
+
+        await writeFile(
+            path.join(projectRoot, "package.json"),
+            JSON.stringify({
+                name: "forge-move-reexport-test",
+                version: "1.0.0",
+                dependencies: {
+                    react: "^19.0.0",
+                },
+            }),
+        );
+
+        const sourcePath = path.join(
+            componentsDirectory,
+            "Card.tsx",
+        );
+
+        const indexPath = path.join(
+            projectRoot,
+            "src",
+            "index.ts",
+        );
+
+        await writeFile(
+            sourcePath,
+            "export default function Card() { return <div />; }\n",
+        );
+
+        await writeFile(
+            indexPath,
+            'export { default as Card } from "./components/Card";\n',
+        );
+
+        const engine = await createForgeEngine(
+            projectRoot,
+            [mernPlugin],
+        );
+
+        const result = await engine.run({
+            intent: "move",
+            target: {
+                type: "component",
+                name: "Card",
+            },
+            parameters: {
+                destination: "src/ui",
+            },
+        });
+
+        expect(result.success).toBe(true);
+
+        const applied = await engine.apply(result);
+
+        expect(applied.workspace.applied).toBe(3);
+
+        const updatedIndex = await readFile(indexPath, "utf8");
+
+        expect(updatedIndex).toContain(
+            'export { default as Card } from "./ui/Card";',
+        );
+    });
+
+
 });

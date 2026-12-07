@@ -72,17 +72,21 @@ describe("manageExpressRouteExecutor", () => {
     it("supports only Express route updates", () => {
         expect(
             manageExpressRouteExecutor.supports(
+                createContext(source),
                 updateOperation({ path: "/customers" }),
             ),
         ).toBe(true);
 
         expect(
-            manageExpressRouteExecutor.supports({
+        manageExpressRouteExecutor.supports(
+            createContext(source),
+            {
                 kind: "update",
                 entityId: entity.id,
                 data: { type: "react-component-prop" },
-            }),
-        ).toBe(false);
+            },
+        ),
+    ).toBe(false);
     });
 
     it("updates the route path", () => {

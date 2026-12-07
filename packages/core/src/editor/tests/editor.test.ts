@@ -1,3 +1,5 @@
+// path: packages\core\src\editor\tests\editor.test.ts
+
 import { describe, expect, it } from "vitest";
 
 import type { RepositoryIntelligence } from "../../intelligence/index.js";
@@ -16,7 +18,7 @@ describe("Editor", () => {
         const intelligence = {} as RepositoryIntelligence;
 
         executors.register({
-            supports(operation) {
+            supports(_context, operation) {
                 return operation.kind === "create";
             },
 

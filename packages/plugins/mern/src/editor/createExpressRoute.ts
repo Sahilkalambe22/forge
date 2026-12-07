@@ -1,3 +1,5 @@
+// path: packages\plugins\mern\src\editor\createExpressRoute.ts
+
 import path from "node:path";
 
 import type { EditResult } from "../../../../core/src/editor/types.js";
@@ -24,7 +26,7 @@ export function createExpressRouteOperation(
 }
 
 export const createExpressRouteExecutor: ExecutorExtension = {
-    supports(operation: Operation): boolean {
+    supports(_context, operation: Operation): boolean {
         return operation.kind === "create" &&
             operation.data.type === "express-route";
     },

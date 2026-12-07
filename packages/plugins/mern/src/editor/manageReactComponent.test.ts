@@ -1,7 +1,5 @@
 // path: packages\plugins\mern\src\editor\manageReactComponent.test.ts
 
-
-
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 
@@ -39,6 +37,11 @@ function createContext(
         entityUnused?: boolean;
         fileUnused?: boolean;
         destinationExists?: boolean;
+        resolvedEntity?: {
+            id: string;
+            type: string;
+            name: string;
+        };
     } = {},
 ): ExecutionContext {
     const files = [source, ...otherFiles];
@@ -48,7 +51,7 @@ function createContext(
         resolver: {
             resolveEntity: () => ({
                 node: source,
-                entity,
+                entity: options.resolvedEntity ?? entity,
                 symbol: null,
             }),
         } as unknown as ExecutionContext["resolver"],
@@ -82,6 +85,59 @@ function operation(
 }
 
 describe("manageReactComponentExecutor", () => {
+    describe("supports", () => {
+        it("supports moving React components", () => {
+            const source = createNode(
+                sourcePath,
+                "export default function Card() { return <div />; }\n",
+            );
+
+            expect(
+                manageReactComponentExecutor.supports(
+                    createContext(source),
+                    operation("move", { destination: "src/ui" }),
+                ),
+            ).toBe(true);
+        });
+
+        it("rejects moving Express routes", () => {
+            const source = createNode(sourcePath, "");
+
+            const context = createContext(source, [], {
+                resolvedEntity: {
+                    id: "route-1",
+                    type: "route",
+                    name: "GET /users",
+                },
+            });
+
+            expect(
+                manageReactComponentExecutor.supports(
+                    context,
+                    operation("move"),
+                ),
+            ).toBe(false);
+        });
+
+        it("rejects deleting Express routes", () => {
+            const source = createNode(sourcePath, "");
+
+            const context = createContext(source, [], {
+                resolvedEntity: {
+                    id: "route-1",
+                    type: "route",
+                    name: "GET /users",
+                },
+            });
+
+            expect(
+                manageReactComponentExecutor.supports(
+                    context,
+                    operation("delete"),
+                ),
+            ).toBe(false);
+        });
+    });
     describe("update", () => {
         it("adds a typed prop to an existing Props interface", () => {
             const source = createNode(

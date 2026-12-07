@@ -40,6 +40,7 @@ export function createReactComponentOperation(
 
 export const createReactComponentExecutor: ExecutorExtension = {
     supports(
+        _context,
         operation: Operation,
     ): boolean {
         return isCreateReactComponentOperation(operation);

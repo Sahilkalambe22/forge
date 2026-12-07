@@ -16,8 +16,9 @@ export function createMongooseModelOperation(
 }
 
 export const createMongooseModelExecutor: ExecutorExtension = {
-    supports(operation: Operation): boolean {
-        return operation.kind === "create" && operation.data.type === "mongoose-model";
+    supports(_context, operation: Operation): boolean {
+        return operation.kind === "create" &&
+            operation.data.type === "mongoose-model";
     },
 
     execute(context, operation): EditResult {

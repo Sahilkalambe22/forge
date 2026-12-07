@@ -9,6 +9,7 @@ import type { EditResult } from "../../../../core/src/editor/types.js";
 import type { ExecutorExtension } from "../../../../core/src/pluginManager/extensions/index.js";
 import type { Operation, UpdateOperation } from "../../../../core/src/operations/index.js";
 import type { ExpressRouteEntity } from "../entities/route.js";
+import type { ExecutionContext } from "../../../../core/src/editor/index.js";
 
 import { parseBabelAst } from "../../../../core/src/parser/ast/index.js";
 import { isExpressRouteCall } from "../parser/express/helpers.js";
@@ -24,9 +25,22 @@ const HTTP_METHODS = new Set([
 const IDENTIFIER_PATTERN = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
 
 export const manageExpressRouteExecutor: ExecutorExtension = {
-    supports(operation: Operation): boolean {
-        return operation.kind === "update" &&
-            operation.data.type === "express-route";
+    supports(
+        context: ExecutionContext,
+        operation: Operation,
+    ): boolean {
+        if (
+            operation.kind !== "update" ||
+            operation.data.type !== "express-route"
+        ) {
+            return false;
+        }
+
+        const resolved = context.resolver.resolveEntity(
+            operation.entityId,
+        );
+
+        return resolved?.entity.type === "route";
     },
 
     execute(context, operation): EditResult {

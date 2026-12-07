@@ -8,6 +8,8 @@ import { parseBabelAst } from "../../../../core/src/parser/ast/index.js";
 import type { EditResult } from "../../../../core/src/editor/types.js";
 import type { ExecutorExtension } from "../../../../core/src/pluginManager/extensions/index.js";
 import type { DeleteOperation, MoveOperation, Operation, UpdateOperation } from "../../../../core/src/operations/index.js";
+import type { ExecutionContext } from "../../../../core/src/editor/index.js";
+
 
 function parseComponentAst(source: string): t.File {
     return parse(source, {
@@ -20,14 +22,31 @@ function parseComponentAst(source: string): t.File {
 }
 
 export const manageReactComponentExecutor: ExecutorExtension = {
-    supports(operation: Operation): boolean {
-            if (operation.kind === "update") {
-                return operation.data.type === "react-component-prop";
-            }
+    supports(
+        context: ExecutionContext,
+        operation: Operation,
+    ): boolean {
+        if (
+            operation.kind !== "update" &&
+            operation.kind !== "move" &&
+            operation.kind !== "delete"
+        ) {
+            return false;
+        }
 
-            return operation.kind === "move" ||
-                operation.kind === "delete";
-        },
+        if (
+            operation.kind === "update" &&
+            operation.data.type !== "react-component-prop"
+        ) {
+            return false;
+        }
+
+        const resolved = context.resolver.resolveEntity(
+            operation.entityId,
+        );
+
+        return resolved?.entity.type === "component";
+    },
 
     execute(context, operation): EditResult {
         if (operation.kind === "update") {
@@ -208,21 +227,45 @@ function moveComponent(
         if (node.document.file.path === sourcePath) {
             continue;
         }
-
-        const matchingImports = node.document.imports.filter(
-            (item) => resolvesTo(item.source, node.document.file.path, sourcePath),
+        const hasMatchingImport = node.document.imports.some(
+            (item) => resolvesTo(
+                item.source,
+                node.document.file.path,
+                sourcePath,
+            ),
         );
 
-        if (matchingImports.length === 0) {
+        const hasMatchingExport = (node.document.exports ?? []).some(
+            (item) => item.source && resolvesTo(
+                item.source,
+                node.document.file.path,
+                sourcePath,
+            ),
+        );
+
+        if (!hasMatchingImport && !hasMatchingExport) {
             continue;
         }
 
         const ast = parseComponentAst(node.document.content);
 
         for (const statement of ast.program.body) {
-            if (t.isImportDeclaration(statement) &&
-                resolvesTo(statement.source.value, node.document.file.path, sourcePath)) {
-                statement.source.value = importSpecifier(
+            const moduleSource =
+                t.isImportDeclaration(statement) ||
+                t.isExportAllDeclaration(statement) ||
+                t.isExportNamedDeclaration(statement)
+                    ? statement.source
+                    : null;
+
+            if (
+                moduleSource &&
+                resolvesTo(
+                    moduleSource.value,
+                    node.document.file.path,
+                    sourcePath,
+                )
+            ) {
+                moduleSource.value = importSpecifier(
                     node.document.file.path,
                     destinationPath,
                 );
@@ -236,17 +279,21 @@ function moveComponent(
         });
     }
 
-    edits.push({
-        path: destinationPath,
-        original: "",
-        updated: resolved.node.document.content,
-        create: true,
-    }, {
-        path: sourcePath,
-        original: resolved.node.document.content,
-        updated: "",
-        delete: true,
-    });
+
+        edits.push(
+        {
+            path: destinationPath,
+            original: "",
+            updated: resolved.node.document.content,
+            create: true,
+        },
+        {
+            path: sourcePath,
+            original: resolved.node.document.content,
+            updated: "",
+            delete: true,
+        },
+    );
 
     return success(edits);
 }

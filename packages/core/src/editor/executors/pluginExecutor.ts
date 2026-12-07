@@ -13,7 +13,10 @@ export class PluginExecutor implements Executor {
     supports(
         operation: Operation,
     ): boolean {
-        return this.extension.supports(operation);
+        return this.extension.supports(
+            this.context,
+            operation,
+        );
     }
 
     execute(
