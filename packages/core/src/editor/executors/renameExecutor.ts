@@ -14,6 +14,45 @@ import type {
 } from "../context.js";
 import type { EditResult } from "../types.js";
 import type { Executor } from "./executor.js";
+import { traverse } from "../../parser/ast/index.js";
+import type { CodeSymbol } from "../../symbols/index.js";
+
+function hasSameScopeCollision(
+    ast: Parameters<typeof traverse>[0],
+    symbol: CodeSymbol,
+    newName: string,
+): boolean {
+    let collision = false;
+
+    traverse(ast, {
+        Identifier(path) {
+            const location = path.node.loc;
+
+            if (
+                !location ||
+                location.start.line !== symbol.location.start.line ||
+                location.start.column !== symbol.location.start.column
+            ) {
+                return;
+            }
+
+            const binding = path.scope.getBinding(symbol.name);
+
+            if (!binding) {
+                return;
+            }
+
+            collision = Boolean(
+                binding.scope.bindings[newName] &&
+                binding.scope.bindings[newName] !== binding,
+            );
+
+            path.stop();
+        },
+    });
+
+    return collision;
+}
 
 export class RenameExecutor implements Executor {
 
@@ -47,6 +86,19 @@ export class RenameExecutor implements Executor {
         if (!resolved) {
             return this.failure(
                 `Unable to resolve entity: ${rename.entityId}`,
+            );
+        }
+
+        if (
+            resolved.symbol &&
+            hasSameScopeCollision(
+                resolved.node.document.ast,
+                resolved.symbol,
+                rename.data.newName,
+            )
+        ) {
+            return this.failure(
+                `Cannot rename "${resolved.symbol.name}" to "${rename.data.newName}": target already exists in the same scope.`,
             );
         }
 
