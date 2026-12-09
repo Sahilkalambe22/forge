@@ -19,7 +19,7 @@ import {
     manageExpressRoutePlanner,
     manageReactComponentPlanner,
 } from "./planner/index.js";
-import { renameExpressRoute } from "./editor/index.js";
+import { renameExpressRoute, manageMongooseModelExecutor } from "./editor/index.js";
 
 export const mernPlugin: ForgePlugin = {
 
@@ -99,6 +99,9 @@ export const mernPlugin: ForgePlugin = {
 
         context.registerExecutor(
             manageExpressRouteExecutor,
+        );
+        context.registerExecutor(
+            manageMongooseModelExecutor,
         );
     },
 
