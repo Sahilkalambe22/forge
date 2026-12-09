@@ -314,4 +314,58 @@ describe("renameSymbol", () => {
             "",
         ].join("\n"));
     });
+    it("renames an exported function declaration", () => {
+        const source = [
+            "export function App() {",
+            "    return null;",
+            "}",
+            "",
+        ].join("\n");
+
+        const document: Document = {
+            file: {
+                path: "/project/App.tsx",
+                relativePath: "App.tsx",
+                extension: ".tsx",
+                size: source.length,
+            },
+            content: source,
+            language: "tsx",
+        };
+
+        const parsed = parseDocument(document);
+
+        if (!parsed) {
+            throw new Error("Failed to parse test document.");
+        }
+
+        let location: CodeSymbol["location"] | undefined;
+
+        traverse(parsed.ast, {
+            FunctionDeclaration(path) {
+                if (path.node.id?.name === "App") {
+                    location = path.node.id.loc ?? undefined;
+                }
+            },
+        });
+
+        if (!location) {
+            throw new Error("Could not find App declaration.");
+        }
+
+        const symbol: CodeSymbol = {
+            id: "App",
+            name: "App",
+            kind: "function",
+            exported: true,
+            defaultExport: false,
+            location,
+        };
+
+        const result = renameSymbol(parsed, symbol, [], "AppTest");
+
+        expect(result.updated).toBe(
+            source.replace("function App()", "function AppTest()"),
+        );
+    });
 });

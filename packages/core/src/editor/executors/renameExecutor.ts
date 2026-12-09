@@ -1,5 +1,8 @@
 // path: packages/core/src/editor/executors/renameExecutor.ts
 
+
+import * as t from "@babel/types";
+
 import type {
     Operation,
     RenameOperation,
@@ -23,10 +26,15 @@ export class RenameExecutor implements Executor {
     }
 
     execute(operation: Operation): EditResult {
-
         if (operation.kind !== "rename") {
             throw new Error(
                 "RenameExecutor received an unsupported operation.",
+            );
+        }
+
+        if (!t.isValidIdentifier(operation.data.newName)) {
+            return this.failure(
+                `Invalid rename target: "${operation.data.newName}".`,
             );
         }
 
@@ -49,7 +57,9 @@ export class RenameExecutor implements Executor {
             entity: resolved.entity,
         };
 
-        const handler = this.context.renameHandlers.get( resolved.entity.type );
+        const handler = this.context.renameHandlers.get(
+            resolved.entity.type,
+        );
 
         if (!handler) {
             return this.failure(
@@ -60,9 +70,7 @@ export class RenameExecutor implements Executor {
         return handler(executionContext, rename);
     }
 
-    private failure(
-        diagnostic: string,
-    ): EditResult {
+    private failure(diagnostic: string): EditResult {
         return {
             success: false,
             edits: [],
