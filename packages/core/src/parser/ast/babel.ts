@@ -1,21 +1,31 @@
 // path: packages/core/src/parser/ast/babel.ts
 
-import { parse, type ParseResult } from "@babel/parser";
+
+import { parse } from "@babel/parser";
 import type { File } from "@babel/types";
+import { parse as recastParse } from "recast";
 
 import type { Document } from "../types.js";
 
-export function parseBabelAst(code: string): ParseResult<File> {
-  return parse(code, {
-    sourceType: "module",
-    plugins: [
-      "jsx",
-      "typescript",
-    ],
-    errorRecovery: true,
-    allowImportExportEverywhere: false,
-    tokens: true,
-  });
+const babelParser = {
+    parse(source: string) {
+        return parse(source, {
+            sourceType: "module",
+            plugins: [
+                "jsx",
+                "typescript",
+            ],
+            errorRecovery: true,
+            allowImportExportEverywhere: false,
+            tokens: true,
+        });
+    },
+};
+
+export function parseBabelAst(code: string): File {
+    return recastParse(code, {
+        parser: babelParser,
+    }) as File;
 }
 
 export function parseAst(

@@ -197,6 +197,6 @@ export function renameSymbol(
   return {
     path: document.file.path,
     original: document.content,
-    updated: generateCode(document.ast),
+    updated: generateCode(document.ast, document.content),
   };
 }
