@@ -1,6 +1,7 @@
 // packages/core/src/engine/engine.ts
 
 
+
 import { Editor } from "../editor/index.js";
 import type {
     EditResult,
@@ -16,8 +17,7 @@ import type {
 import type { Workspace } from "../workspace/index.js";
 import type { EngineResult } from "./types.js";
 import type { RepositoryIntelligence } from "../intelligence/index.js";
-import type { AnalyzerRunner } from "../analyzer/index.js";
-import type { AnalysisResult } from "../analyzer/index.js";
+import type { AnalyzerRunner, AnalysisResult } from "../analyzer/index.js";
 
 export class ForgeEngine {
     private synchronized = true;
@@ -30,14 +30,28 @@ export class ForgeEngine {
         private editor: Editor,
         private readonly workspace: Workspace,
         private readonly refresh: () => Promise<ForgeEngine>,
-    ) {}
+    ) { }
 
     private assertSynchronized(): void {
         if (!this.synchronized) {
             throw new Error(
-                "Repository state is stale. Rebuild the Forge engine before continuing.",
+                "Repository state is stale. Call refreshRepository() before continuing.",
             );
         }
+    }
+
+    private adopt(refreshed: ForgeEngine): void {
+        this.repository = refreshed.repository;
+        this.intelligence = refreshed.intelligence;
+        this.planner = refreshed.planner;
+        this.analyzerRunner = refreshed.analyzerRunner;
+        this.editor = refreshed.editor;
+        this.synchronized = true;
+    }
+
+    async refreshRepository(): Promise<void> {
+        const refreshed = await this.refresh();
+        this.adopt(refreshed);
     }
 
     plan(task: PlannerTask): PlannerResult {
@@ -84,6 +98,7 @@ export class ForgeEngine {
         };
     }
 
+
     async apply(result: EngineResult): Promise<EngineResult> {
         this.assertSynchronized();
 
@@ -91,18 +106,34 @@ export class ForgeEngine {
             return result;
         }
 
-        const workspaceResult = await this.workspace.apply(
-            result.edits,
-        );
+        if (result.edits.length === 0) {
+            return {
+                ...result,
+                workspace: { applied: 0 },
+            };
+        }
+
+        let workspaceResult;
 
         try {
-            const refreshed = await this.refresh();
+            workspaceResult = await this.workspace.apply(result.edits);
+        } catch (workspaceError) {
+            try {
+                await this.refreshRepository();
+            } catch (refreshError) {
+                this.synchronized = false;
 
-            this.repository = refreshed.repository;
-            this.intelligence = refreshed.intelligence;
-            this.planner = refreshed.planner;
-            this.analyzerRunner = refreshed.analyzerRunner;
-            this.editor = refreshed.editor;
+                throw new AggregateError(
+                    [workspaceError, refreshError],
+                    "Workspace apply failed and repository refresh also failed.",
+                );
+            }
+
+            throw workspaceError;
+        }
+
+        try {
+            await this.refreshRepository();
 
             return {
                 ...result,

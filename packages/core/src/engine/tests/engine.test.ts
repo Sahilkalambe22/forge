@@ -102,4 +102,228 @@ describe("ForgeEngine", () => {
         expect(result.workspace.applied).toBe(0);
         expect(apply).not.toHaveBeenCalled();
     });
+
+    it("skips workspace and repository refresh when there are no edits", async () => {
+        let engine: ForgeEngine;
+
+        const apply = vi.fn(async () => ({ applied: 0 }));
+        const refresh = vi.fn(async () => engine);
+
+        engine = new ForgeEngine(
+            {} as Repository,
+            {} as RepositoryIntelligence,
+            {} as Planner,
+            {} as AnalyzerRunner,
+            {} as Editor,
+            { apply },
+            refresh,
+        );
+
+        const result = await engine.apply({
+            success: true,
+            operations: [],
+            edits: [],
+            diagnostics: [],
+            workspace: { applied: 0 },
+        });
+
+        expect(result.success).toBe(true);
+        expect(result.workspace.applied).toBe(0);
+        expect(apply).not.toHaveBeenCalled();
+        expect(refresh).not.toHaveBeenCalled();
+    });
+
+    it("adopts the refreshed repository after applying edits", async () => {
+        const updatedRepository = {} as Repository;
+        const updatedIntelligence = {} as RepositoryIntelligence;
+
+        let refreshedEngine!: ForgeEngine;
+
+        refreshedEngine = new ForgeEngine(
+            updatedRepository,
+            updatedIntelligence,
+            {} as Planner,
+            {} as AnalyzerRunner,
+            {} as Editor,
+            { apply: vi.fn(async () => ({ applied: 1 })) },
+            async () => refreshedEngine,
+        );
+
+        let engine!: ForgeEngine;
+
+        engine = new ForgeEngine(
+            {} as Repository,
+            {} as RepositoryIntelligence,
+            {} as Planner,
+            {} as AnalyzerRunner,
+            {} as Editor,
+            { apply: vi.fn(async () => ({ applied: 1 })) },
+            async () => refreshedEngine,
+        );
+
+        const result = await engine.apply({
+            success: true,
+            operations: [],
+            edits: [{
+                path: "src/App.tsx",
+                original: "old",
+                updated: "new",
+            }],
+            diagnostics: [],
+            workspace: { applied: 0 },
+        });
+
+        expect(result.success).toBe(true);
+        expect(engine.repository).toBe(updatedRepository);
+        expect(engine.intelligence).toBe(updatedIntelligence);
+    });
+
+    it("recovers synchronization after a failed refresh", async () => {
+        const planner = {
+            plan: vi.fn().mockReturnValue([]),
+        } as unknown as Planner;
+
+        let refreshedEngine!: ForgeEngine;
+
+        refreshedEngine = new ForgeEngine(
+            {} as Repository,
+            {} as RepositoryIntelligence,
+            planner,
+            {} as AnalyzerRunner,
+            {} as Editor,
+            { apply: vi.fn(async () => ({ applied: 1 })) },
+            async () => refreshedEngine,
+        );
+
+        const refresh = vi.fn()
+            .mockRejectedValueOnce(new Error("Temporary refresh failure"))
+            .mockResolvedValueOnce(refreshedEngine);
+
+        const engine = new ForgeEngine(
+            {} as Repository,
+            {} as RepositoryIntelligence,
+            planner,
+            {} as AnalyzerRunner,
+            {} as Editor,
+            { apply: vi.fn(async () => ({ applied: 1 })) },
+            refresh,
+        );
+
+        const result = await engine.apply({
+            success: true,
+            operations: [],
+            edits: [{
+                path: "src/App.tsx",
+                original: "old",
+                updated: "new",
+            }],
+            diagnostics: [],
+            workspace: { applied: 0 },
+        });
+
+        expect(result.success).toBe(false);
+        expect(result.diagnostics[0]).toContain(
+            "repository refresh failed",
+        );
+
+        expect(() => engine.plan({} as PlannerTask)).toThrow(
+            "Repository state is stale",
+        );
+
+        await engine.refreshRepository();
+
+        expect(engine.plan({} as PlannerTask)).toEqual([]);
+        expect(refresh).toHaveBeenCalledTimes(2);
+    });
+
+    it("refreshes the repository after a workspace failure", async () => {
+        const planner = {
+            plan: vi.fn().mockReturnValue([]),
+        } as unknown as Planner;
+
+        let refreshedEngine!: ForgeEngine;
+
+        refreshedEngine = new ForgeEngine(
+            {} as Repository,
+            {} as RepositoryIntelligence,
+            planner,
+            {} as AnalyzerRunner,
+            {} as Editor,
+            { apply: vi.fn(async () => ({ applied: 0 })) },
+            async () => refreshedEngine,
+        );
+
+        const workspaceError = new Error("Workspace apply failed");
+
+        const engine = new ForgeEngine(
+            {} as Repository,
+            {} as RepositoryIntelligence,
+            planner,
+            {} as AnalyzerRunner,
+            {} as Editor,
+            {
+                apply: vi.fn(async () => {
+                    throw workspaceError;
+                }),
+            },
+            async () => refreshedEngine,
+        );
+
+        await expect(
+            engine.apply({
+                success: true,
+                operations: [],
+                edits: [{
+                    path: "src/App.tsx",
+                    original: "old",
+                    updated: "new",
+                }],
+                diagnostics: [],
+                workspace: { applied: 0 },
+            }),
+        ).rejects.toBe(workspaceError);
+
+        expect(engine.repository).toBe(refreshedEngine.repository);
+        expect(engine.plan({} as PlannerTask)).toEqual([]);
+    });
+
+    it("marks the engine stale when workspace and refresh both fail", async () => {
+        const planner = {
+            plan: vi.fn().mockReturnValue([]),
+        } as unknown as Planner;
+
+        const engine = new ForgeEngine(
+            {} as Repository,
+            {} as RepositoryIntelligence,
+            planner,
+            {} as AnalyzerRunner,
+            {} as Editor,
+            {
+                apply: vi.fn(async () => {
+                    throw new Error("Workspace apply failed");
+                }),
+            },
+            async () => {
+                throw new Error("Repository refresh failed");
+            },
+        );
+
+        await expect(
+            engine.apply({
+                success: true,
+                operations: [],
+                edits: [{
+                    path: "src/App.tsx",
+                    original: "old",
+                    updated: "new",
+                }],
+                diagnostics: [],
+                workspace: { applied: 0 },
+            }),
+        ).rejects.toBeInstanceOf(AggregateError);
+
+        expect(() => engine.plan({} as PlannerTask)).toThrow(
+            "Repository state is stale",
+        );
+    });
 });
