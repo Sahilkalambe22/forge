@@ -18,13 +18,16 @@ describe("ForgeEngine", () => {
 
         const workspace: Workspace = { apply };
 
-        const engine = new ForgeEngine(
+        let engine: ForgeEngine;
+
+        engine = new ForgeEngine(
             {} as Repository,
             {} as RepositoryIntelligence,
             {} as Planner,
             {} as AnalyzerRunner,
             {} as Editor,
             workspace,
+            async () => engine,
         );
 
         const operation: RenameOperation = {
@@ -64,14 +67,17 @@ describe("ForgeEngine", () => {
         const apply = vi.fn(async (edits: readonly FileEdit[]) => ({
             applied: edits.length,
         }));
+        const workspace: Workspace = { apply };
+        let engine: ForgeEngine;
 
-        const engine = new ForgeEngine(
+        engine = new ForgeEngine(
             {} as Repository,
             {} as RepositoryIntelligence,
             {} as Planner,
             {} as AnalyzerRunner,
             {} as Editor,
-            { apply },
+            workspace,
+            async () => engine,
         );
 
         vi.spyOn(engine, "plan").mockReturnValue([

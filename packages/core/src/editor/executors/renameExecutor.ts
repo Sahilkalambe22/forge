@@ -55,10 +55,9 @@ function hasSameScopeCollision(
 }
 
 export class RenameExecutor implements Executor {
-
     constructor(
         private readonly context: ExecutionContext,
-    ) { }
+    ) {}
 
     supports(operation: Operation): boolean {
         return operation.kind === "rename";
@@ -71,12 +70,6 @@ export class RenameExecutor implements Executor {
             );
         }
 
-        if (!t.isValidIdentifier(operation.data.newName)) {
-            return this.failure(
-                `Invalid rename target: "${operation.data.newName}".`,
-            );
-        }
-
         const rename: RenameOperation = operation;
 
         const resolved = this.context.resolver.resolveEntity(
@@ -86,6 +79,17 @@ export class RenameExecutor implements Executor {
         if (!resolved) {
             return this.failure(
                 `Unable to resolve entity: ${rename.entityId}`,
+            );
+        }
+
+        // JavaScript identifier validation applies to symbol-based
+        // component renames, not entity-specific names such as route paths.
+        if (
+            resolved.entity.type === "component" &&
+            !t.isValidIdentifier(rename.data.newName)
+        ) {
+            return this.failure(
+                `Invalid rename target: "${rename.data.newName}".`,
             );
         }
 

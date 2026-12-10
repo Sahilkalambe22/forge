@@ -40,17 +40,29 @@ export class Editor {
         ];
     }
 
-    execute(
-        operation: Operation,
-    ): EditResult {
-        for (const executor of this.executors) {
-            if (executor.supports(operation)) {
-                return executor.execute(operation);
-            }
+    
+    execute(operation: Operation): EditResult {
+        const matchingExecutors = this.executors.filter(
+            (executor) => executor.supports(operation),
+        );
+
+        if (matchingExecutors.length === 0) {
+            throw new Error(
+                `Unsupported operation: ${operation.kind}`,
+            );
         }
 
-        throw new Error(
-            `Unsupported operation: ${operation.kind}`,
-        );
+        if (matchingExecutors.length > 1) {
+            return {
+                success: false,
+                edits: [],
+                diagnostics: [
+                    `Ambiguous operation: ${operation.kind} is supported by ${matchingExecutors.length} executors.`,
+                ],
+            };
+        }
+
+        return matchingExecutors[0]!.execute(operation);
     }
+
 }

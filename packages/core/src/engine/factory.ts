@@ -8,6 +8,7 @@ import { Planner } from "../planner/index.js";
 import { Resolver } from "../resolver/index.js";
 import { registerBuiltinAnalyzers } from "../analyzer/index.js";
 import type { ExtensionRegistry } from "../pluginManager/index.js";
+import { buildRepository } from "../repository/index.js";
 
 
 import {
@@ -56,13 +57,27 @@ export function createEngine(
             registry.executors,
         );
 
-    return new ForgeEngine(
-        repository,
-        intelligence,
-        planner,
-        analyzerRunner,
-        editor,
+const refresh = async () => {
+    const updatedRepository = await buildRepository(
+        registry,
+        repository.project.root,
+    );
+
+    return createEngine(
+        updatedRepository,
+        registry,
         workspace,
     );
+};
+
+return new ForgeEngine(
+    repository,
+    intelligence,
+    planner,
+    analyzerRunner,
+    editor,
+    workspace,
+    refresh,
+);
 
 }

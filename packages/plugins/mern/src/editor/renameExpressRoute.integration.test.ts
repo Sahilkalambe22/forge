@@ -73,7 +73,10 @@ describe("Express route rename integration", () => {
             },
         });
 
-        expect(result.success).toBe(true);
+        expect(
+            result.success,
+            result.diagnostics.join("\n"),
+        ).toBe(true);
         expect(result.operations).toHaveLength(1);
         expect(result.edits).toHaveLength(1);
         expect(result.diagnostics).toHaveLength(0);
@@ -144,7 +147,10 @@ describe("Express route rename integration", () => {
             },
         });
 
-        expect(result.success).toBe(true);
+        expect(
+            result.success,
+            result.diagnostics.join("\n"),
+        ).toBe(true);
         expect(result.edits).toHaveLength(1);
 
         expect(result.edits[0]?.updated).toContain(

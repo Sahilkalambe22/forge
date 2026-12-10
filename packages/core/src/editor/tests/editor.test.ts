@@ -54,4 +54,58 @@ describe("Editor", () => {
             diagnostics: [],
         });
     });
+
+    it("rejects operations claimed by multiple executors", () => {
+        const executors = new ExecutorRegistry();
+        const resolver = {} as Resolver;
+        const intelligence = {} as RepositoryIntelligence;
+
+        const executor = {
+            supports: (_context: unknown, operation: { kind: string }) =>
+                operation.kind === "create",
+            execute: () => ({
+                success: true,
+                edits: [],
+                diagnostics: [],
+            }),
+        };
+
+        executors.register(executor as never);
+        executors.register({ ...executor } as never);
+
+        const editor = new Editor(
+            "repo",
+            resolver,
+            intelligence,
+            new RenameHandlerRegistry(),
+            executors,
+        );
+
+        const result = editor.execute({
+            kind: "create",
+            data: {},
+        });
+
+        expect(result.success).toBe(false);
+        expect(result.edits).toHaveLength(0);
+        expect(result.diagnostics[0]).toContain(
+            "Ambiguous operation",
+        );
+    });
+
+    it("throws when no executor supports an operation", () => {
+        const editor = new Editor(
+            "repo",
+            {} as Resolver,
+            {} as RepositoryIntelligence,
+            new RenameHandlerRegistry(),
+            new ExecutorRegistry(),
+        );
+
+        expect(() => editor.execute({
+            kind: "create",
+            data: {},
+        })).toThrow("Unsupported operation: create");
+    });
+
 });
