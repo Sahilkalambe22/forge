@@ -1,5 +1,6 @@
 // path: packages\core\src\analyzer\registerBuiltinAnalyzers.ts
 
+
 import type { ExtensionRegistry } from "../pluginManager/index.js";
 
 import {
@@ -11,17 +12,20 @@ import {
 export function registerBuiltinAnalyzers(
     registry: ExtensionRegistry,
 ): void {
+    const registeredIds = new Set(
+        registry.analyzers.getAll().map(analyzer => analyzer.id),
+    );
 
-    registry.analyzers.register(
+    const builtins = [
         new DependencyCycleAnalyzer(),
-    );
-
-    registry.analyzers.register(
         new UnusedFileAnalyzer(),
-    );
-
-    registry.analyzers.register(
         new DeadCodeAnalyzer(),
-    );
+    ];
 
+    for (const analyzer of builtins) {
+        if (registeredIds.has(analyzer.id)) continue;
+
+        registry.analyzers.register(analyzer);
+        registeredIds.add(analyzer.id);
+    }
 }

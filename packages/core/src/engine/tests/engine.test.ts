@@ -326,4 +326,25 @@ describe("ForgeEngine", () => {
             "Repository state is stale",
         );
     });
+    it("keeps the engine stale when an explicit refresh fails", async () => {
+        const engine = new ForgeEngine(
+            {} as Repository,
+            {} as RepositoryIntelligence,
+            {} as Planner,
+            {} as AnalyzerRunner,
+            {} as Editor,
+            { apply: vi.fn(async () => ({ applied: 0 })) },
+            async () => {
+                throw new Error("Repository refresh failed");
+            },
+        );
+
+        await expect(
+            engine.refreshRepository(),
+        ).rejects.toThrow("Repository refresh failed");
+
+        expect(() => engine.plan({} as PlannerTask)).toThrow(
+            "Repository state is stale",
+        );
+    });
 });

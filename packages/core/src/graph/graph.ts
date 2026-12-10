@@ -33,13 +33,17 @@ export class RepositoryGraph {
   private readonly entityNodeIndex = new Map<string, GraphNode>();
 
   constructor(
-        public readonly root: string,
-    ) {}
+    public readonly root: string,
+  ) { }
 
   addNode(node: GraphNode): void {
-    this.nodes.set(node.document.file.path, node);
+    const filePath = node.document.file.path;
 
-    this.basePathIndex.set(removeExtension(node.document.file.path), node,);
+    // Remove stale indexes if this file already exists.
+    this.removeNode(filePath);
+
+    this.nodes.set(filePath, node);
+    this.basePathIndex.set(removeExtension(filePath), node);
 
     for (const entity of node.entities) {
       this.entityIndex.add(entity);
@@ -55,15 +59,66 @@ export class RepositoryGraph {
     return this.nodes.has(path);
   }
 
-  removeNode(_path: string): boolean {
-  throw new Error(
-    "RepositoryGraph.removeNode is not implemented.",
-  );
-}
+  removeNode(filePath: string): boolean {
+    const node = this.nodes.get(filePath);
+
+    if (!node) return false;
+
+    this.nodes.delete(filePath);
+
+    for (const entity of node.entities) {
+      this.entityIndex.remove(entity.id);
+      this.entityNodeIndex.delete(entity.id);
+    }
+
+    const basePath = removeExtension(filePath);
+
+    // Another file may share this extensionless path.
+    const replacement = [...this.nodes.values()].find(
+      candidate =>
+        removeExtension(candidate.document.file.path) === basePath,
+    );
+
+    if (replacement) {
+      this.basePathIndex.set(basePath, replacement);
+    } else {
+      this.basePathIndex.delete(basePath);
+    }
+
+    const entityIds = new Set(
+      node.entities.map(entity => entity.id),
+    );
+
+    // Remove relationships involving entities from this file.
+    for (let i = this.relationships.length - 1; i >= 0; i--) {
+      const relationship = this.relationships[i];
+
+      if (
+        entityIds.has(relationship.from) ||
+        entityIds.has(relationship.to)
+      ) {
+        this.relationships.splice(i, 1);
+      }
+    }
+
+    // Remove file relationships involving this file.
+    for (let i = this.fileRelationships.length - 1; i >= 0; i--) {
+      const relationship = this.fileRelationships[i];
+
+      if (
+        relationship.source === filePath ||
+        relationship.target === filePath
+      ) {
+        this.fileRelationships.splice(i, 1);
+      }
+    }
+
+    return true;
+  }
 
   getNodes(): readonly GraphNode[] {
-  return [...this.nodes.values()];
-}
+    return [...this.nodes.values()];
+  }
 
   clear(): void {
     this.nodes.clear();

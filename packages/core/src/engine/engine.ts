@@ -50,6 +50,8 @@ export class ForgeEngine {
     }
 
     async refreshRepository(): Promise<void> {
+        this.synchronized = false;
+
         const refreshed = await this.refresh();
         this.adopt(refreshed);
     }
