@@ -1,5 +1,6 @@
 // path: packages\plugins\mern\src\editor\manageMongooseModel.test.ts
 
+
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 
@@ -31,15 +32,44 @@ const User = model("User", UserSchema);
 export default User;
 `;
 
-function createContext(content = source): ExecutionContext {
-    const node = {
+interface TestFileNode {
+    document: {
+        file: { path: string };
+        content: string;
+        imports: { source: string }[];
+        exports?: { source?: string }[];
+    };
+    entities: typeof entity[];
+}
+
+interface ContextOptions {
+    imports?: { source: string }[];
+    dependentFiles?: TestFileNode[];
+    multipleModels?: boolean;
+}
+
+function createContext(
+    content = source,
+    options: ContextOptions = {},
+): ExecutionContext {
+    const node: TestFileNode = {
         document: {
             file: { path: filePath },
             content,
-            imports: [],
+            imports: options.imports ?? [],
         },
-        entities: [entity],
+        entities: options.multipleModels
+            ? [
+                entity,
+                { ...entity, id: "model-2", name: "Other" },
+            ]
+            : [entity],
     };
+
+    const files = [
+        node,
+        ...(options.dependentFiles ?? []),
+    ];
 
     return {
         projectRoot: root,
@@ -56,13 +86,17 @@ function createContext(content = source): ExecutionContext {
             },
             files: {
                 isUnused: () => true,
+                getAll: () => files,
             },
+            findFile: () => undefined,
         } as unknown as ExecutionContext["intelligence"],
         renameHandlers: {} as ExecutionContext["renameHandlers"],
     };
 }
 
-function updateOperation(data: Record<string, unknown>): Operation {
+function updateOperation(
+    data: Record<string, unknown>,
+): Operation {
     return {
         kind: "update",
         entityId: entity.id,
@@ -73,183 +107,376 @@ function updateOperation(data: Record<string, unknown>): Operation {
     };
 }
 
+function deleteOperation(): Operation {
+    return {
+        kind: "delete",
+        entityId: entity.id,
+    };
+}
+
+function moveOperation(destination: string): Operation {
+    return {
+        kind: "move",
+        entityId: entity.id,
+        data: { destination },
+    };
+}
+
 describe("manageMongooseModelExecutor", () => {
-    it("updates existing field definitions", () => {
-        const result = manageMongooseModelExecutor.execute(
-            createContext(),
-            updateOperation({
-                fields: "email: string, age: number required",
-            }),
-        );
+    describe("update", () => {
+        it("updates existing field definitions", () => {
+            const result = manageMongooseModelExecutor.execute(
+                createContext(),
+                updateOperation({
+                    fields: "email: string, age: number required",
+                }),
+            );
 
-        expect(result.success).toBe(true);
-        expect(result.edits[0]?.updated).toMatch(
-            /email:\s*\{\s*type:\s*String\s*\}/,
-        );
-        expect(result.edits[0]?.updated).toMatch(
-            /age:\s*\{\s*type:\s*Number,\s*required:\s*true\s*\}/,
-        );
-        expect(result.edits[0]?.updated).toContain(
-            "{ timestamps: true }",
-        );
+            expect(result.success).toBe(true);
+            expect(result.edits[0]?.updated).toMatch(
+                /email:\s*\{\s*type:\s*String\s*\}/,
+            );
+            expect(result.edits[0]?.updated).toMatch(
+                /age:\s*\{\s*type:\s*Number,\s*required:\s*true\s*\}/,
+            );
+            expect(result.edits[0]?.updated).toContain(
+                "{ timestamps: true }",
+            );
+        });
+
+        it("adds new fields", () => {
+            const result = manageMongooseModelExecutor.execute(
+                createContext(),
+                updateOperation({
+                    fields: "active: boolean required",
+                }),
+            );
+
+            expect(result.success).toBe(true);
+            expect(result.edits[0]?.updated).toMatch(
+                /active:\s*\{\s*type:\s*Boolean,\s*required:\s*true\s*\}/,
+            );
+        });
+
+        it("removes explicitly selected fields", () => {
+            const result = manageMongooseModelExecutor.execute(
+                createContext(),
+                updateOperation({
+                    removeFields: ["age"],
+                }),
+            );
+
+            expect(result.success).toBe(true);
+            expect(result.edits[0]?.updated).toContain("email:");
+            expect(result.edits[0]?.updated).not.toContain("age:");
+        });
+
+        it("rejects removal of an unknown field", () => {
+            const result = manageMongooseModelExecutor.execute(
+                createContext(),
+                updateOperation({
+                    removeFields: ["unknown"],
+                }),
+            );
+
+            expect(result.success).toBe(false);
+            expect(result.diagnostics).toContain(
+                "Mongoose field does not exist: unknown",
+            );
+        });
+
+        it("rejects updates without changes", () => {
+            const result = manageMongooseModelExecutor.execute(
+                createContext(),
+                updateOperation({}),
+            );
+
+            expect(result.success).toBe(false);
+            expect(result.diagnostics).toContain(
+                "Mongoose model update has no changes.",
+            );
+        });
+
+        it("rejects duplicate schema field declarations", () => {
+            const duplicateSource = source.replace(
+                "age: { type: Number },",
+                "age: { type: Number }, age: { type: String },",
+            );
+
+            const result = manageMongooseModelExecutor.execute(
+                createContext(duplicateSource),
+                updateOperation({
+                    fields: "email: string",
+                }),
+            );
+
+            expect(result.success).toBe(false);
+            expect(result.diagnostics).toContain(
+                "Duplicate Mongoose schema field: age",
+            );
+        });
+
+        it("rejects duplicate type properties", () => {
+            const invalidSource = source.replace(
+                "email: { type: String, required: true }",
+                "email: { type: String, type: Number, required: true }",
+            );
+
+            const result = manageMongooseModelExecutor.execute(
+                createContext(invalidSource),
+                updateOperation({
+                    fields: "email: string",
+                }),
+            );
+
+            expect(result.success).toBe(false);
+            expect(result.diagnostics).toContain(
+                "Unsupported schema definition for field: email",
+            );
+        });
+
+        it("rejects duplicate required properties", () => {
+            const invalidSource = source.replace(
+                "email: { type: String, required: true }",
+                "email: { type: String, required: true, required: false }",
+            );
+
+            const result = manageMongooseModelExecutor.execute(
+                createContext(invalidSource),
+                updateOperation({
+                    fields: "email: string",
+                }),
+            );
+
+            expect(result.success).toBe(false);
+            expect(result.diagnostics).toContain(
+                "Unsupported schema definition for field: email",
+            );
+        });
     });
 
-    it("adds new fields", () => {
-        const result = manageMongooseModelExecutor.execute(
-            createContext(),
-            updateOperation({
-                fields: "active: boolean required",
-            }),
-        );
+    describe("delete", () => {
+        it("deletes an unused Mongoose model file", () => {
+            const result = manageMongooseModelExecutor.execute(
+                createContext(),
+                deleteOperation(),
+            );
 
-        expect(result.success).toBe(true);
-        expect(result.edits[0]?.updated).toMatch(
-            /active:\s*\{\s*type:\s*Boolean,\s*required:\s*true\s*\}/,
-        );
+            expect(result.success).toBe(true);
+            expect(result.edits).toHaveLength(1);
+            expect(result.edits[0]?.delete).toBe(true);
+            expect(result.edits[0]?.updated).toBe("");
+        });
+
+        it("rejects deletion when the model is referenced", () => {
+            const context = createContext();
+
+            context.intelligence.entities.isUnused = () => false;
+
+            const result = manageMongooseModelExecutor.execute(
+                context,
+                deleteOperation(),
+            );
+
+            expect(result.success).toBe(false);
+            expect(result.diagnostics).toContain(
+                "Mongoose model is still in use: User",
+            );
+        });
+
+        it("rejects deletion when the model file is imported elsewhere", () => {
+            const context = createContext();
+
+            context.intelligence.files.isUnused = () => false;
+
+            const result = manageMongooseModelExecutor.execute(
+                context,
+                deleteOperation(),
+            );
+
+            expect(result.success).toBe(false);
+            expect(result.diagnostics).toContain(
+                `Mongoose model file is still in use: ${filePath}`,
+            );
+        });
     });
 
-    it("removes explicitly selected fields", () => {
-        const result = manageMongooseModelExecutor.execute(
-            createContext(),
-            updateOperation({
-                removeFields: ["age"],
-            }),
-        );
+    describe("move", () => {
+        it("moves a model to another directory", () => {
+            const result = manageMongooseModelExecutor.execute(
+                createContext(),
+                moveOperation("src/models/archive"),
+            );
 
-        expect(result.success).toBe(true);
-        expect(result.edits[0]?.updated).toContain("email:");
-        expect(result.edits[0]?.updated).not.toContain("age:");
-    });
+            expect(result.success).toBe(true);
+            expect(result.edits).toHaveLength(2);
 
-    it("rejects removal of an unknown field", () => {
-        const result = manageMongooseModelExecutor.execute(
-            createContext(),
-            updateOperation({
-                removeFields: ["unknown"],
-            }),
-        );
+            const destinationEdit = result.edits.find(
+                (edit) => edit.path.endsWith(
+                    path.join("archive", "User.ts"),
+                ),
+            );
 
-        expect(result.success).toBe(false);
-        expect(result.diagnostics).toContain(
-            "Mongoose field does not exist: unknown",
-        );
-    });
+            const sourceEdit = result.edits.find(
+                (edit) => edit.path === filePath,
+            );
 
-    it("rejects updates without changes", () => {
-        const result = manageMongooseModelExecutor.execute(
-            createContext(),
-            updateOperation({}),
-        );
+            expect(destinationEdit).toBeDefined();
+            expect(destinationEdit?.updated).toContain(
+                'model("User", UserSchema)',
+            );
 
-        expect(result.success).toBe(false);
-        expect(result.diagnostics).toContain(
-            "Mongoose model update has no changes.",
-        );
-    });
-    it("rejects duplicate schema field declarations", () => {
-        const duplicateSource = source.replace(
-            "age: { type: Number },",
-            "age: { type: Number }, age: { type: String },",
-        );
+            expect(sourceEdit?.delete).toBe(true);
+        });
 
-        const result = manageMongooseModelExecutor.execute(
-            createContext(duplicateSource),
-            updateOperation({
-                fields: "email: string",
-            }),
-        );
+        it("updates dependent imports after moving the model", () => {
+            const dependentPath = path.join(root, "src/index.ts");
 
-        expect(result.success).toBe(false);
-        expect(result.diagnostics).toContain(
-            "Duplicate Mongoose schema field: age",
-        );
-    });
-    it("rejects duplicate type properties", () => {
-        const invalidSource = source.replace(
-            "email: { type: String, required: true }",
-            "email: { type: String, type: Number, required: true }",
-        );
+            const dependentSource = `
+import User from "./models/User";
 
-        const result = manageMongooseModelExecutor.execute(
-            createContext(invalidSource),
-            updateOperation({
-                fields: "email: string",
-            }),
-        );
+export default User;
+`;
 
-        expect(result.success).toBe(false);
-        expect(result.diagnostics).toContain(
-            "Unsupported schema definition for field: email",
-        );
-    });
-    it("rejects duplicate required properties", () => {
-        const invalidSource = source.replace(
-            "email: { type: String, required: true }",
-            "email: { type: String, required: true, required: false }",
-        );
+            const dependentFile: TestFileNode = {
+                document: {
+                    file: { path: dependentPath },
+                    content: dependentSource,
+                    imports: [{ source: "./models/User" }],
+                },
+                entities: [],
+            };
 
-        const result = manageMongooseModelExecutor.execute(
-            createContext(invalidSource),
-            updateOperation({
-                fields: "email: string",
-            }),
-        );
+            const context = createContext(source, {
+                dependentFiles: [dependentFile],
+            });
 
-        expect(result.success).toBe(false);
-        expect(result.diagnostics).toContain(
-            "Unsupported schema definition for field: email",
-        );
-    });
-    it("deletes an unused Mongoose model file", () => {
-        const result = manageMongooseModelExecutor.execute(
-            createContext(),
-            {
-                kind: "delete",
-                entityId: entity.id,
-            },
-        );
+            const result = manageMongooseModelExecutor.execute(
+                context,
+                moveOperation("src/models/archive"),
+            );
 
-        expect(result.success).toBe(true);
-        expect(result.edits).toHaveLength(1);
-        expect(result.edits[0]?.delete).toBe(true);
-        expect(result.edits[0]?.updated).toBe("");
-    });
+            expect(result.success).toBe(true);
 
-    it("rejects deletion when the model is referenced", () => {
-        const context = createContext();
+            const dependentEdit = result.edits.find(
+                (edit) => edit.path === dependentPath,
+            );
 
-        context.intelligence.entities.isUnused = () => false;
+            expect(dependentEdit).toBeDefined();
+            expect(dependentEdit?.updated).toContain(
+                '"./models/archive/User"',
+            );
+        });
 
-        const result = manageMongooseModelExecutor.execute(
-            context,
-            {
-                kind: "delete",
-                entityId: entity.id,
-            },
-        );
+        it("updates dependent re-exports after moving the model", () => {
+            const dependentPath = path.join(root, "src/index.ts");
 
-        expect(result.success).toBe(false);
-        expect(result.diagnostics).toContain(
-            "Mongoose model is still in use: User",
-        );
-    });
+            const dependentSource = `
+export { default as User } from "./models/User";
+`;
 
-    it("rejects deletion when the model file is imported elsewhere", () => {
-        const context = createContext();
+            const dependentFile: TestFileNode = {
+                document: {
+                    file: { path: dependentPath },
+                    content: dependentSource,
+                    imports: [],
+                    exports: [{ source: "./models/User" }],
+                },
+                entities: [],
+            };
 
-        context.intelligence.files.isUnused = () => false;
+            const context = createContext(source, {
+                dependentFiles: [dependentFile],
+            });
 
-        const result = manageMongooseModelExecutor.execute(
-            context,
-            {
-                kind: "delete",
-                entityId: entity.id,
-            },
-        );
+            const result = manageMongooseModelExecutor.execute(
+                context,
+                moveOperation("src/models/archive"),
+            );
 
-        expect(result.success).toBe(false);
-        expect(result.diagnostics).toContain(
-            `Mongoose model file is still in use: ${filePath}`,
-        );
+            expect(result.success).toBe(true);
+
+            const dependentEdit = result.edits.find(
+                (edit) => edit.path === dependentPath,
+            );
+
+            expect(dependentEdit).toBeDefined();
+            expect(dependentEdit?.updated).toContain(
+                '"./models/archive/User"',
+            );
+        });
+
+        it("rejects a destination outside the project", () => {
+            const result = manageMongooseModelExecutor.execute(
+                createContext(),
+                moveOperation("../outside"),
+            );
+
+            expect(result.success).toBe(false);
+        });
+
+        it("rejects an existing destination file", () => {
+            const context = createContext();
+
+            context.intelligence.findFile = () =>
+                ({}) as never;
+
+            const result = manageMongooseModelExecutor.execute(
+                context,
+                moveOperation("src/models/archive"),
+            );
+
+            expect(result.success).toBe(false);
+        });
+
+        it("rejects moving a model from a file containing multiple models", () => {
+            const context = createContext(source, {
+                multipleModels: true,
+            });
+
+            const result = manageMongooseModelExecutor.execute(
+                context,
+                moveOperation("src/models/archive"),
+            );
+
+            expect(result.success).toBe(false);
+        });
+
+        it("rejects moving a model file containing relative imports", () => {
+            const sourceWithRelativeImport = `
+import { Schema, model } from "mongoose";
+import helper from "./helper";
+
+const UserSchema = new Schema({
+    email: { type: String },
+});
+
+const User = model("User", UserSchema);
+export default User;
+`;
+
+            const context = createContext(
+                sourceWithRelativeImport,
+                {
+                    imports: [{ source: "./helper" }],
+                },
+            );
+
+            const result = manageMongooseModelExecutor.execute(
+                context,
+                moveOperation("src/models/archive"),
+            );
+
+            expect(result.success).toBe(false);
+        });
+
+        it("rejects moving the model to its current directory", () => {
+            const result = manageMongooseModelExecutor.execute(
+                createContext(),
+                moveOperation("src/models"),
+            );
+
+            expect(result.success).toBe(false);
+        });
     });
 });

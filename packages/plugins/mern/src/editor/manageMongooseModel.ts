@@ -1,7 +1,7 @@
 // path: packages\plugins\mern\src\editor\manageMongooseModel.ts
 
-
-import { print } from "recast";
+import path from "node:path";
+import { parse, print } from "recast";
 import traverse from "@babel/traverse";
 import * as t from "@babel/types";
 
@@ -11,6 +11,7 @@ import type {
     Operation,
     UpdateOperation,
     DeleteOperation,
+    MoveOperation,
 } from "../../../../core/src/operations/index.js";
 import type { MongooseModelEntity } from "../entities/model.js";
 import type { ExecutionContext } from "../../../../core/src/editor/index.js";
@@ -45,7 +46,8 @@ export const manageMongooseModelExecutor: ExecutorExtension = {
     supports(context, operation): boolean {
         if (
             operation.kind !== "update" &&
-            operation.kind !== "delete"
+            operation.kind !== "delete" &&
+            operation.kind !== "move"
         ) {
             return false;
         }
@@ -63,6 +65,9 @@ export const manageMongooseModelExecutor: ExecutorExtension = {
     },
 
     execute(context, operation): EditResult {
+        if (operation.kind === "move") {
+            return moveMongooseModel(context, operation);
+        }
         if (operation.kind === "delete") {
             return deleteMongooseModel(context, operation);
         }
@@ -219,6 +224,211 @@ export const manageMongooseModelExecutor: ExecutorExtension = {
         };
     },
 };
+
+
+function moveMongooseModel(
+    context: ExecutionContext,
+    operation: MoveOperation,
+): EditResult {
+    const resolved = context.resolver.resolveEntity(
+        operation.entityId,
+    );
+
+    if (!resolved || resolved.entity.type !== "model") {
+        return failure("Unable to resolve Mongoose model for move.");
+    }
+
+    const sourcePath = resolved.node.document.file.path;
+
+    if (!isProjectDirectory(context.projectRoot, operation.data.destination)) {
+        return failure(
+            `Model destination must stay inside the project: ${operation.data.destination}`,
+        );
+    }
+
+    const models = resolved.node.entities.filter(
+        (item) => item.type === "model",
+    );
+
+    if (models.length !== 1) {
+        return failure(
+            "Model move requires a file with exactly one model.",
+        );
+    }
+
+    if (resolved.node.document.imports.some(
+        (item) => item.source.startsWith("."),
+    )) {
+        return failure(
+            "Model move does not support files with relative imports.",
+        );
+    }
+
+    const destinationPath = path.resolve(
+        context.projectRoot,
+        operation.data.destination,
+        path.basename(sourcePath),
+    );
+
+    if (sourcePath === destinationPath) {
+        return failure("Model is already in that destination.");
+    }
+
+    if (context.intelligence.findFile(destinationPath)) {
+        return failure(
+            `Model destination already exists: ${destinationPath}`,
+        );
+    }
+
+    const edits: EditResult["edits"] = [];
+
+    for (const node of context.intelligence.files.getAll()) {
+        if (node.document.file.path === sourcePath) {
+            continue;
+        }
+
+        const hasMatchingImport = node.document.imports.some(
+            (item) => resolvesTo(
+                item.source,
+                node.document.file.path,
+                sourcePath,
+            ),
+        );
+
+        const hasMatchingExport = (node.document.exports ?? []).some(
+            (item) => item.source && resolvesTo(
+                item.source,
+                node.document.file.path,
+                sourcePath,
+            ),
+        );
+
+        if (!hasMatchingImport && !hasMatchingExport) {
+            continue;
+        }
+
+        let ast: t.File;
+
+        try {
+            ast = sourceForRecast(node.document.content);
+        } catch {
+            return failure(
+                `Unable to parse dependent file: ${node.document.file.path}`,
+            );
+        }
+
+        for (const statement of ast.program.body) {
+            const moduleSource =
+                t.isImportDeclaration(statement) ||
+                t.isExportAllDeclaration(statement) ||
+                t.isExportNamedDeclaration(statement)
+                    ? statement.source
+                    : null;
+
+            if (
+                moduleSource &&
+                resolvesTo(
+                    moduleSource.value,
+                    node.document.file.path,
+                    sourcePath,
+                )
+            ) {
+                moduleSource.value = importSpecifier(
+                    node.document.file.path,
+                    destinationPath,
+                );
+            }
+        }
+
+        edits.push({
+            path: node.document.file.path,
+            original: node.document.content,
+            updated: print(ast).code,
+        });
+    }
+
+    edits.push(
+        {
+            path: destinationPath,
+            original: "",
+            updated: resolved.node.document.content,
+            create: true,
+        },
+        {
+            path: sourcePath,
+            original: resolved.node.document.content,
+            updated: "",
+            delete: true,
+        },
+    );
+
+    return {
+        success: true,
+        edits,
+        diagnostics: [],
+    };
+}
+
+function sourceForRecast(source: string): t.File {
+    return parse(source, {
+        parser: {
+            parse(code: string) {
+                return parseBabelAst(code);
+            },
+        },
+    }) as unknown as t.File;
+}
+
+function isProjectDirectory(root: string, directory: string): boolean {
+    if (path.isAbsolute(directory)) {
+        return false;
+    }
+
+    const relative = path.relative(
+        root,
+        path.resolve(root, directory),
+    );
+
+    return relative !== ".." &&
+        !relative.startsWith(`..${path.sep}`) &&
+        !path.isAbsolute(relative);
+}
+
+function resolvesTo(
+    source: string,
+    from: string,
+    target: string,
+): boolean {
+    if (!source.startsWith(".")) {
+        return false;
+    }
+
+    return normalPath(removeExtension(
+        path.resolve(path.dirname(from), source),
+    )) === normalPath(removeExtension(target));
+}
+
+function normalPath(filePath: string): string {
+    return filePath.replaceAll("\\", "/");
+}
+
+function removeExtension(filePath: string): string {
+    const extension = path.extname(filePath);
+    return extension
+        ? filePath.slice(0, -extension.length)
+        : filePath;
+}
+
+function importSpecifier(from: string, to: string): string {
+    const relative = removeExtension(
+        path.relative(path.dirname(from), to),
+    ).replaceAll(path.sep, "/");
+
+    return relative.startsWith(".")
+        ? relative
+        : `./${relative}`;
+}
+
 
 function deleteMongooseModel(
     context: ExecutionContext,
