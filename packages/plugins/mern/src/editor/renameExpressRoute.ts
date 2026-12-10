@@ -1,7 +1,10 @@
 // path: packages\plugins\mern\src\editor\renameExpressRoute.ts
 
-import { parse, print } from "recast";
-import traverse from "@babel/traverse";
+import {
+    parseBabelAst,
+    traverse,
+    generateCode,
+} from "../../../../core/src/parser/ast/index.js";
 import * as t from "@babel/types";
 
 import type { RenameOperation } from "../../../../core/src/operations/index.js";
@@ -9,7 +12,6 @@ import type { EntityExecutionContext } from "../../../../core/src/editor/context
 import type { EditResult } from "../../../../core/src/editor/types.js";
 import type { ExpressRouteEntity } from "../entities/route.js";
 
-import { parseBabelAst } from "../../../../core/src/parser/ast/index.js";
 import { isExpressRouteCall } from "../parser/express/helpers.js";
 
 function failure(diagnostic: string): EditResult {
@@ -18,16 +20,6 @@ function failure(diagnostic: string): EditResult {
         edits: [],
         diagnostics: [diagnostic],
     };
-}
-
-function parseRouteAst(source: string): t.File {
-    return parse(source, {
-        parser: {
-            parse(code: string) {
-                return parseBabelAst(code);
-            },
-        },
-    }) as unknown as t.File;
 }
 
 export function renameExpressRoute(
@@ -50,7 +42,7 @@ export function renameExpressRoute(
     }
 
     const source = context.node.document.content;
-    const ast = parseRouteAst(source);
+    const ast = parseBabelAst(source);
 
     const matches: Array<{
         path: import("@babel/traverse").NodePath<t.StringLiteral>;
@@ -148,7 +140,7 @@ export function renameExpressRoute(
             {
                 path: context.node.document.file.path,
                 original: source,
-                updated: print(ast).code,
+                updated: generateCode(ast, source),
             },
         ],
         diagnostics: [],
