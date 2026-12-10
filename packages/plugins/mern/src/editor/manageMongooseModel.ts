@@ -10,9 +10,10 @@ import type { ExecutorExtension } from "../../../../core/src/pluginManager/exten
 import type {
     Operation,
     UpdateOperation,
+    DeleteOperation,
 } from "../../../../core/src/operations/index.js";
-import type { ExecutionContext } from "../../../../core/src/editor/index.js";
 import type { MongooseModelEntity } from "../entities/model.js";
+import type { ExecutionContext } from "../../../../core/src/editor/index.js";
 
 import { parseBabelAst } from "../../../../core/src/parser/ast/index.js";
 
@@ -43,7 +44,14 @@ const FIELD_TYPES = {
 export const manageMongooseModelExecutor: ExecutorExtension = {
     supports(context, operation): boolean {
         if (
-            operation.kind !== "update" ||
+            operation.kind !== "update" &&
+            operation.kind !== "delete"
+        ) {
+            return false;
+        }
+
+        if (
+            operation.kind === "update" &&
             operation.data.type !== "mongoose-model"
         ) {
             return false;
@@ -55,6 +63,9 @@ export const manageMongooseModelExecutor: ExecutorExtension = {
     },
 
     execute(context, operation): EditResult {
+        if (operation.kind === "delete") {
+            return deleteMongooseModel(context, operation);
+        }
         if (!isUpdateOperation(operation)) {
             return failure("Invalid Mongoose model update.");
         }
@@ -208,6 +219,60 @@ export const manageMongooseModelExecutor: ExecutorExtension = {
         };
     },
 };
+
+function deleteMongooseModel(
+    context: ExecutionContext,
+    operation: DeleteOperation,
+): EditResult {
+    const resolved = context.resolver.resolveEntity(
+        operation.entityId,
+    );
+
+    if (!resolved || resolved.entity.type !== "model") {
+        return failure(
+            "Unable to resolve Mongoose model for deletion.",
+        );
+    }
+
+    const entity = resolved.entity as MongooseModelEntity;
+    const filePath = resolved.node.document.file.path;
+
+    // Reject deletion when the model has references.
+    if (!context.intelligence.entities.isUnused(entity.id)) {
+        return failure(
+            `Mongoose model is still in use: ${entity.name}`,
+        );
+    }
+
+    // Reject deletion when another file depends on this file.
+    if (!context.intelligence.files.isUnused(filePath)) {
+        return failure(
+            `Mongoose model file is still in use: ${filePath}`,
+        );
+    }
+
+    // Do not delete a file containing multiple models.
+    const models = resolved.node.entities.filter(
+        (item) => item.type === "model",
+    );
+
+    if (models.length !== 1) {
+        return failure(
+            "Mongoose model deletion requires a file with exactly one model.",
+        );
+    }
+
+    return {
+        success: true,
+        edits: [{
+            path: filePath,
+            original: resolved.node.document.content,
+            updated: "",
+            delete: true,
+        }],
+        diagnostics: [],
+    };
+}
 
 function isUpdateOperation(
     operation: Operation,

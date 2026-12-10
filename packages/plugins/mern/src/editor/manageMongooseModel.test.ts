@@ -50,7 +50,14 @@ function createContext(content = source): ExecutionContext {
                 symbol: null,
             }),
         } as unknown as ExecutionContext["resolver"],
-        intelligence: {} as ExecutionContext["intelligence"],
+        intelligence: {
+            entities: {
+                isUnused: () => true,
+            },
+            files: {
+                isUnused: () => true,
+            },
+        } as unknown as ExecutionContext["intelligence"],
         renameHandlers: {} as ExecutionContext["renameHandlers"],
     };
 }
@@ -191,6 +198,58 @@ describe("manageMongooseModelExecutor", () => {
         expect(result.success).toBe(false);
         expect(result.diagnostics).toContain(
             "Unsupported schema definition for field: email",
+        );
+    });
+    it("deletes an unused Mongoose model file", () => {
+        const result = manageMongooseModelExecutor.execute(
+            createContext(),
+            {
+                kind: "delete",
+                entityId: entity.id,
+            },
+        );
+
+        expect(result.success).toBe(true);
+        expect(result.edits).toHaveLength(1);
+        expect(result.edits[0]?.delete).toBe(true);
+        expect(result.edits[0]?.updated).toBe("");
+    });
+
+    it("rejects deletion when the model is referenced", () => {
+        const context = createContext();
+
+        context.intelligence.entities.isUnused = () => false;
+
+        const result = manageMongooseModelExecutor.execute(
+            context,
+            {
+                kind: "delete",
+                entityId: entity.id,
+            },
+        );
+
+        expect(result.success).toBe(false);
+        expect(result.diagnostics).toContain(
+            "Mongoose model is still in use: User",
+        );
+    });
+
+    it("rejects deletion when the model file is imported elsewhere", () => {
+        const context = createContext();
+
+        context.intelligence.files.isUnused = () => false;
+
+        const result = manageMongooseModelExecutor.execute(
+            context,
+            {
+                kind: "delete",
+                entityId: entity.id,
+            },
+        );
+
+        expect(result.success).toBe(false);
+        expect(result.diagnostics).toContain(
+            `Mongoose model file is still in use: ${filePath}`,
         );
     });
 });
