@@ -8,6 +8,7 @@ import { traverse } from "../../parser/ast/index.js";
 import { renameSymbol } from "../../refactor/rename/renameSymbol.js";
 import type { CodeSymbol } from "../../symbols/index.js";
 import type { Document } from "../../parser/types.js";
+import { ResolvedReference } from "../../resolver/index.js";
 
 describe("renameSymbol", () => {
     it("preserves unrelated formatting and comments", () => {
@@ -193,7 +194,7 @@ describe("renameSymbol", () => {
             location: referenceLocation,
         };
 
-        const resolvedReference = {
+        const resolvedReference: ResolvedReference = {
             node: {} as never,
             reference,
             symbol: {
@@ -206,6 +207,7 @@ describe("renameSymbol", () => {
             },
             symbolOwner: null,
             entity: null,
+            resolutionStatus: "resolved",
         };
 
         const symbol: CodeSymbol = {
@@ -282,12 +284,13 @@ describe("renameSymbol", () => {
             location: referenceLocation,
         };
 
-        const resolvedReference = {
+        const resolvedReference: ResolvedReference = {
             node: {} as never,
             reference,
             symbol: null,
             symbolOwner: null,
             entity: null,
+            resolutionStatus: "unresolved",
         };
 
         const symbol: CodeSymbol = {

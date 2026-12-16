@@ -18,6 +18,7 @@ import type { Workspace } from "../workspace/index.js";
 import type { EngineResult } from "./types.js";
 import type { RepositoryIntelligence } from "../intelligence/index.js";
 import type { AnalyzerRunner, AnalysisResult } from "../analyzer/index.js";
+import type { PluginManager } from "../pluginManager/index.js";
 
 export class ForgeEngine {
     private synchronized = true;
@@ -30,6 +31,7 @@ export class ForgeEngine {
         private editor: Editor,
         private readonly workspace: Workspace,
         private readonly refresh: () => Promise<ForgeEngine>,
+        private readonly pluginManager?: PluginManager,
     ) { }
 
     private assertSynchronized(): void {
@@ -54,6 +56,9 @@ export class ForgeEngine {
 
         const refreshed = await this.refresh();
         this.adopt(refreshed);
+    }
+    async dispose(): Promise<void> {
+        await this.pluginManager?.deactivate();
     }
 
     plan(task: PlannerTask): PlannerResult {

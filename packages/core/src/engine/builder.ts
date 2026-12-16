@@ -23,10 +23,28 @@ export async function createForgeEngine(
 
     await pluginManager.activate();
 
-    const repository = await buildRepository(
-        registry,
-        projectRoot,
-    );
+    try {
+        const repository = await buildRepository(
+            registry,
+            projectRoot,
+        );
 
-    return createEngine(repository, registry, workspace);
+        return createEngine(
+            repository,
+            registry,
+            workspace,
+            pluginManager,
+        );
+    } catch (error) {
+        try {
+            await pluginManager.deactivate();
+        } catch (cleanupError) {
+            throw new AggregateError(
+                [error, cleanupError],
+                "Engine creation failed and plugin cleanup also failed.",
+            );
+        }
+
+        throw error;
+    }
 }

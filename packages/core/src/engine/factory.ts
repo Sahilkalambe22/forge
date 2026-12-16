@@ -1,14 +1,15 @@
 // packages/core/src/engine/factory.ts
 
-
-
 import { Editor } from "../editor/index.js";
 import { Repository } from "../repository/index.js";
 import { RepositoryIntelligence } from "../intelligence/index.js";
 import { Planner } from "../planner/index.js";
 import { Resolver } from "../resolver/index.js";
 import { registerBuiltinAnalyzers } from "../analyzer/index.js";
-import type { ExtensionRegistry } from "../pluginManager/index.js";
+import type {
+    ExtensionRegistry,
+    PluginManager,
+} from "../pluginManager/index.js";
 import { buildRepository } from "../repository/index.js";
 
 import {
@@ -23,6 +24,7 @@ function createEngineInstance(
     repository: Repository,
     registry: ExtensionRegistry,
     workspace: Workspace,
+    pluginManager?: PluginManager,
 ): ForgeEngine {
     const resolver = new Resolver(repository.graph);
 
@@ -59,6 +61,7 @@ function createEngineInstance(
             updatedRepository,
             registry,
             workspace,
+            pluginManager,
         );
     };
 
@@ -70,6 +73,7 @@ function createEngineInstance(
         editor,
         workspace,
         refresh,
+        pluginManager,
     );
 }
 
@@ -79,6 +83,7 @@ export function createEngine(
     workspace: Workspace = new FileSystemWorkspace(
         repository.project.root,
     ),
+    pluginManager?: PluginManager,
 ): ForgeEngine {
     registerBuiltinAnalyzers(registry);
 
@@ -86,5 +91,6 @@ export function createEngine(
         repository,
         registry,
         workspace,
+        pluginManager,
     );
 }
