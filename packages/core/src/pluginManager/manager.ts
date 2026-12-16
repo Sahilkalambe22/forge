@@ -18,12 +18,21 @@ export class PluginManager {
         plugin: ForgePlugin,
     ): void {
 
-        if (this.plugins.includes(plugin)) {
+        const existing = this.plugins.find(
+            registered => registered.id === plugin.id,
+        );
+
+        if (existing === plugin) {
             return;
         }
 
-        this.plugins.push(plugin);
+        if (existing) {
+            throw new Error(
+                `Plugin "${plugin.id}" is already registered.`,
+            );
+        }
 
+        this.plugins.push(plugin);
     }
 
     async activate(): Promise<void> {
