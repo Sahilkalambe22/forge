@@ -42,6 +42,10 @@ function createContext(
             type: string;
             name: string;
         };
+        resolvedImports?: Array<{
+            source: string;
+            target: GraphNode | null;
+        }>;
     } = {},
 ): ExecutionContext {
     const files = [source, ...otherFiles];
@@ -53,6 +57,9 @@ function createContext(
                 node: source,
                 entity: options.resolvedEntity ?? entity,
                 symbol: null,
+            }),
+            resolveNode: () => ({
+                imports: options.resolvedImports ?? [],
             }),
         } as unknown as ExecutionContext["resolver"],
         intelligence: {
@@ -138,6 +145,7 @@ describe("manageReactComponentExecutor", () => {
             ).toBe(false);
         });
     });
+
     describe("update", () => {
         it("adds a typed prop to an existing Props interface", () => {
             const source = createNode(
@@ -285,21 +293,49 @@ describe("manageReactComponentExecutor", () => {
             );
         });
 
-        it("rejects moving a component containing relative imports", () => {
+        it("updates relative imports inside a component when moving it", () => {
             const source = createNode(
                 sourcePath,
-                "export default function Card() { return <div />; }\n",
+                [
+                    'import CardHeader from "./CardHeader";',
+                    "",
+                    "export default function Card() {",
+                    "    return <CardHeader />;",
+                    "}",
+                    "",
+                ].join("\n"),
                 [{ source: "./CardHeader" }],
             );
 
+            const dependencyPath = path.join(
+                root,
+                "src/components/CardHeader.tsx",
+            );
+            const dependency = createNode(
+                dependencyPath,
+                "export default function CardHeader() { return <header />; }\n",
+                [],
+                [],
+            );
+
             const result = manageReactComponentExecutor.execute(
-                createContext(source),
+                createContext(source, [dependency], {
+                    resolvedImports: [{
+                        source: "./CardHeader",
+                        target: dependency,
+                    }],
+                }),
                 operation("move", { destination: "src/ui" }),
             );
 
-            expect(result.success).toBe(false);
-            expect(result.diagnostics).toContain(
-                "Component move does not support files with relative imports.",
+            expect(result.success).toBe(true);
+
+            const movedEdit = result.edits.find(
+                (edit) => edit.path === path.join(root, "src/ui/Card.tsx"),
+            );
+
+            expect(movedEdit?.updated).toContain(
+                'import CardHeader from "../components/CardHeader";',
             );
         });
 
@@ -319,6 +355,7 @@ describe("manageReactComponentExecutor", () => {
                 "Component destination must stay inside the project",
             );
         });
+
         it("allows destination directories whose names start with two dots", () => {
             const source = createNode(
                 sourcePath,

@@ -202,10 +202,6 @@ function moveComponent(
         return failure("Component move requires a file with exactly one component.");
     }
 
-    if (resolved.node.document.imports.some((item) => item.source.startsWith("."))) {
-        return failure("Component move does not support files with relative imports.");
-    }
-
     const sourcePath = resolved.node.document.file.path;
     const destinationPath = path.resolve(
         context.projectRoot,
@@ -221,6 +217,37 @@ function moveComponent(
         return failure(`Component destination already exists: ${destinationPath}`);
     }
 
+    // Resolve the component's existing relative imports before changing its location.
+    const movedAst = parseComponentAst(resolved.node.document.content);
+    const resolvedImports = context.resolver.resolveNode(resolved.node).imports;
+
+    for (const statement of movedAst.program.body) {
+        if (!t.isImportDeclaration(statement)) {
+            continue;
+        }
+
+        const source = statement.source.value;
+        if (!source.startsWith(".")) {
+            continue;
+        }
+
+        const target = resolvedImports.find(
+            (item) => item.source === source,
+        )?.target;
+
+        if (!target) {
+            return failure(
+                `Cannot move component because relative import cannot be resolved: ${source}`,
+            );
+        }
+
+        statement.source.value = importSpecifier(
+            destinationPath,
+            target.document.file.path,
+        );
+    }
+
+    const movedContent = print(movedAst).code;
     const edits: EditResult["edits"] = [];
 
     for (const node of context.intelligence.files.getAll()) {
@@ -284,7 +311,7 @@ function moveComponent(
         {
             path: destinationPath,
             original: "",
-            updated: resolved.node.document.content,
+            updated: movedContent,
             create: true,
         },
         {
