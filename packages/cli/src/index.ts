@@ -119,6 +119,15 @@ program
 
         console.log(`Applied ${applied.workspace.applied} file edits.`);
 
+        if (!applied.success) {
+            for (const diagnostic of applied.diagnostics) {
+                console.error(`Error: ${diagnostic}`);
+            }
+
+            process.exitCode = 1;
+            return;
+        }
+
         if (!await validateProject(root)) {
             process.exitCode = 1;
         }
