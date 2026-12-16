@@ -1,8 +1,11 @@
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { fileURLToPath } from "node:url";
 
 import type { ExecutionContext } from "../../../../core/src/editor/context.js";
 import { createMongooseModelExecutor, createMongooseModelOperation } from "./createMongooseModel.js";
+import { createForgeEngine } from "../../../../core/src/engine/index.js";
+import { mernPlugin } from "../index.js";
 
 function context(): ExecutionContext {
     return {
@@ -66,6 +69,31 @@ describe("createMongooseModelExecutor", () => {
         )).toMatchObject({
             success: false,
             diagnostics: ["Optional model field cannot be required: email"],
+        });
+    });
+    it("is registered by the MERN plugin", async () => {
+        const fixtureRoot = path.resolve(
+            path.dirname(fileURLToPath(import.meta.url)),
+            "../../../../..",
+            "tests",
+            "fixtures",
+            "react-basic",
+        );
+
+        const engine = await createForgeEngine(
+            fixtureRoot,
+            [mernPlugin],
+        );
+
+        const result = engine.execute(
+            createMongooseModelOperation("User"),
+        );
+
+        expect(result.success).toBe(true);
+        expect(result.edits).toHaveLength(1);
+        expect(result.edits[0]).toMatchObject({
+            path: path.resolve(fixtureRoot, "src", "models", "User.ts"),
+            create: true,
         });
     });
 });
