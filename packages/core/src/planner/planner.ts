@@ -18,30 +18,48 @@ export class Planner {
                 return this.planRename(task);
         }
 
-        const extension = this.extensions.find(
-            (candidate) => candidate.supports(task),
+        const matchingExtensions = this.extensions.filter(
+            candidate => candidate.supports(task),
         );
 
-        if (!extension) {
+        if (matchingExtensions.length === 0) {
             throw new Error(
                 `Unsupported planner intent: ${task.intent}`,
             );
         }
 
-        return extension.plan(task, this.intelligence);
+        if (matchingExtensions.length > 1) {
+            throw new Error(
+                `Ambiguous planner intent "${task.intent}": ` +
+                `${matchingExtensions.length} planner extensions support this task.`,
+            );
+        }
+
+        return matchingExtensions[0]!.plan(
+            task,
+            this.intelligence,
+        );
     }
 
     private planRename(task: RenamePlannerTask): PlannerResult {
-        const entity = this.intelligence.entities.findOneByName(
-            task.target.type,
-            task.target.name,
-        );
+        const entities = this.intelligence.entities
+            .findByName(task.target.name)
+            .filter(entity => entity.type === task.target.type);
 
-        if (!entity) {
+        if (entities.length === 0) {
             throw new Error(
                 `Unable to find ${task.target.type} "${task.target.name}".`,
             );
         }
+
+        if (entities.length > 1) {
+            throw new Error(
+                `Ambiguous rename target: multiple ${task.target.type} entities ` +
+                `named "${task.target.name}" were found.`,
+            );
+        }
+
+        const entity = entities[0]!;
 
         const operation: RenameOperation = {
             kind: "rename",
