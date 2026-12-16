@@ -316,7 +316,7 @@ describe("FileSystemWorkspace", () => {
             await rm(outsideDirectory, { recursive: true, force: true });
         }
     });
-    it.skip("rejects edits that escape the project root through a symlink", async () => {
+    it("rejects edits that escape the project root through a symlink", async () => {
         const directory = await mkdtemp(
             path.join(tmpdir(), "forge-workspace-"),
         );
@@ -332,7 +332,7 @@ describe("FileSystemWorkspace", () => {
             const original = "const value = 1;";
 
             await writeFile(outsideFile, original, "utf8");
-            await symlink(outsideDirectory, link, "dir");
+            await symlink(outsideDirectory, link, "junction");
 
             const workspace = new FileSystemWorkspace(directory);
 
