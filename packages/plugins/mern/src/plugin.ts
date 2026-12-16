@@ -104,9 +104,6 @@ export const mernPlugin: ForgePlugin = {
         context.registerExecutor(
             manageMongooseModelExecutor,
         );
-        context.registerPlanner(
-            manageMongooseModelPlanner,
-        );
         context.registerExecutor(
             createMongooseModelExecutor,
         );
