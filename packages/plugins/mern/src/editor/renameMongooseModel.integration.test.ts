@@ -55,13 +55,13 @@ describe("Mongoose model rename integration", () => {
         await writeFile(
             path.join(modelsDirectory, "User.ts"),
             [
-                'import { Schema, model } from "mongoose";',
+                'import mongoose from "mongoose";',
                 "",
-                "const UserSchema = new Schema({",
+                "const UserSchema = new mongoose.Schema({",
                 "    email: { type: String, required: true },",
                 "});",
                 "",
-                'const User = model("User", UserSchema);',
+                'const User = mongoose.model("User", UserSchema);',
                 "",
                 "export default User;",
             ].join("\n"),
@@ -121,7 +121,7 @@ describe("Mongoose model rename integration", () => {
 
         expect(modelEdit?.updated).toContain("const CustomerSchema");
         expect(modelEdit?.updated).toContain(
-            'const Customer = model("Customer", CustomerSchema)',
+            'const Customer = mongoose.model("Customer", CustomerSchema)',
         );
         expect(modelEdit?.updated).toContain("export default Customer");
         expect(consumerEdit?.updated).toContain(
@@ -145,7 +145,7 @@ describe("Mongoose model rename integration", () => {
         );
 
         expect(modelSource).toContain(
-            'const Customer = model("Customer", CustomerSchema)',
+            'const Customer = mongoose.model("Customer", CustomerSchema)',
         );
         expect(consumerSource).toContain(
             "return Customer.findById(id)",
