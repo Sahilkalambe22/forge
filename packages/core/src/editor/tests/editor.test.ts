@@ -93,7 +93,7 @@ describe("Editor", () => {
         );
     });
 
-    it("throws when no executor supports an operation", () => {
+    it("returns a failure when no executor supports an operation", () => {
         const editor = new Editor(
             "repo",
             {} as Resolver,
@@ -102,10 +102,18 @@ describe("Editor", () => {
             new ExecutorRegistry(),
         );
 
-        expect(() => editor.execute({
+        const result = editor.execute({
             kind: "create",
             data: {},
-        })).toThrow("Unsupported operation: create");
+        });
+
+        expect(result).toEqual({
+            success: false,
+            edits: [],
+            diagnostics: [
+                "Unsupported operation: create",
+            ],
+        });
     });
 
 });

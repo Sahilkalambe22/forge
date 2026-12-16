@@ -24,7 +24,7 @@ export class Editor {
         renameHandlers: RenameHandlerRegistry,
         pluginExecutors: ExecutorRegistry,
     ) {
-        
+
         this.context = {
             projectRoot,
             resolver,
@@ -40,16 +40,20 @@ export class Editor {
         ];
     }
 
-    
+
     execute(operation: Operation): EditResult {
         const matchingExecutors = this.executors.filter(
             (executor) => executor.supports(operation),
         );
 
         if (matchingExecutors.length === 0) {
-            throw new Error(
-                `Unsupported operation: ${operation.kind}`,
-            );
+            return {
+                success: false,
+                edits: [],
+                diagnostics: [
+                    `Unsupported operation: ${operation.kind}`,
+                ],
+            };
         }
 
         if (matchingExecutors.length > 1) {
