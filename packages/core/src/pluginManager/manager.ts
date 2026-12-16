@@ -41,29 +41,23 @@ export class PluginManager {
     }
 
     async activate(): Promise<void> {
-
         if (this.activated) {
             return;
         }
 
-        const context: PluginContext = {
+        const activatedPlugins: ForgePlugin[] = [];
 
+        const context: PluginContext = {
             registerParser: parser => {
                 this.registry.parsers.register(parser);
-
             },
-
 
             registerEntityBuilder: builder => {
                 this.registry.entityBuilders.register(builder);
             },
 
             registerRelationshipBuilder: builder => {
-
-                this.registry.relationshipBuilders.register(
-                    builder,
-                );
-
+                this.registry.relationshipBuilders.register(builder);
             },
 
             registerAnalyzer: analyzer => {
@@ -79,28 +73,38 @@ export class PluginManager {
             },
 
             registerProjectDetector: detector => {
-
-                this.registry.projectDetectors.register(
-                    detector,
-                );
-
+                this.registry.projectDetectors.register(detector);
             },
 
             registerRenameHandler: (type, handler) => {
-
                 this.registry.renameHandlers.register({
                     type,
                     handler,
                 });
-
             },
-
         };
 
-        for (const plugin of this.plugins) {
-            await plugin.activate(context);
+        try {
+            for (const plugin of this.plugins) {
+                await plugin.activate(context);
+                activatedPlugins.push(plugin);
+            }
+
+            this.activated = true;
+        } catch (error) {
+            for (const plugin of activatedPlugins.reverse()) {
+                try {
+                    await plugin.deactivate?.();
+                } catch {
+                    // Preserve the original activation error.
+                }
+            }
+
+            this.registry.clear();
+            this.activated = false;
+
+            throw error;
         }
-        this.activated = true;
     }
 
     async deactivate(): Promise<void> {
