@@ -93,15 +93,6 @@ async function main(): Promise<void> {
     //
 
     const analysis = await engine.analyze();
-    console.log("\nAnalyzer Diagnostics:");
-
-for (const diagnostic of analysis.diagnostics) {
-    console.log({
-        code: diagnostic.code,
-        message: diagnostic.message,
-        file: diagnostic.file,
-    });
-}
 
     const unusedDashboard = analysis.diagnostics.some(
         (diagnostic) =>
