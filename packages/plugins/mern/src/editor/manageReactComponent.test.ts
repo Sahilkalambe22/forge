@@ -59,7 +59,7 @@ function createContext(
             findFile: (filePath: string) =>
                 options.destinationExists
                     ? files.find((file) => file.document.file.path === filePath)
-                        ?? ({} as GraphNode)
+                    ?? ({} as GraphNode)
                     : files.find((file) => file.document.file.path === filePath),
             files: {
                 getAll: () => files,
@@ -317,6 +317,25 @@ describe("manageReactComponentExecutor", () => {
             expect(result.success).toBe(false);
             expect(result.diagnostics[0]).toContain(
                 "Component destination must stay inside the project",
+            );
+        });
+        it("allows destination directories whose names start with two dots", () => {
+            const source = createNode(
+                sourcePath,
+                "export default function Card() { return <div />; }\n",
+            );
+
+            const result = manageReactComponentExecutor.execute(
+                createContext(source),
+                operation("move", { destination: "..ui" }),
+            );
+
+            expect(result.success).toBe(true);
+            expect(result.edits).toContainEqual(
+                expect.objectContaining({
+                    path: path.join(root, "..ui", "Card.tsx"),
+                    create: true,
+                }),
             );
         });
     });

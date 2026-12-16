@@ -252,8 +252,8 @@ function moveComponent(
         for (const statement of ast.program.body) {
             const moduleSource =
                 t.isImportDeclaration(statement) ||
-                t.isExportAllDeclaration(statement) ||
-                t.isExportNamedDeclaration(statement)
+                    t.isExportAllDeclaration(statement) ||
+                    t.isExportNamedDeclaration(statement)
                     ? statement.source
                     : null;
 
@@ -280,7 +280,7 @@ function moveComponent(
     }
 
 
-        edits.push(
+    edits.push(
         {
             path: destinationPath,
             original: "",
@@ -367,7 +367,19 @@ function typeNode(type: Prop["type"]): t.TSType {
 }
 
 function isProjectDirectory(root: string, directory: string): boolean {
-    return !path.isAbsolute(directory) && !path.relative(root, path.resolve(root, directory)).startsWith("..");
+    if (path.isAbsolute(directory)) {
+        return false;
+    }
+
+    const relative = path.relative(
+        root,
+        path.resolve(root, directory),
+    );
+
+    return relative === "" ||
+        (!relative.startsWith(`..${path.sep}`) &&
+            relative !== ".." &&
+            !path.isAbsolute(relative));
 }
 
 function resolvesTo(source: string, from: string, target: string): boolean {
