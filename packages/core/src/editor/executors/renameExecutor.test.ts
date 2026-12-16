@@ -9,6 +9,13 @@ import { parseDocument } from "../../parser/parser.js";
 import { traverse } from "../../parser/ast/index.js";
 import type { CodeSymbol } from "../../symbols/index.js";
 import type { Document } from "../../parser/types.js";
+import {
+    createComponentEntity,
+    createGraphNode,
+    createRepositoryGraph,
+    createRepositoryIntelligence,
+} from "../../testing/fixtures.js";
+import { Resolver } from "../../resolver/index.js";
 
 function createExecutor(source: string) {
     const document: Document = {
@@ -142,4 +149,60 @@ describe("RenameExecutor", () => {
         expect(result.success).toBe(true);
         expect(handler).toHaveBeenCalledOnce();
     });
+
+    it("rejects a rename that collides with an imported binding in another file", () => {
+        const entity = createComponentEntity({
+            name: "App",
+            file: "src/App.tsx",
+        });
+
+        const appNode = createGraphNode("src/App.tsx", {
+            content: `export const App = {};`,
+            entities: [entity],
+        });
+
+        const homeNode = createGraphNode("src/Home.tsx", {
+            content: `
+            import { App } from "./App";
+
+            const Dashboard = {};
+
+            console.log(App, Dashboard);
+        `,
+        });
+
+        const graph = createRepositoryGraph([appNode, homeNode]);
+        const intelligence = createRepositoryIntelligence(graph);
+        const resolver = new Resolver(graph);
+
+        const handler = vi.fn(() => ({
+            success: true,
+            edits: [],
+            diagnostics: [],
+        }));
+
+        const context = {
+            resolver,
+            intelligence,
+            renameHandlers: {
+                get: vi.fn().mockReturnValue(handler),
+            },
+        } as unknown as ExecutionContext;
+
+        const executor = new RenameExecutor(context);
+
+        const result = executor.execute({
+            kind: "rename",
+            entityId: entity.id,
+            data: {
+                newName: "Dashboard",
+            },
+        });
+
+        expect(result.success).toBe(false);
+        expect(result.edits).toHaveLength(0);
+        expect(result.diagnostics[0]).toContain("already exists");
+        expect(handler).not.toHaveBeenCalled();
+    });
+
 });

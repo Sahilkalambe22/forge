@@ -1,6 +1,5 @@
 // path: packages/core/src/editor/executors/renameExecutor.ts
 
-
 import * as t from "@babel/types";
 
 import type {
@@ -16,6 +15,7 @@ import type { EditResult } from "../types.js";
 import type { Executor } from "./executor.js";
 import { traverse } from "../../parser/ast/index.js";
 import type { CodeSymbol } from "../../symbols/index.js";
+import type { ResolvedReference } from "../../resolver/index.js";
 
 function hasSameScopeCollision(
     ast: Parameters<typeof traverse>[0],
@@ -54,10 +54,113 @@ function hasSameScopeCollision(
     return collision;
 }
 
+function hasImportedBindingCollision(
+    references: readonly ResolvedReference[],
+    oldName: string,
+    newName: string,
+): boolean {
+    const documents = new Map<
+        string,
+        {
+            ast: Parameters<typeof traverse>[0];
+            references: Map<string, ResolvedReference>;
+        }
+    >();
+
+    for (const reference of references) {
+        const location = reference.reference.location;
+
+        if (!location) {
+            continue;
+        }
+
+        const file = reference.node.document.file.path;
+        let entry = documents.get(file);
+
+        if (!entry) {
+            entry = {
+                ast: reference.node.document.ast,
+                references: new Map(),
+            };
+            documents.set(file, entry);
+        }
+
+        entry.references.set(
+            `${location.start.line}:${location.start.column}`,
+            reference,
+        );
+    }
+
+    for (const { ast, references: selected } of documents.values()) {
+        let collision = false;
+
+        const checkBinding = (
+            path: { node: t.Node; scope: { getBinding(name: string): any } },
+        ) => {
+            const location = path.node.loc;
+
+            if (!location) {
+                return;
+            }
+
+            const reference = selected.get(
+                `${location.start.line}:${location.start.column}`,
+            );
+
+            if (!reference) {
+                return;
+            }
+
+            const binding = path.scope.getBinding(
+                reference.reference.name,
+            );
+
+            if (!binding) {
+                return;
+            }
+
+            const importPath = binding.path;
+            const isRenamedImport =
+                (
+                    t.isImportDefaultSpecifier(importPath.node) ||
+                    t.isImportSpecifier(importPath.node)
+                ) &&
+                binding.identifier.name === oldName;
+
+            if (!isRenamedImport) {
+                return;
+            }
+
+            const existing = binding.scope.bindings[newName];
+
+            if (existing && existing !== binding) {
+                collision = true;
+            }
+        };
+
+        traverse(ast, {
+            Identifier(path) {
+                checkBinding(path);
+                if (collision) path.stop();
+            },
+            JSXIdentifier(path) {
+                checkBinding(path);
+                if (collision) path.stop();
+            },
+        });
+
+        if (collision) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
 export class RenameExecutor implements Executor {
     constructor(
         private readonly context: ExecutionContext,
-    ) {}
+    ) { }
 
     supports(operation: Operation): boolean {
         return operation.kind === "rename";
@@ -82,8 +185,6 @@ export class RenameExecutor implements Executor {
             );
         }
 
-        // JavaScript identifier validation applies to symbol-based
-        // component renames, not entity-specific names such as route paths.
         if (
             resolved.entity.type === "component" &&
             !t.isValidIdentifier(rename.data.newName)
@@ -93,17 +194,35 @@ export class RenameExecutor implements Executor {
             );
         }
 
-        if (
-            resolved.symbol &&
-            hasSameScopeCollision(
-                resolved.node.document.ast,
-                resolved.symbol,
-                rename.data.newName,
-            )
-        ) {
-            return this.failure(
-                `Cannot rename "${resolved.symbol.name}" to "${rename.data.newName}": target already exists in the same scope.`,
-            );
+        if (resolved.symbol) {
+            if (
+                hasSameScopeCollision(
+                    resolved.node.document.ast,
+                    resolved.symbol,
+                    rename.data.newName,
+                )
+            ) {
+                return this.failure(
+                    `Cannot rename "${resolved.symbol.name}" to "${rename.data.newName}": target already exists in the same scope.`,
+                );
+            }
+
+            const references =
+                this.context.intelligence?.entities?.findReferences(
+                    rename.entityId,
+                ) ?? [];
+
+            if (
+                hasImportedBindingCollision(
+                    references,
+                    resolved.symbol.name,
+                    rename.data.newName,
+                )
+            ) {
+                return this.failure(
+                    `Cannot rename "${resolved.symbol.name}" to "${rename.data.newName}": target already exists in an importing file.`,
+                );
+            }
         }
 
         const executionContext: EntityExecutionContext = {
