@@ -36,5 +36,9 @@ export function resolveImportPath(
 export function removeExtension(
   filePath: string,
 ): string {
-  return filePath.replace(/\.[^.]+$/, "");
+  const extension = path.extname(filePath);
+
+  return extension
+    ? filePath.slice(0, -extension.length)
+    : filePath;
 }

@@ -191,6 +191,18 @@ export function renameSymbol(
           path.node.exported.name = newName;
         }
       },
+
+      ExportDefaultDeclaration(path) {
+        if (!t.isIdentifier(path.node.declaration)) {
+          return;
+        }
+
+        const binding = path.scope.getBinding(path.node.declaration.name);
+
+        if (binding && matchesLocation(binding.identifier.loc, symbol.location)) {
+          path.node.declaration.name = newName;
+        }
+      },
     });
   }
 

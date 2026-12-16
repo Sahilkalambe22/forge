@@ -77,10 +77,9 @@ describe("renameSymbol", () => {
             "AppTest",
         );
 
-        const expected = source.replace(
-            "const App =",
-            "const AppTest =",
-        );
+        const expected = source
+            .replace("const App =", "const AppTest =")
+            .replace("export default App;", "export default AppTest;");
 
         expect(result.updated).toBe(expected);
     });
