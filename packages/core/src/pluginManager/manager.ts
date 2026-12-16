@@ -6,20 +6,24 @@ import type { PluginContext } from "./context.js";
 import { ExtensionRegistry } from "./registries/index.js";
 
 export class PluginManager {
-
     private readonly plugins: ForgePlugin[] = [];
     private activated = false;
 
+    private activationPromise: Promise<void> | null = null;
+    private deactivationPromise: Promise<void> | null = null;
+
     constructor(
         private readonly registry: ExtensionRegistry,
-    ) { }
+    ) {}
 
-    register(
-        plugin: ForgePlugin,
-    ): void {
-        if (this.activated) {
+    register(plugin: ForgePlugin): void {
+        if (
+            this.activated ||
+            this.activationPromise ||
+            this.deactivationPromise
+        ) {
             throw new Error(
-                "Cannot register plugins after activation.",
+                "Cannot register plugins during or after activation.",
             );
         }
 
@@ -41,10 +45,34 @@ export class PluginManager {
     }
 
     async activate(): Promise<void> {
+        if (this.deactivationPromise) {
+            await this.deactivationPromise;
+            return this.activate();
+        }
+
+        if (this.activationPromise) {
+            await this.activationPromise;
+            return;
+        }
+
         if (this.activated) {
             return;
         }
 
+        const activation = Promise.resolve().then(
+            () => this.activatePlugins(),
+        );
+
+        this.activationPromise = activation;
+
+        try {
+            await activation;
+        } finally {
+            this.activationPromise = null;
+        }
+    }
+
+    private async activatePlugins(): Promise<void> {
         const activatedPlugins: ForgePlugin[] = [];
 
         const context: PluginContext = {
@@ -108,6 +136,34 @@ export class PluginManager {
     }
 
     async deactivate(): Promise<void> {
+        if (this.deactivationPromise) {
+            await this.deactivationPromise;
+            return;
+        }
+
+        const deactivation = Promise.resolve().then(
+            () => this.deactivatePlugins(),
+        );
+
+        this.deactivationPromise = deactivation;
+
+        try {
+            await deactivation;
+        } finally {
+            this.deactivationPromise = null;
+        }
+    }
+
+    private async deactivatePlugins(): Promise<void> {
+        if (this.activationPromise) {
+            try {
+                await this.activationPromise;
+            } catch {
+                // Activation already rolled back its changes.
+                return;
+            }
+        }
+
         if (!this.activated) {
             return;
         }
@@ -138,5 +194,4 @@ export class PluginManager {
     registeredPlugins(): readonly ForgePlugin[] {
         return [...this.plugins];
     }
-
 }
