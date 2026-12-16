@@ -17,6 +17,11 @@ export class PluginManager {
     register(
         plugin: ForgePlugin,
     ): void {
+        if (this.activated) {
+            throw new Error(
+                "Cannot register plugins after activation.",
+            );
+        }
 
         const existing = this.plugins.find(
             registered => registered.id === plugin.id,
