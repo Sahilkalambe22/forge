@@ -108,22 +108,31 @@ export class PluginManager {
     }
 
     async deactivate(): Promise<void> {
-
         if (!this.activated) {
             return;
         }
 
-        for (const plugin of this.plugins) {
+        const errors: unknown[] = [];
 
-            if (plugin.deactivate) {
-                await plugin.deactivate();
+        try {
+            for (const plugin of [...this.plugins].reverse()) {
+                try {
+                    await plugin.deactivate?.();
+                } catch (error) {
+                    errors.push(error);
+                }
             }
-
+        } finally {
+            this.registry.clear();
+            this.activated = false;
         }
 
-        this.registry.clear();
-
-        this.activated = false;
+        if (errors.length > 0) {
+            throw new AggregateError(
+                errors,
+                "One or more plugins failed to deactivate.",
+            );
+        }
     }
 
     registeredPlugins(): readonly ForgePlugin[] {
