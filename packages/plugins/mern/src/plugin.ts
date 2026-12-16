@@ -5,22 +5,30 @@ import type {
 } from "../../../core/src/pluginManager/index.js";
 
 import { mernParserCapabilities } from "./parser/index.js";
-
 import { mernEntityBuilders } from "./entities/index.js";
-
 import { mernProjectDetector } from "./project/index.js";
 
 import { rename } from "../../../core/src/editor/index.js";
-import { createExpressRouteExecutor, createMongooseModelExecutor, createReactComponentExecutor, manageExpressRouteExecutor, manageReactComponentExecutor, renameMongooseModel } from "./editor/index.js";
+
+import {
+    createExpressRouteExecutor,
+    createMongooseModelExecutor,
+    createReactComponentExecutor,
+    manageExpressRouteExecutor,
+    manageMongooseModelExecutor,
+    manageReactComponentExecutor,
+    renameExpressRoute,
+    renameMongooseModel,
+} from "./editor/index.js";
+
 import {
     createExpressRoutePlanner,
     createMongooseModelPlanner,
     createReactComponentPlanner,
     manageExpressRoutePlanner,
-    manageReactComponentPlanner,
     manageMongooseModelPlanner,
+    manageReactComponentPlanner,
 } from "./planner/index.js";
-import { renameExpressRoute, manageMongooseModelExecutor } from "./editor/index.js";
 
 export const mernPlugin: ForgePlugin = {
 
@@ -33,24 +41,26 @@ export const mernPlugin: ForgePlugin = {
     activate(context) {
 
         for (const parser of mernParserCapabilities) {
-
-            context.registerParser(
-                parser,
-            );
-
+            context.registerParser(parser);
         }
 
         for (const builder of mernEntityBuilders) {
-
-            context.registerEntityBuilder(
-                builder,
-            );
-
+            context.registerEntityBuilder(builder);
         }
 
         context.registerRenameHandler(
             "component",
             rename,
+        );
+
+        context.registerRenameHandler(
+            "route",
+            renameExpressRoute,
+        );
+
+        context.registerRenameHandler(
+            "model",
+            renameMongooseModel,
         );
 
         context.registerExecutor(
@@ -66,7 +76,15 @@ export const mernPlugin: ForgePlugin = {
         );
 
         context.registerExecutor(
+            manageExpressRouteExecutor,
+        );
+
+        context.registerExecutor(
             createMongooseModelExecutor,
+        );
+
+        context.registerExecutor(
+            manageMongooseModelExecutor,
         );
 
         context.registerPlanner(
@@ -89,27 +107,12 @@ export const mernPlugin: ForgePlugin = {
             createMongooseModelPlanner,
         );
 
+        context.registerPlanner(
+            manageMongooseModelPlanner,
+        );
+
         context.registerProjectDetector(
             mernProjectDetector,
-        );
-
-        context.registerRenameHandler(
-            "route",
-            renameExpressRoute,
-        );
-
-        context.registerExecutor(
-            manageExpressRouteExecutor,
-        );
-        context.registerExecutor(
-            manageMongooseModelExecutor,
-        );
-        context.registerExecutor(
-            createMongooseModelExecutor,
-        );
-        context.registerRenameHandler(
-            "model",
-            renameMongooseModel,
         );
     },
 
