@@ -4,9 +4,9 @@ import { PluginExecutor, RenameExecutor } from "./executors/index.js";
 import type { ExecutionContext } from "./context.js";
 import type { Operation } from "../operations/index.js";
 import type { EditResult } from "./types.js";
-import { Executor } from "./executors/executor.js";
+import type { Executor } from "./executors/executor.js";
 import { Resolver } from "../resolver/index.js";
-import { RepositoryIntelligence } from "../intelligence/index.js"
+import { RepositoryIntelligence } from "../intelligence/index.js";
 import {
     ExecutorRegistry,
     RenameHandlerRegistry,
@@ -24,7 +24,6 @@ export class Editor {
         renameHandlers: RenameHandlerRegistry,
         pluginExecutors: ExecutorRegistry,
     ) {
-
         this.context = {
             projectRoot,
             resolver,
@@ -40,33 +39,45 @@ export class Editor {
         ];
     }
 
-
     execute(operation: Operation): EditResult {
-        const matchingExecutors = this.executors.filter(
-            (executor) => executor.supports(operation),
-        );
+        try {
+            const matchingExecutors = this.executors.filter(
+                (executor) => executor.supports(operation),
+            );
 
-        if (matchingExecutors.length === 0) {
+            if (matchingExecutors.length === 0) {
+                return {
+                    success: false,
+                    edits: [],
+                    diagnostics: [
+                        `Unsupported operation: ${operation.kind}`,
+                    ],
+                };
+            }
+
+            if (matchingExecutors.length > 1) {
+                return {
+                    success: false,
+                    edits: [],
+                    diagnostics: [
+                        `Ambiguous operation: ${operation.kind} is supported by ${matchingExecutors.length} executors.`,
+                    ],
+                };
+            }
+
+            return matchingExecutors[0]!.execute(operation);
+        } catch (error) {
             return {
                 success: false,
                 edits: [],
                 diagnostics: [
-                    `Unsupported operation: ${operation.kind}`,
+                    `Editor execution failed: ${
+                        error instanceof Error
+                            ? error.message
+                            : String(error)
+                    }`,
                 ],
             };
         }
-
-        if (matchingExecutors.length > 1) {
-            return {
-                success: false,
-                edits: [],
-                diagnostics: [
-                    `Ambiguous operation: ${operation.kind} is supported by ${matchingExecutors.length} executors.`,
-                ],
-            };
-        }
-
-        return matchingExecutors[0]!.execute(operation);
     }
-
 }
