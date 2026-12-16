@@ -347,4 +347,61 @@ describe("ForgeEngine", () => {
             "Repository state is stale",
         );
     });
+    it("discards partial edits when any operation fails", async () => {
+        let engine: ForgeEngine;
+
+        engine = new ForgeEngine(
+            {} as Repository,
+            {} as RepositoryIntelligence,
+            {} as Planner,
+            {} as AnalyzerRunner,
+            {} as Editor,
+            { apply: vi.fn(async () => ({ applied: 0 })) },
+            async () => engine,
+        );
+
+        const successfulOperation: RenameOperation = {
+            kind: "rename",
+            entityId: "component:App",
+            data: { newName: "AppShell" },
+        };
+
+        const failedOperation: RenameOperation = {
+            kind: "rename",
+            entityId: "component:Missing",
+            data: { newName: "Missing" },
+        };
+
+        const edit: FileEdit = {
+            path: "src/App.tsx",
+            original: "export default function App() {}",
+            updated: "export default function AppShell() {}",
+        };
+
+        vi.spyOn(engine, "plan").mockReturnValue([
+            successfulOperation,
+            failedOperation,
+        ]);
+
+        vi.spyOn(engine, "execute")
+            .mockReturnValueOnce({
+                success: true,
+                edits: [edit],
+                diagnostics: [],
+            })
+            .mockReturnValueOnce({
+                success: false,
+                edits: [],
+                diagnostics: ["Unable to resolve entity"],
+            });
+
+        const preview = await engine.run({} as PlannerTask);
+
+        expect(preview.success).toBe(false);
+        expect(preview.edits).toEqual([]);
+        expect(preview.diagnostics).toEqual([
+            "Unable to resolve entity",
+        ]);
+        expect(engine.execute).toHaveBeenCalledTimes(2);
+    });
 });

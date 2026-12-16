@@ -94,10 +94,12 @@ export class ForgeEngine {
             diagnostics.push(...result.diagnostics);
         }
 
+        const success = editorSuccess && diagnostics.length === 0;
+
         return {
-            success: editorSuccess && diagnostics.length === 0,
+            success,
             operations,
-            edits,
+            edits: success ? edits : [],
             diagnostics,
             workspace: {
                 applied: 0,
