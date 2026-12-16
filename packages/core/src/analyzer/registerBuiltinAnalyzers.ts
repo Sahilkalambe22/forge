@@ -7,6 +7,7 @@ import {
     DependencyCycleAnalyzer,
     UnusedFileAnalyzer,
     DeadCodeAnalyzer,
+    UnusedExportAnalyzer,
 } from "./analyzers/index.js";
 
 export function registerBuiltinAnalyzers(
@@ -20,6 +21,7 @@ export function registerBuiltinAnalyzers(
         new DependencyCycleAnalyzer(),
         new UnusedFileAnalyzer(),
         new DeadCodeAnalyzer(),
+        new UnusedExportAnalyzer(),
     ];
 
     for (const analyzer of builtins) {
