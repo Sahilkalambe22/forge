@@ -15,7 +15,7 @@ import type {
 } from "../../../../core/src/operations/index.js";
 import type { MongooseModelEntity } from "../entities/model.js";
 import type { ExecutionContext } from "../../../../core/src/editor/index.js";
-
+import { importSpecifier, resolvesTo } from "./modulePath.js";
 import { parseBabelAst } from "../../../../core/src/parser/ast/index.js";
 
 interface ModelField {
@@ -256,14 +256,6 @@ function moveMongooseModel(
         );
     }
 
-    if (resolved.node.document.imports.some(
-        (item) => item.source.startsWith("."),
-    )) {
-        return failure(
-            "Model move does not support files with relative imports.",
-        );
-    }
-
     const destinationPath = path.resolve(
         context.projectRoot,
         operation.data.destination,
@@ -279,6 +271,48 @@ function moveMongooseModel(
             `Model destination already exists: ${destinationPath}`,
         );
     }
+    // Resolve and rewrite the model's existing relative imports.
+    let movedAst: t.File;
+
+    try {
+        movedAst = sourceForRecast(
+            resolved.node.document.content,
+        );
+    } catch {
+        return failure("Unable to parse Mongoose model source.");
+    }
+
+    const resolvedImports =
+        context.resolver.resolveNode(resolved.node).imports;
+
+    for (const statement of movedAst.program.body) {
+        if (!t.isImportDeclaration(statement)) {
+            continue;
+        }
+
+        const source = statement.source.value;
+
+        if (!source.startsWith(".")) {
+            continue;
+        }
+
+        const target = resolvedImports.find(
+            (item) => item.source === source,
+        )?.target;
+
+        if (!target) {
+            return failure(
+                `Cannot move model because relative import cannot be resolved: ${source}`,
+            );
+        }
+
+        statement.source.value = importSpecifier(
+            destinationPath,
+            target.document.file.path,
+        );
+    }
+
+    const movedContent = print(movedAst).code;
 
     const edits: EditResult["edits"] = [];
 
@@ -320,8 +354,8 @@ function moveMongooseModel(
         for (const statement of ast.program.body) {
             const moduleSource =
                 t.isImportDeclaration(statement) ||
-                t.isExportAllDeclaration(statement) ||
-                t.isExportNamedDeclaration(statement)
+                    t.isExportAllDeclaration(statement) ||
+                    t.isExportNamedDeclaration(statement)
                     ? statement.source
                     : null;
 
@@ -351,7 +385,7 @@ function moveMongooseModel(
         {
             path: destinationPath,
             original: "",
-            updated: resolved.node.document.content,
+            updated: movedContent,
             create: true,
         },
         {
@@ -393,42 +427,6 @@ function isProjectDirectory(root: string, directory: string): boolean {
         !relative.startsWith(`..${path.sep}`) &&
         !path.isAbsolute(relative);
 }
-
-function resolvesTo(
-    source: string,
-    from: string,
-    target: string,
-): boolean {
-    if (!source.startsWith(".")) {
-        return false;
-    }
-
-    return normalPath(removeExtension(
-        path.resolve(path.dirname(from), source),
-    )) === normalPath(removeExtension(target));
-}
-
-function normalPath(filePath: string): string {
-    return filePath.replaceAll("\\", "/");
-}
-
-function removeExtension(filePath: string): string {
-    const extension = path.extname(filePath);
-    return extension
-        ? filePath.slice(0, -extension.length)
-        : filePath;
-}
-
-function importSpecifier(from: string, to: string): string {
-    const relative = removeExtension(
-        path.relative(path.dirname(from), to),
-    ).replaceAll(path.sep, "/");
-
-    return relative.startsWith(".")
-        ? relative
-        : `./${relative}`;
-}
-
 
 function deleteMongooseModel(
     context: ExecutionContext,

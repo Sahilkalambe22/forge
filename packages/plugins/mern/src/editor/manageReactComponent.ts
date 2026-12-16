@@ -9,6 +9,7 @@ import type { EditResult } from "../../../../core/src/editor/types.js";
 import type { ExecutorExtension } from "../../../../core/src/pluginManager/extensions/index.js";
 import type { DeleteOperation, MoveOperation, Operation, UpdateOperation } from "../../../../core/src/operations/index.js";
 import type { ExecutionContext } from "../../../../core/src/editor/index.js";
+import { importSpecifier, resolvesTo } from "./modulePath.js";
 
 
 function parseComponentAst(source: string): t.File {
@@ -407,26 +408,6 @@ function isProjectDirectory(root: string, directory: string): boolean {
         (!relative.startsWith(`..${path.sep}`) &&
             relative !== ".." &&
             !path.isAbsolute(relative));
-}
-
-function resolvesTo(source: string, from: string, target: string): boolean {
-    if (!source.startsWith(".")) return false;
-    return normalPath(removeExtension(path.resolve(path.dirname(from), source))) ===
-        normalPath(removeExtension(target));
-}
-
-function normalPath(filePath: string): string {
-    return filePath.replaceAll("\\", "/");
-}
-
-function removeExtension(filePath: string): string {
-    const extension = path.extname(filePath);
-    return extension ? filePath.slice(0, -extension.length) : filePath;
-}
-
-function importSpecifier(from: string, to: string): string {
-    const relative = removeExtension(path.relative(path.dirname(from), to)).replaceAll(path.sep, "/");
-    return relative.startsWith(".") ? relative : `./${relative}`;
 }
 
 function success(edits: EditResult["edits"]): EditResult { return { success: true, edits, diagnostics: [] }; }

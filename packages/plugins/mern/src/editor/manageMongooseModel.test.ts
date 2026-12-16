@@ -44,6 +44,10 @@ interface TestFileNode {
 
 interface ContextOptions {
     imports?: { source: string }[];
+    resolvedImports?: {
+        source: string;
+        target: TestFileNode | null;
+    }[];
     dependentFiles?: TestFileNode[];
     multipleModels?: boolean;
 }
@@ -78,6 +82,9 @@ function createContext(
                 node,
                 entity,
                 symbol: null,
+            }),
+            resolveNode: () => ({
+                imports: options.resolvedImports ?? [],
             }),
         } as unknown as ExecutionContext["resolver"],
         intelligence: {
@@ -442,7 +449,15 @@ export { default as User } from "./models/User";
             expect(result.success).toBe(false);
         });
 
-        it("rejects moving a model file containing relative imports", () => {
+        it("rejects moving the model to its current directory", () => {
+            const result = manageMongooseModelExecutor.execute(
+                createContext(),
+                moveOperation("src/models"),
+            );
+
+            expect(result.success).toBe(false);
+        });
+        it("rewrites resolved relative imports when moving a model", () => {
             const sourceWithRelativeImport = `
 import { Schema, model } from "mongoose";
 import helper from "./helper";
@@ -455,12 +470,61 @@ const User = model("User", UserSchema);
 export default User;
 `;
 
-            const context = createContext(
-                sourceWithRelativeImport,
-                {
-                    imports: [{ source: "./helper" }],
+            const helperPath = path.join(root, "src/models/helper.ts");
+
+            const helperNode: TestFileNode = {
+                document: {
+                    file: { path: helperPath },
+                    content: "export default {};",
+                    imports: [],
                 },
+                entities: [],
+            };
+
+            const context = createContext(sourceWithRelativeImport, {
+                imports: [{ source: "mongoose" }, { source: "./helper" }],
+                resolvedImports: [
+                    { source: "./helper", target: helperNode },
+                ],
+            });
+
+            const result = manageMongooseModelExecutor.execute(
+                context,
+                moveOperation("src/models/archive"),
             );
+
+            expect(result.success).toBe(true);
+
+            const destinationEdit = result.edits.find(
+                (edit) => edit.path.endsWith(
+                    path.join("archive", "User.ts"),
+                ),
+            );
+
+            expect(destinationEdit).toBeDefined();
+            expect(destinationEdit?.updated).toContain(
+                'import helper from "../helper"',
+            );
+        });
+        it("rejects moving a model when a relative import cannot be resolved", () => {
+            const sourceWithRelativeImport = `
+import { Schema, model } from "mongoose";
+import helper from "./missing";
+
+const UserSchema = new Schema({
+    email: { type: String },
+});
+
+const User = model("User", UserSchema);
+export default User;
+`;
+
+            const context = createContext(sourceWithRelativeImport, {
+                imports: [{ source: "mongoose" }, { source: "./missing" }],
+                resolvedImports: [
+                    { source: "./missing", target: null },
+                ],
+            });
 
             const result = manageMongooseModelExecutor.execute(
                 context,
@@ -468,15 +532,10 @@ export default User;
             );
 
             expect(result.success).toBe(false);
-        });
-
-        it("rejects moving the model to its current directory", () => {
-            const result = manageMongooseModelExecutor.execute(
-                createContext(),
-                moveOperation("src/models"),
+            expect(result.edits).toHaveLength(0);
+            expect(result.diagnostics).toContain(
+                "Cannot move model because relative import cannot be resolved: ./missing",
             );
-
-            expect(result.success).toBe(false);
         });
     });
 });
