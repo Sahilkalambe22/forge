@@ -19,11 +19,20 @@ import type { CodeSymbol } from "../symbols/index.js";
 import type {
     ResolvedImport,
     ResolvedReference,
+    ReferenceResolutionStatus,
 } from "./types.js";
+
+import { isRelativeImport } from "./pathResolver.js";
 
 type ReferencePath =
     | NodePath<t.Identifier>
     | NodePath<t.JSXIdentifier>;
+
+interface ReferenceResolution {
+    symbol: CodeSymbol | null;
+    symbolOwner: GraphNode | null;
+    resolutionStatus: ReferenceResolutionStatus;
+}
 
 export function resolveReferences(
     graph: RepositoryGraph,
@@ -41,10 +50,7 @@ export function resolveReferences(
         const referencePath =
             referencePaths.get(reference.id);
 
-        const {
-            symbol,
-            symbolOwner,
-        } = referencePath
+        const resolution = referencePath
             ? resolveReferenceSymbol(
                 graph,
                 node,
@@ -55,7 +61,13 @@ export function resolveReferences(
             : {
                 symbol: null,
                 symbolOwner: null,
+                resolutionStatus: "unbound" as const,
             };
+
+        const {
+            symbol,
+            symbolOwner,
+        } = resolution;
 
         let entity: RepositoryEntity | null = null;
 
@@ -82,6 +94,7 @@ export function resolveReferences(
             symbol,
             symbolOwner,
             entity,
+            resolutionStatus: resolution.resolutionStatus,
         });
 
     }
@@ -139,10 +152,7 @@ function resolveReferenceSymbol(
     name: string,
     referencePath: ReferencePath,
     imports: ResolvedImport[],
-): {
-    symbol: CodeSymbol | null;
-    symbolOwner: GraphNode | null;
-} {
+): ReferenceResolution {
 
     const binding =
         referencePath.scope.getBinding(name);
@@ -151,6 +161,7 @@ function resolveReferenceSymbol(
         return {
             symbol: null,
             symbolOwner: null,
+            resolutionStatus: "unbound",
         };
     }
 
@@ -174,17 +185,17 @@ function resolveReferenceSymbol(
             .find(
                 candidate =>
                     candidate.name ===
-                        binding.identifier.name &&
+                    binding.identifier.name &&
                     candidate.location.start.line ===
-                        binding.identifier.loc?.start.line &&
+                    binding.identifier.loc?.start.line &&
                     candidate.location.start.column ===
-                        binding.identifier.loc?.start.column,
+                    binding.identifier.loc?.start.column,
             ) ?? null;
 
     return {
         symbol,
-        symbolOwner:
-            symbol ? node : null,
+        symbolOwner: symbol ? node : null,
+        resolutionStatus: symbol ? "resolved" : "unbound",
     };
 }
 
@@ -194,10 +205,7 @@ function resolveImportBinding(
     localName: string,
     referencePath: ReferencePath,
     imports: ResolvedImport[],
-): {
-    symbol: CodeSymbol | null;
-    symbolOwner: GraphNode | null;
-} {
+): ReferenceResolution {
 
     const imported =
         node.document.imports
@@ -219,6 +227,15 @@ function resolveImportBinding(
         return {
             symbol: null,
             symbolOwner: null,
+            resolutionStatus: "unresolved",
+        };
+    }
+
+    if (!isRelativeImport(imported.source)) {
+        return {
+            symbol: null,
+            symbolOwner: null,
+            resolutionStatus: "external",
         };
     }
 
@@ -232,6 +249,7 @@ function resolveImportBinding(
         return {
             symbol: null,
             symbolOwner: null,
+            resolutionStatus: "unresolved",
         };
     }
 
@@ -244,8 +262,8 @@ function resolveImportBinding(
 
     return {
         symbol,
-        symbolOwner:
-            symbol ? target : null,
+        symbolOwner: symbol ? target : null,
+        resolutionStatus: symbol ? "resolved" : "unresolved",
     };
 }
 

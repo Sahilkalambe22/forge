@@ -1,6 +1,5 @@
 // path: packages\core\src\analyzer\registerBuiltinAnalyzers.ts
 
-
 import type { ExtensionRegistry } from "../pluginManager/index.js";
 
 import {
@@ -8,6 +7,7 @@ import {
     UnusedFileAnalyzer,
     DeadCodeAnalyzer,
     UnusedExportAnalyzer,
+    UnresolvedReferenceAnalyzer,
 } from "./analyzers/index.js";
 
 export function registerBuiltinAnalyzers(
@@ -22,6 +22,7 @@ export function registerBuiltinAnalyzers(
         new UnusedFileAnalyzer(),
         new DeadCodeAnalyzer(),
         new UnusedExportAnalyzer(),
+        new UnresolvedReferenceAnalyzer(),
     ];
 
     for (const analyzer of builtins) {

@@ -10,6 +10,7 @@ export interface ResolvedReference {
   symbol: CodeSymbol | null;
   symbolOwner: GraphNode | null;
   entity: RepositoryEntity | null;
+  resolutionStatus: ReferenceResolutionStatus;
 }
 
 export interface ResolvedImport {
@@ -29,3 +30,9 @@ export interface ResolvedEntity {
     entity: RepositoryEntity;
     symbol: CodeSymbol | null;
 }
+
+export type ReferenceResolutionStatus =
+    | "resolved"
+    | "unresolved"
+    | "external"
+    | "unbound";

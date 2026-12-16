@@ -73,20 +73,17 @@ export class ReferenceQueries {
     }
 
     findResolved(): readonly ResolvedReference[] {
-
         return this.getResolvedReferences().filter(
             reference =>
-                reference.symbol !== null,
+                reference.resolutionStatus === "resolved",
         );
-
     }
 
     findUnresolved(): readonly ResolvedReference[] {
-
         return this.getResolvedReferences().filter(
             reference =>
-                reference.symbol === null,
+                reference.resolutionStatus === "unresolved",
         );
-
     }
+
 }
