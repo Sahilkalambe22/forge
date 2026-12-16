@@ -14,13 +14,20 @@ export class EntityIndex {
     RepositoryEntity[]
   >();
 
+
   add(entity: RepositoryEntity): void {
+    // Remove stale index entries when updating an existing entity.
+    if (this.byId.has(entity.id)) {
+      this.remove(entity.id);
+    }
+
     this.byId.set(entity.id, entity);
 
     this.addToIndex(this.byName, entity.name, entity);
     this.addToIndex(this.byFile, entity.file, entity);
     this.addToIndex(this.byType, entity.type, entity);
   }
+
 
   clear(): void {
     this.byId.clear();

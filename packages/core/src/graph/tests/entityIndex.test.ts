@@ -85,4 +85,38 @@ describe("EntityIndex", () => {
 
         expect(index.remove("missing")).toBe(false);
     });
+
+    it("replaces an existing entity without leaving stale index entries", () => {
+        const index = new EntityIndex();
+
+        const original = createEntity(
+            "entity-1",
+            "User",
+            "src/User.ts",
+            "model",
+        );
+
+        const updated = createEntity(
+            "entity-1",
+            "Customer",
+            "src/Customer.ts",
+            "model",
+        );
+
+        index.add(original);
+        index.add(updated);
+
+        expect(index.getAll()).toEqual([updated]);
+
+        expect(index.findById("entity-1")).toEqual(updated);
+
+        expect(index.findByName("User")).toEqual([]);
+        expect(index.findByName("Customer")).toEqual([updated]);
+
+        expect(index.findByFile("src/User.ts")).toEqual([]);
+        expect(index.findByFile("src/Customer.ts")).toEqual([updated]);
+
+        expect(index.findByType("model")).toEqual([updated]);
+    });
+
 });
