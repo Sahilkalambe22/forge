@@ -160,6 +160,57 @@ describe("Mongoose model rename integration", () => {
         )).toBeUndefined();
     });
 
+    it("renames a model registered with an imported model function", async () => {
+        projectRoot = await createMongooseProject();
+
+        const modelPath = path.join(
+            projectRoot,
+            "src",
+            "models",
+            "User.ts",
+        );
+
+        await writeFile(
+            modelPath,
+            [
+                'import { Schema, model } from "mongoose";',
+                "",
+                "const UserSchema = new Schema({});",
+                'const User = model("User", UserSchema);',
+                "",
+                "export default User;",
+            ].join("\n"),
+        );
+
+        const engine = await createForgeEngine(
+            projectRoot,
+            [mernPlugin],
+        );
+
+        const result = await engine.run({
+            intent: "rename",
+            target: {
+                type: "model",
+                name: "User",
+            },
+            parameters: {
+                newName: "Customer",
+            },
+        });
+
+        expect(
+            result.success,
+            result.diagnostics.join("\n"),
+        ).toBe(true);
+
+        const applied = await engine.apply(result);
+
+        expect(applied.workspace.applied).toBe(1);
+        expect(await readFile(modelPath, "utf8")).toContain(
+            'const Customer = model("Customer", CustomerSchema)',
+        );
+    });
+
     it("rejects a model name already used by another Mongoose model", async () => {
         projectRoot = await createMongooseProject();
 
