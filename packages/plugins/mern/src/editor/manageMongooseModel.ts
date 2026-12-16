@@ -282,31 +282,49 @@ function moveMongooseModel(
         return failure("Unable to parse Mongoose model source.");
     }
 
+
     const resolvedImports =
         context.resolver.resolveNode(resolved.node).imports;
 
+    const files = context.intelligence.files.getAll();
+
     for (const statement of movedAst.program.body) {
-        if (!t.isImportDeclaration(statement)) {
+        const moduleSource =
+            t.isImportDeclaration(statement) ||
+                t.isExportAllDeclaration(statement) ||
+                t.isExportNamedDeclaration(statement)
+                ? statement.source
+                : null;
+
+        if (!moduleSource || !moduleSource.value.startsWith(".")) {
             continue;
         }
 
-        const source = statement.source.value;
+        const source = moduleSource.value;
 
-        if (!source.startsWith(".")) {
-            continue;
-        }
-
-        const target = resolvedImports.find(
-            (item) => item.source === source,
-        )?.target;
+        const target = t.isImportDeclaration(statement)
+            ? resolvedImports.find(
+                (item) => item.source === source,
+            )?.target
+            : files.find(
+                (node) => resolvesTo(
+                    source,
+                    sourcePath,
+                    node.document.file.path,
+                ),
+            );
 
         if (!target) {
+            const kind = t.isImportDeclaration(statement)
+                ? "import"
+                : "re-export";
+
             return failure(
-                `Cannot move model because relative import cannot be resolved: ${source}`,
+                `Cannot move model because relative ${kind} cannot be resolved: ${source}`,
             );
         }
 
-        statement.source.value = importSpecifier(
+        moduleSource.value = importSpecifier(
             destinationPath,
             target.document.file.path,
         );

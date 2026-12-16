@@ -340,10 +340,10 @@ describe("manageMongooseModelExecutor", () => {
             const dependentPath = path.join(root, "src/index.ts");
 
             const dependentSource = `
-import User from "./models/User";
+            import User from "./models/User";
 
-export default User;
-`;
+            export default User;
+            `;
 
             const dependentFile: TestFileNode = {
                 document: {
@@ -379,8 +379,8 @@ export default User;
             const dependentPath = path.join(root, "src/index.ts");
 
             const dependentSource = `
-export { default as User } from "./models/User";
-`;
+            export { default as User } from "./models/User";
+            `;
 
             const dependentFile: TestFileNode = {
                 document: {
@@ -459,16 +459,16 @@ export { default as User } from "./models/User";
         });
         it("rewrites resolved relative imports when moving a model", () => {
             const sourceWithRelativeImport = `
-import { Schema, model } from "mongoose";
-import helper from "./helper";
+            import { Schema, model } from "mongoose";
+            import helper from "./helper";
 
-const UserSchema = new Schema({
-    email: { type: String },
-});
+            const UserSchema = new Schema({
+                email: { type: String },
+            });
 
-const User = model("User", UserSchema);
-export default User;
-`;
+            const User = model("User", UserSchema);
+            export default User;
+            `;
 
             const helperPath = path.join(root, "src/models/helper.ts");
 
@@ -508,16 +508,16 @@ export default User;
         });
         it("rejects moving a model when a relative import cannot be resolved", () => {
             const sourceWithRelativeImport = `
-import { Schema, model } from "mongoose";
-import helper from "./missing";
+                import { Schema, model } from "mongoose";
+                import helper from "./missing";
 
-const UserSchema = new Schema({
-    email: { type: String },
-});
+                const UserSchema = new Schema({
+                    email: { type: String },
+                });
 
-const User = model("User", UserSchema);
-export default User;
-`;
+                const User = model("User", UserSchema);
+                export default User;
+                `;
 
             const context = createContext(sourceWithRelativeImport, {
                 imports: [{ source: "mongoose" }, { source: "./missing" }],
@@ -535,6 +535,77 @@ export default User;
             expect(result.edits).toHaveLength(0);
             expect(result.diagnostics).toContain(
                 "Cannot move model because relative import cannot be resolved: ./missing",
+            );
+        });
+
+        it("rewrites relative re-exports when moving a model", () => {
+            const sourceWithReExport = `
+import { Schema, model } from "mongoose";
+
+const UserSchema = new Schema({
+    email: { type: String },
+});
+
+const User = model("User", UserSchema);
+export default User;
+export { helper } from "./helper";
+`;
+
+            const helperPath = path.join(root, "src/models/helper.ts");
+
+            const helperNode: TestFileNode = {
+                document: {
+                    file: { path: helperPath },
+                    content: "export const helper = {};",
+                    imports: [],
+                },
+                entities: [],
+            };
+
+            const context = createContext(sourceWithReExport, {
+                dependentFiles: [helperNode],
+            });
+
+            const result = manageMongooseModelExecutor.execute(
+                context,
+                moveOperation("src/models/archive"),
+            );
+
+            expect(result.success).toBe(true);
+
+            const destinationEdit = result.edits.find(
+                (edit) => edit.path.endsWith(
+                    path.join("archive", "User.ts"),
+                ),
+            );
+
+            expect(destinationEdit?.updated).toContain(
+                'export { helper } from "../helper"',
+            );
+        });
+
+        it("rejects moving a model when a relative re-export cannot be resolved", () => {
+            const sourceWithReExport = `
+import { Schema, model } from "mongoose";
+
+const UserSchema = new Schema({
+    email: { type: String },
+});
+
+const User = model("User", UserSchema);
+export default User;
+export * from "./missing";
+`;
+
+            const result = manageMongooseModelExecutor.execute(
+                createContext(sourceWithReExport),
+                moveOperation("src/models/archive"),
+            );
+
+            expect(result.success).toBe(false);
+            expect(result.edits).toHaveLength(0);
+            expect(result.diagnostics).toContain(
+                "Cannot move model because relative re-export cannot be resolved: ./missing",
             );
         });
     });
