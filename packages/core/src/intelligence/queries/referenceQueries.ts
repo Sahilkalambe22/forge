@@ -1,89 +1,60 @@
 // path: packages\core\src\intelligence\queries\referenceQueries.ts
 
 import type {
-    RepositoryGraph,
-} from "../../graph/index.js";
-
-import type {
     Resolver,
     ResolvedReference,
 } from "../../resolver/index.js";
 
 export class ReferenceQueries {
-
     private readonly resolvedReferences: readonly ResolvedReference[];
 
     constructor(
-        private readonly graph: RepositoryGraph,
-        private readonly resolver: Resolver,
+        resolver: Resolver,
     ) {
-
         this.resolvedReferences =
-            this.resolver
+            resolver
                 .resolveGraph()
-                .flatMap(
-                    node => node.references,
-                );
-
-    }
-
-    private getResolvedReferences(): readonly ResolvedReference[] {
-
-        return this.resolvedReferences;
-
+                .flatMap(node => node.references);
     }
 
     getAll(): readonly ResolvedReference[] {
-
-        return this.getResolvedReferences();
-
+        return this.resolvedReferences;
     }
 
     findByName(
         name: string,
     ): readonly ResolvedReference[] {
-
-        return this.getResolvedReferences().filter(
-            reference =>
-                reference.reference.name === name,
+        return this.resolvedReferences.filter(
+            reference => reference.reference.name === name,
         );
-
     }
 
     findByFile(
         file: string,
     ): readonly ResolvedReference[] {
-
-        return this.getResolvedReferences().filter(
+        return this.resolvedReferences.filter(
             reference =>
                 reference.node.document.file.path === file,
         );
-
     }
 
     findBySymbol(
         symbolId: string,
     ): readonly ResolvedReference[] {
-
-        return this.getResolvedReferences().filter(
-            reference =>
-                reference.symbol?.id === symbolId,
+        return this.resolvedReferences.filter(
+            reference => reference.symbol?.id === symbolId,
         );
-
     }
 
     findResolved(): readonly ResolvedReference[] {
-        return this.getResolvedReferences().filter(
-            reference =>
-                reference.resolutionStatus === "resolved",
+        return this.resolvedReferences.filter(
+            reference => reference.resolutionStatus === "resolved",
         );
     }
 
     findUnresolved(): readonly ResolvedReference[] {
-        return this.getResolvedReferences().filter(
-            reference =>
-                reference.resolutionStatus === "unresolved",
+        return this.resolvedReferences.filter(
+            reference => reference.resolutionStatus === "unresolved",
         );
     }
-
 }

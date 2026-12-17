@@ -7,9 +7,7 @@ import type {
     Diagnostic,
 } from "../index.js";
 
-export class DeadCodeAnalyzer
-    implements Analyzer {
-
+export class DeadCodeAnalyzer implements Analyzer {
     readonly id = "dead-code";
 
     readonly name = "Dead Code";
@@ -17,24 +15,12 @@ export class DeadCodeAnalyzer
     analyze(
         context: AnalyzerContext,
     ): AnalysisResult {
-
         const diagnostics: Diagnostic[] = [];
 
         for (
             const entity of
             context.intelligence.entities.findUnused()
         ) {
-
-            const references =
-                context.intelligence.entities
-                    .findReferences(
-                        entity.id,
-                    );
-
-            if (references.length > 0) {
-                continue;
-            }
-
             diagnostics.push({
                 code: "dead-code",
                 severity: "warning",
@@ -43,13 +29,8 @@ export class DeadCodeAnalyzer
                 file: entity.file,
                 entityId: entity.id,
             });
-
         }
 
-        return {
-            diagnostics,
-        };
-
+        return { diagnostics };
     }
-
 }

@@ -46,10 +46,7 @@ export class RepositoryIntelligence {
     ) {
 
         const references =
-            new ReferenceQueries(
-                graph,
-                resolver,
-            );
+            new ReferenceQueries(resolver);
 
         const dependencies =
             new DependencyQueries(graph);
