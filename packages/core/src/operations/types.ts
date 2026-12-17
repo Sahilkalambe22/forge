@@ -25,6 +25,7 @@ export interface DeleteOperation extends BaseOperation {
 export interface MoveOperation extends BaseOperation {
     kind: "move";
     data: {
+        type?: string;
         destination: string;
     };
 }

@@ -1,6 +1,6 @@
 // path: packages/core/src/editor/editor.ts
 
-import { PluginExecutor, RenameExecutor, CreateExecutor, UpdateExecutor, DeleteExecutor } from "./executors/index.js";
+import { PluginExecutor, RenameExecutor, CreateExecutor, UpdateExecutor, DeleteExecutor, MoveExecutor } from "./executors/index.js";
 import type { ExecutionContext } from "./context.js";
 import type { Operation } from "../operations/index.js";
 import type { EditResult } from "./types.js";
@@ -36,6 +36,7 @@ export class Editor {
             new CreateExecutor(this.context),
             new UpdateExecutor(this.context),
             new DeleteExecutor(this.context),
+            new MoveExecutor(this.context),
             ...pluginExecutors.getAll().map(
                 (executor) => new PluginExecutor(this.context, executor),
             ),
