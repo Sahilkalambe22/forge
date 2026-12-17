@@ -1,15 +1,18 @@
 // path: packages\core\src\workspace\fileSystemWorkspace.ts
 
+import { randomUUID } from "node:crypto";
+
 import {
+    chmod,
     lstat,
     mkdir,
     open,
     realpath,
+    rename,
     rmdir,
     readFile,
     stat,
     unlink,
-    writeFile,
 } from "node:fs/promises";
 import path from "node:path";
 
@@ -17,11 +20,27 @@ import type { Workspace, WorkspaceResult } from "./types.js";
 import type { FileEdit } from "../editor/types.js";
 
 export class FileSystemWorkspace implements Workspace {
+    private queue: Promise<void> = Promise.resolve();
+
     constructor(private readonly root: string) {}
-    async apply(
+
+    apply(
         edits: readonly FileEdit[],
     ): Promise<WorkspaceResult> {
-        await validateEdits(this.root,edits);
+        const result = this.queue.then(() => this.applyEdits(edits));
+
+        this.queue = result.then(
+            () => undefined,
+            () => undefined,
+        );
+
+        return result;
+    }
+
+    private async applyEdits(
+        edits: readonly FileEdit[],
+    ): Promise<WorkspaceResult> {
+        await validateEdits(this.root, edits);
 
         const applied: AppliedEdit[] = [];
         let current: AppliedEdit | undefined;
@@ -47,7 +66,6 @@ export class FileSystemWorkspace implements Workspace {
                 applied.push(current);
                 current = undefined;
             }
-        
         } catch (error) {
             const rollbackErrors: unknown[] = [];
 
@@ -88,6 +106,8 @@ async function validateEdits(
     const paths = new Map<string, FileEdit>();
 
     for (const edit of edits) {
+        validateEditShape(edit);
+
         if (!path.isAbsolute(edit.path)) {
             throw new Error(`File edit path must be absolute: ${edit.path}`);
         }
@@ -101,7 +121,9 @@ async function validateEdits(
         const realPath = await resolveRealPath(resolved);
 
         if (!isPathInside(root, realPath)) {
-            throw new Error(`File edit path escapes the project through a symlink: ${edit.path}`);
+            throw new Error(
+                `File edit path escapes the project through a symlink: ${edit.path}`,
+            );
         }
 
         if (paths.has(realPath)) {
@@ -137,6 +159,54 @@ async function validateEdits(
                 }
             }),
     );
+}
+
+function validateEditShape(edit: FileEdit): void {
+    if (
+        typeof edit.path !== "string" ||
+        !edit.path.trim()
+    ) {
+        throw new Error("File edit path must be a non-empty string.");
+    }
+
+    if (
+        typeof edit.original !== "string" ||
+        typeof edit.updated !== "string"
+    ) {
+        throw new Error("File edit content must be strings.");
+    }
+
+    if (
+        edit.create !== undefined &&
+        typeof edit.create !== "boolean"
+    ) {
+        throw new Error("File edit create flag must be a boolean.");
+    }
+
+    if (
+        edit.delete !== undefined &&
+        typeof edit.delete !== "boolean"
+    ) {
+        throw new Error("File edit delete flag must be a boolean.");
+    }
+
+    if (edit.create && edit.delete) {
+        throw new Error(
+            "File edit cannot be both a creation and a deletion.",
+        );
+    }
+
+    if (edit.create && edit.original !== "") {
+        throw new Error(
+            "Created file must have empty original content.",
+        );
+    }
+
+    if (edit.delete && edit.updated !== "") {
+        throw new Error(
+            "Deleted file must have empty updated content.",
+        );
+    }
 }
 
 function isPathInside(root: string, target: string): boolean {
@@ -201,6 +271,39 @@ interface AppliedEdit {
     createdFile: boolean;
 }
 
+async function replaceFile(
+    filePath: string,
+    content: string,
+): Promise<void> {
+    const temporaryPath = path.join(
+        path.dirname(filePath),
+        `.${path.basename(filePath)}.${randomUUID()}.tmp`,
+    );
+
+    const mode = (await stat(filePath)).mode & 0o777;
+
+    let handle;
+
+    try {
+        handle = await open(temporaryPath, "wx", mode);
+
+        await handle.writeFile(content, "utf8");
+        await handle.close();
+        handle = undefined;
+
+        await chmod(temporaryPath, mode);
+        await rename(temporaryPath, filePath);
+    } catch (error) {
+        if (handle) {
+            await handle.close().catch(() => undefined);
+        }
+
+        await unlink(temporaryPath).catch(() => undefined);
+
+        throw error;
+    }
+}
+
 async function write(
     edit: FileEdit,
     onCreate: () => void,
@@ -224,7 +327,7 @@ async function write(
         return;
     }
 
-    await writeFile(edit.path, edit.updated, "utf8");
+    await replaceFile(edit.path, edit.updated);
 }
 
 async function rollback(
@@ -251,7 +354,7 @@ async function rollback(
         }
 
         if (!edit.create) {
-            await writeFile(edit.path, edit.original, "utf8");
+            await replaceFile(edit.path, edit.original);
         }
     } finally {
         await removeDirectories(applied.directories);

@@ -6,6 +6,7 @@ import {
     rm,
     stat,
     symlink,
+    readdir,
     writeFile,
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -283,7 +284,7 @@ describe("FileSystemWorkspace", () => {
         }
     });
     it("rejects edits outside the project root", async () => {
-        
+
         const directory = await mkdtemp(
             path.join(tmpdir(), "forge-workspace-"),
         );
@@ -350,6 +351,169 @@ describe("FileSystemWorkspace", () => {
         } finally {
             await rm(directory, { recursive: true, force: true });
             await rm(outsideDirectory, { recursive: true, force: true });
+        }
+    });
+    it("rejects an edit marked as both create and delete", async () => {
+        const directory = await mkdtemp(
+            path.join(tmpdir(), "forge-workspace-"),
+        );
+
+        try {
+            await expect(
+                new FileSystemWorkspace(directory).apply([
+                    {
+                        path: path.join(directory, "invalid.ts"),
+                        original: "",
+                        updated: "",
+                        create: true,
+                        delete: true,
+                    },
+                ]),
+            ).rejects.toThrow(
+                "File edit cannot be both a creation and a deletion.",
+            );
+        } finally {
+            await rm(directory, { recursive: true, force: true });
+        }
+    });
+
+    it("rejects creation with non-empty original content", async () => {
+        const directory = await mkdtemp(
+            path.join(tmpdir(), "forge-workspace-"),
+        );
+
+        try {
+            await expect(
+                new FileSystemWorkspace(directory).apply([
+                    {
+                        path: path.join(directory, "invalid.ts"),
+                        original: "existing",
+                        updated: "new",
+                        create: true,
+                    },
+                ]),
+            ).rejects.toThrow(
+                "Created file must have empty original content.",
+            );
+        } finally {
+            await rm(directory, { recursive: true, force: true });
+        }
+    });
+
+    it("rejects deletion with non-empty updated content", async () => {
+        const directory = await mkdtemp(
+            path.join(tmpdir(), "forge-workspace-"),
+        );
+
+        try {
+            await expect(
+                new FileSystemWorkspace(directory).apply([
+                    {
+                        path: path.join(directory, "invalid.ts"),
+                        original: "existing",
+                        updated: "new",
+                        delete: true,
+                    },
+                ]),
+            ).rejects.toThrow(
+                "Deleted file must have empty updated content.",
+            );
+        } finally {
+            await rm(directory, { recursive: true, force: true });
+        }
+    });
+
+    it("rejects an empty edit path", async () => {
+        const directory = await mkdtemp(
+            path.join(tmpdir(), "forge-workspace-"),
+        );
+
+        try {
+            await expect(
+                new FileSystemWorkspace(directory).apply([
+                    {
+                        path: "",
+                        original: "",
+                        updated: "",
+                    },
+                ]),
+            ).rejects.toThrow(
+                "File edit path must be a non-empty string.",
+            );
+        } finally {
+            await rm(directory, { recursive: true, force: true });
+        }
+    });
+    it("updates an existing file safely", async () => {
+        const directory = await mkdtemp(
+            path.join(tmpdir(), "forge-workspace-"),
+        );
+        const file = path.join(directory, "example.ts");
+
+        await writeFile(file, "before", "utf8");
+
+        try {
+            const result = await new FileSystemWorkspace(directory).apply([
+                {
+                    path: file,
+                    original: "before",
+                    updated: "after",
+                },
+            ]);
+
+            expect(result.applied).toBe(1);
+            expect(await readFile(file, "utf8")).toBe("after");
+
+            const files = await readdir(directory);
+            expect(files).toEqual(["example.ts"]);
+        } finally {
+            await rm(directory, {
+                recursive: true,
+                force: true,
+            });
+        }
+    });
+    it("serializes concurrent applications and rejects stale edits", async () => {
+        const directory = await mkdtemp(
+            path.join(tmpdir(), "forge-workspace-"),
+        );
+        const file = path.join(directory, "example.ts");
+
+        await writeFile(file, "before", "utf8");
+
+        try {
+            const workspace = new FileSystemWorkspace(directory);
+
+            const first = workspace.apply([
+                {
+                    path: file,
+                    original: "before",
+                    updated: "first",
+                },
+            ]);
+
+            const second = workspace.apply([
+                {
+                    path: file,
+                    original: "before",
+                    updated: "second",
+                },
+            ]);
+
+            const results = await Promise.allSettled([
+                first,
+                second,
+            ]);
+
+            expect(results[0].status).toBe("fulfilled");
+            expect(results[1].status).toBe("rejected");
+
+            expect(await readFile(file, "utf8")).toBe("first");
+        } finally {
+            await rm(directory, {
+                recursive: true,
+                force: true,
+            });
         }
     });
 });
