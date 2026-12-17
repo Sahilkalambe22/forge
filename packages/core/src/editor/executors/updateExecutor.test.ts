@@ -4,17 +4,18 @@ import { describe, expect, it, vi } from "vitest";
 
 import type { Operation } from "../../operations/index.js";
 import type { ExecutionContext } from "../context.js";
-import { UpdateExecutor } from "./updateExecutor.js";
 import type { Resolver } from "../../resolver/index.js";
+import { UpdateExecutor } from "./updateExecutor.js";
 
 function createContext(
     resolved: ReturnType<Resolver["resolveEntity"]> = {
         node: {
             document: {
                 file: {
-                    path: "/project/src/App.tsx",
+                    path: "/project/config.json",
                 },
-                content: "const App = () => <div />;",
+                content: '{"name":"forge"}',
+                language: "json",
             },
         },
     } as ReturnType<Resolver["resolveEntity"]>,
@@ -38,7 +39,7 @@ describe("UpdateExecutor", () => {
             entityId: "component:App",
             data: {
                 type: "file-content",
-                content: "const App = () => <main />;",
+                content: "updated content",
             },
         } as Operation;
 
@@ -98,7 +99,7 @@ describe("UpdateExecutor", () => {
             },
         } as Operation);
 
-        expect(result.edits[0]?.path).toBe("/project/src/App.tsx");
+        expect(result.edits[0]?.path).toBe("/project/config.json");
     });
 
     it("preserves the original document content", () => {
@@ -113,9 +114,7 @@ describe("UpdateExecutor", () => {
             },
         } as Operation);
 
-        expect(result.edits[0]?.original).toBe(
-            "const App = () => <div />;",
-        );
+        expect(result.edits[0]?.original).toBe('{"name":"forge"}');
     });
 
     it("uses the requested updated content", () => {
@@ -167,6 +166,35 @@ describe("UpdateExecutor", () => {
         expect(result.success).toBe(false);
         expect(result.diagnostics[0]).toContain(
             "valid string content",
+        );
+    });
+
+    it("rejects generic updates to source files", () => {
+        const context = createContext({
+            node: {
+                document: {
+                    file: {
+                        path: "/project/src/App.tsx",
+                    },
+                    content: "const App = () => <div />;",
+                    language: "tsx",
+                },
+            },
+        } as ReturnType<Resolver["resolveEntity"]>);
+
+        const result = new UpdateExecutor(context).execute({
+            kind: "update",
+            entityId: "component:App",
+            data: {
+                type: "file-content",
+                content: "const App = () => null;",
+            },
+        } as Operation);
+
+        expect(result.success).toBe(false);
+        expect(result.edits).toHaveLength(0);
+        expect(result.diagnostics[0]).toContain(
+            "AST-based operation",
         );
     });
 });

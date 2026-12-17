@@ -22,17 +22,13 @@ export class DeleteExecutor implements Executor {
     }
 
     execute(operation: Operation): EditResult {
-        if (
-            operation.kind !== "delete" ||
-            operation.data?.type !== "file"
-        ) {
+        if (!this.supports(operation)) {
             return this.failure(
                 "DeleteExecutor received an unsupported operation.",
             );
         }
 
-        const deletion: DeleteOperation = operation;
-
+        const deletion = operation as DeleteOperation;
         const resolved = this.context.resolver.resolveEntity(
             deletion.entityId,
         );
@@ -43,18 +39,36 @@ export class DeleteExecutor implements Executor {
             );
         }
 
-        const document = resolved.node.document;
+        const { entity, node } = resolved;
+        const document = node.document;
+        const filePath = document.file.path;
+
+        if (!this.context.intelligence.entities.isUnused(entity.id)) {
+            return this.failure(
+                `Cannot delete entity while it is referenced: ${entity.name}`,
+            );
+        }
+
+        if (!this.context.intelligence.files.isUnused(filePath)) {
+            return this.failure(
+                `Cannot delete file while it has dependents or is an entry point: ${filePath}`,
+            );
+        }
+
+        if (node.entities.length !== 1) {
+            return this.failure(
+                `Cannot delete file containing multiple entities: ${filePath}`,
+            );
+        }
 
         return {
             success: true,
-            edits: [
-                {
-                    path: document.file.path,
-                    original: document.content,
-                    updated: "",
-                    delete: true,
-                },
-            ],
+            edits: [{
+                path: filePath,
+                original: document.content,
+                updated: "",
+                delete: true,
+            }],
             diagnostics: [],
         };
     }

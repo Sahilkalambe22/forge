@@ -9,10 +9,17 @@ import type { ExecutionContext } from "../context.js";
 import type { EditResult } from "../types.js";
 import type { Executor } from "./executor.js";
 
+const SOURCE_LANGUAGES = new Set([
+    "javascript",
+    "jsx",
+    "typescript",
+    "tsx",
+]);
+
 export class UpdateExecutor implements Executor {
     constructor(
         private readonly context: ExecutionContext,
-    ) {}
+    ) { }
 
     supports(operation: Operation): boolean {
         return (
@@ -32,8 +39,8 @@ export class UpdateExecutor implements Executor {
             );
         }
 
-        const update: UpdateOperation = operation;
-        const { content } = update.data;
+        const update = operation as UpdateOperation;
+        const content = update.data.content;
 
         if (typeof content !== "string") {
             return this.failure(
@@ -51,17 +58,21 @@ export class UpdateExecutor implements Executor {
             );
         }
 
-        const document = resolved.node.document;
+        const { document } = resolved.node;
+
+        if (SOURCE_LANGUAGES.has(document.language)) {
+            return this.failure(
+                `Generic file-content updates are not allowed for source files (${document.language}). Use an AST-based operation instead.`,
+            );
+        }
 
         return {
             success: true,
-            edits: [
-                {
-                    path: document.file.path,
-                    original: document.content,
-                    updated: content,
-                },
-            ],
+            edits: [{
+                path: document.file.path,
+                original: document.content,
+                updated: content,
+            }],
             diagnostics: [],
         };
     }
