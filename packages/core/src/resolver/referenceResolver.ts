@@ -9,8 +9,6 @@ import type {
     RepositoryEntity,
 } from "../graph/index.js";
 
-import type { ImportSpecifierMetadata } from "../parser/types.js";
-
 import { traverse } from "../parser/ast/traverse.js";
 import { referenceId } from "../references/index.js";
 
@@ -22,7 +20,10 @@ import type {
     ReferenceResolutionStatus,
 } from "./types.js";
 
-import { isRelativeImport } from "./pathResolver.js";
+import {
+    isRelativeImport,
+    resolveImportPath,
+} from "./pathResolver.js";
 
 type ReferencePath =
     | NodePath<t.Identifier>
@@ -34,21 +35,21 @@ interface ReferenceResolution {
     resolutionStatus: ReferenceResolutionStatus;
 }
 
+export interface ExportResolution {
+    symbol: CodeSymbol;
+    owner: GraphNode;
+}
+
 export function resolveReferences(
     graph: RepositoryGraph,
     node: GraphNode,
     imports: ResolvedImport[],
 ): ResolvedReference[] {
-
     const resolved: ResolvedReference[] = [];
-
-    const referencePaths =
-        findReferencePaths(node);
+    const referencePaths = findReferencePaths(node);
 
     for (const reference of node.references.getReferences()) {
-
-        const referencePath =
-            referencePaths.get(reference.id);
+        const referencePath = referencePaths.get(reference.id);
 
         const resolution = referencePath
             ? resolveReferenceSymbol(
@@ -64,15 +65,11 @@ export function resolveReferences(
                 resolutionStatus: "unbound" as const,
             };
 
-        const {
-            symbol,
-            symbolOwner,
-        } = resolution;
+        const { symbol, symbolOwner } = resolution;
 
         let entity: RepositoryEntity | null = null;
 
         if (symbol && symbolOwner) {
-
             entity =
                 graph
                     .findEntitiesByFile(
@@ -85,7 +82,6 @@ export function resolveReferences(
                                 candidate,
                             )?.id === symbol.id,
                     ) ?? null;
-
         }
 
         resolved.push({
@@ -96,7 +92,6 @@ export function resolveReferences(
             entity,
             resolutionStatus: resolution.resolutionStatus,
         });
-
     }
 
     return resolved;
@@ -105,32 +100,24 @@ export function resolveReferences(
 function findReferencePaths(
     node: GraphNode,
 ): Map<string, ReferencePath> {
+    const paths = new Map<string, ReferencePath>();
 
-    const paths =
-        new Map<string, ReferencePath>();
-
-    const add = (
-        path: ReferencePath,
-    ) => {
-
-        const location =
-            path.node.loc;
+    const add = (path: ReferencePath) => {
+        const location = path.node.loc;
 
         if (!location) {
             return;
         }
 
-        const id =
-            referenceId(
-                node.document.file.relativePath,
-                path.node.name,
-                location,
-            );
+        const id = referenceId(
+            node.document.file.relativePath,
+            path.node.name,
+            location,
+        );
 
         if (node.references.findById(id)) {
             paths.set(id, path);
         }
-
     };
 
     traverse(node.document.ast, {
@@ -153,9 +140,7 @@ function resolveReferenceSymbol(
     referencePath: ReferencePath,
     imports: ResolvedImport[],
 ): ReferenceResolution {
-
-    const binding =
-        referencePath.scope.getBinding(name);
+    const binding = referencePath.scope.getBinding(name);
 
     if (!binding) {
         return {
@@ -184,12 +169,11 @@ function resolveReferenceSymbol(
             .getSymbols()
             .find(
                 candidate =>
-                    candidate.name ===
-                    binding.identifier.name &&
+                    candidate.name === binding.identifier.name &&
                     candidate.location.start.line ===
-                    binding.identifier.loc?.start.line &&
+                        binding.identifier.loc?.start.line &&
                     candidate.location.start.column ===
-                    binding.identifier.loc?.start.column,
+                        binding.identifier.loc?.start.column,
             ) ?? null;
 
     return {
@@ -206,22 +190,14 @@ function resolveImportBinding(
     referencePath: ReferencePath,
     imports: ResolvedImport[],
 ): ReferenceResolution {
-
-    const imported =
-        node.document.imports
-            .flatMap(
-                entry =>
-                    entry.specifiers.map(
-                        specifier => ({
-                            source: entry.source,
-                            specifier,
-                        }),
-                    ),
-            )
-            .find(
-                entry =>
-                    entry.specifier.local === localName,
-            );
+    const imported = node.document.imports
+        .flatMap(entry =>
+            entry.specifiers.map(specifier => ({
+                source: entry.source,
+                specifier,
+            })),
+        )
+        .find(entry => entry.specifier.local === localName);
 
     if (!imported) {
         return {
@@ -239,11 +215,9 @@ function resolveImportBinding(
         };
     }
 
-    const target =
-        imports.find(
-            entry =>
-                entry.source === imported.source,
-        )?.target;
+    const target = imports.find(
+        entry => entry.source === imported.source,
+    )?.target;
 
     if (!target) {
         return {
@@ -253,58 +227,213 @@ function resolveImportBinding(
         };
     }
 
-    const symbol =
-        findImportedSymbol(
-            target,
-            imported.specifier,
-            referencePath,
-        );
+    const exportedName =
+        imported.specifier.type === "default"
+            ? "default"
+            : imported.specifier.type === "namespace"
+                ? getNamespaceMemberName(referencePath)
+                : imported.specifier.imported;
+
+    if (!exportedName) {
+        return {
+            symbol: null,
+            symbolOwner: null,
+            resolutionStatus: "unresolved",
+        };
+    }
+
+    const result = resolveExportedSymbol(
+        graph,
+        target,
+        exportedName,
+        new Set(),
+    );
 
     return {
-        symbol,
-        symbolOwner: symbol ? target : null,
-        resolutionStatus: symbol ? "resolved" : "unresolved",
+        symbol: result?.symbol ?? null,
+        symbolOwner: result?.owner ?? null,
+        resolutionStatus: result ? "resolved" : "unresolved",
     };
 }
 
-function findImportedSymbol(
-    target: GraphNode,
-    specifier: ImportSpecifierMetadata,
-    referencePath: ReferencePath,
-): CodeSymbol | null {
+export function resolveExportedSymbol(
+    graph: RepositoryGraph,
+    node: GraphNode,
+    exportedName: string,
+    visited: Set<string> = new Set(),
+): ExportResolution | null {
+    const visitKey = `${node.document.file.path}::${exportedName}`;
 
-    if (specifier.type === "default") {
-        return target.symbols
-            .getSymbols()
-            .find(
-                symbol =>
-                    symbol.defaultExport,
-            ) ?? null;
-    }
-
-    const name =
-        specifier.type === "namespace"
-            ? getNamespaceMemberName(referencePath)
-            : specifier.imported;
-
-    if (!name) {
+    if (visited.has(visitKey)) {
         return null;
     }
 
-    return target.symbols
-        .findByName(name)
-        .find(
-            symbol =>
-                symbol.exported,
-        ) ?? null;
+    const nextVisited = new Set(visited);
+    nextVisited.add(visitKey);
+
+    const candidates: ExportResolution[] = [];
+
+    for (const entry of node.document.exports) {
+        // export * forwards named exports, but not default exports.
+        if (entry.type === "namespace") {
+            if (!entry.source || exportedName === "default") {
+                continue;
+            }
+
+            const target = resolveExportSource(
+                graph,
+                node,
+                entry.source,
+            );
+
+            if (!target) {
+                continue;
+            }
+
+            const result = resolveExportedSymbol(
+                graph,
+                target,
+                exportedName,
+                nextVisited,
+            );
+
+            if (result) {
+                candidates.push(result);
+            }
+
+            continue;
+        }
+
+        if (entry.exported !== exportedName) {
+            continue;
+        }
+
+        // export { Local as Public } from "./module"
+        if (entry.source) {
+            const target = resolveExportSource(
+                graph,
+                node,
+                entry.source,
+            );
+
+            if (!target) {
+                continue;
+            }
+
+            const result = resolveExportedSymbol(
+                graph,
+                target,
+                entry.local ?? entry.exported,
+                nextVisited,
+            );
+
+            if (result) {
+                candidates.push(result);
+            }
+
+            continue;
+        }
+
+        if (!entry.local) {
+            continue;
+        }
+
+        // import { App } from "./App"; export { App };
+        const imported = node.document.imports
+            .flatMap(importEntry =>
+                importEntry.specifiers.map(specifier => ({
+                    source: importEntry.source,
+                    specifier,
+                })),
+            )
+            .find(
+                item => item.specifier.local === entry.local,
+            );
+
+        if (imported) {
+            if (!isRelativeImport(imported.source)) {
+                continue;
+            }
+
+            const target = resolveExportSource(
+                graph,
+                node,
+                imported.source,
+            );
+
+            if (!target || imported.specifier.type === "namespace") {
+                continue;
+            }
+
+            const result = resolveExportedSymbol(
+                graph,
+                target,
+                imported.specifier.type === "default"
+                    ? "default"
+                    : imported.specifier.imported,
+                nextVisited,
+            );
+
+            if (result) {
+                candidates.push(result);
+            }
+
+            continue;
+        }
+
+        const symbol = node.symbols
+            .findByName(entry.local)
+            .find(candidate =>
+                exportedName === "default"
+                    ? candidate.defaultExport
+                    : candidate.exported,
+            );
+
+        if (symbol) {
+            candidates.push({
+                symbol,
+                owner: node,
+            });
+        }
+    }
+
+    // Multiple star exports can expose the same name.
+    // Resolve only when they identify one unique declaration.
+    const unique = new Map<string, ExportResolution>();
+
+    for (const candidate of candidates) {
+        const key =
+            `${candidate.owner.document.file.path}::${candidate.symbol.id}`;
+
+        unique.set(key, candidate);
+    }
+
+    return unique.size === 1
+        ? [...unique.values()][0]
+        : null;
+}
+
+function resolveExportSource(
+    graph: RepositoryGraph,
+    node: GraphNode,
+    source: string,
+): GraphNode | null {
+    if (!isRelativeImport(source)) {
+        return null;
+    }
+
+    const resolvedPath = resolveImportPath(
+        node.document.file.path,
+        source,
+    );
+
+    return graph.findNodeByBasePath(resolvedPath) ?? null;
 }
 
 function getNamespaceMemberName(
     referencePath: ReferencePath,
 ): string | null {
-
-    const parent =
-        referencePath.parent;
+    const parent = referencePath.parent;
 
     if (
         t.isMemberExpression(parent) &&
@@ -330,15 +459,11 @@ function findEntitySymbol(
     node: GraphNode,
     entity: RepositoryEntity,
 ): CodeSymbol | null {
+    const symbols = node.symbols.findByName(entity.name);
 
-    const symbols =
-        node.symbols.findByName(entity.name);
-
-    const exported =
-        symbols.filter(
-            symbol =>
-                symbol.exported,
-        );
+    const exported = symbols.filter(
+        symbol => symbol.exported,
+    );
 
     if (exported.length === 1) {
         return exported[0];

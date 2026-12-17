@@ -71,23 +71,33 @@ describe("Editor operation integration", () => {
                 resolveEntity: vi.fn((entityId: string) => {
                     const document = documents.get(entityId);
 
-                    return document
-                        ? {
-                              node: { document },
-                              entity: {
-                                  id: entityId,
-                                  type: "file",
-                                  name: path.basename(document.file.path),
-                                  file: document.file.path,
-                              },
-                              symbol: null,
-                          }
-                        : null;
+                    if (!document) {
+                        return null;
+                    }
+
+                    const entity = {
+                        id: entityId,
+                        type: "file",
+                        name: path.basename(document.file.path),
+                        file: document.file.path,
+                    };
+
+                    return {
+                        node: {
+                            document,
+                            entities: [entity],
+                        },
+                        entity,
+                        symbol: null,
+                    };
                 }),
             } as unknown as Resolver;
 
             const intelligence = {
                 findFile: vi.fn(() => undefined),
+                entities: {
+                    isUnused: vi.fn(() => true),
+                },
                 files: {
                     isUnused: vi.fn(() => true),
                 },

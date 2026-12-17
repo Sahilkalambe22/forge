@@ -23,6 +23,14 @@ function matchesLocation(
     left.start.column === right.start.column;
 }
 
+function getExportedName(
+  node: t.ExportSpecifier,
+): string {
+  return t.isIdentifier(node.exported)
+    ? node.exported.name
+    : node.exported.value;
+}
+
 function findReferencePaths(
   document: ParsedDocument,
   references: readonly ResolvedReference[],
@@ -31,8 +39,12 @@ function findReferencePaths(
   path: ReferencePath;
 }[] {
   const selected = new Map(
-    references.map(reference => [reference.reference.id, reference]),
+    references.map(reference => [
+      reference.reference.id,
+      reference,
+    ]),
   );
+
   const matches: {
     reference: ResolvedReference;
     path: ReferencePath;
@@ -58,6 +70,7 @@ function findReferencePaths(
     Identifier(path) {
       add(path);
     },
+
     JSXIdentifier(path) {
       add(path);
     },
@@ -93,13 +106,57 @@ function renameNamespaceMember(
   }
 }
 
+function renameReExportSpecifier(
+  path: NodePath<t.ExportSpecifier>,
+  oldName: string,
+  newName: string,
+): void {
+  const localName = path.node.local.name;
+  const binding = path.scope.getBinding(localName);
+
+  if (binding && t.isImportSpecifier(binding.path.node)) {
+    const imported = binding.path.node.imported;
+
+    if (
+      t.isIdentifier(imported) &&
+      imported.name === oldName
+    ) {
+      imported.name = newName;
+    }
+
+    if (binding.path.node.local.name === oldName) {
+      binding.path.node.local.name = newName;
+    }
+  }
+
+  if (path.node.local.name === oldName) {
+    path.node.local.name = newName;
+  }
+
+  if (
+    path.node.local.name === newName &&
+    getExportedName(path.node) === oldName
+  ) {
+    if (t.isIdentifier(path.node.exported)) {
+      path.node.exported.name = newName;
+    } else {
+      path.node.exported.value = newName;
+    }
+  }
+}
+
 export function renameSymbol(
   document: ParsedDocument,
   symbol: CodeSymbol | null,
   references: readonly ResolvedReference[],
   newName: string,
+  oldNameOverride?: string,
+  exportedNames: readonly string[] = [],
 ): FileEdit {
-  const oldName = symbol?.name ?? references[0]?.symbol?.name;
+  const oldName =
+    symbol?.name ??
+    oldNameOverride ??
+    references[0]?.symbol?.name;
 
   if (!oldName) {
     return {
@@ -109,12 +166,16 @@ export function renameSymbol(
     };
   }
 
-  const referencesWithBindings = findReferencePaths(document, references).map(
-    entry => ({
-      ...entry,
-      binding: entry.path.scope.getBinding(entry.reference.reference.name),
-    }),
-  );
+  const referencesWithBindings = findReferencePaths(
+    document,
+    references,
+  ).map(entry => ({
+    ...entry,
+    binding: entry.path.scope.getBinding(
+      entry.reference.reference.name,
+    ),
+  }));
+
   const renamedBindings = new Set<t.Identifier>();
 
   for (const { binding } of referencesWithBindings) {
@@ -134,7 +195,10 @@ export function renameSymbol(
     if (t.isImportSpecifier(binding.path.node)) {
       const { imported, local } = binding.path.node;
 
-      if (t.isIdentifier(imported) && imported.name === oldName) {
+      if (
+        t.isIdentifier(imported) &&
+        imported.name === oldName
+      ) {
         imported.name = newName;
       }
 
@@ -151,9 +215,7 @@ export function renameSymbol(
       continue;
     }
 
-    if (
-      t.isImportNamespaceSpecifier(binding.path.node)
-    ) {
+    if (t.isImportNamespaceSpecifier(binding.path.node)) {
       renameNamespaceMember(path, oldName, newName);
       continue;
     }
@@ -162,11 +224,34 @@ export function renameSymbol(
       t.isImportSpecifier(binding.path.node) ||
       t.isImportDefaultSpecifier(binding.path.node);
 
-    if (!isLocalImport || renamedBindings.has(binding.identifier)) {
+    if (
+      !isLocalImport ||
+      renamedBindings.has(binding.identifier)
+    ) {
       path.node.name = newName;
     }
   }
 
+  // Update re-export declarations selected by repository resolution.
+  if (exportedNames.length > 0) {
+    const selectedExports = new Set(exportedNames);
+
+    traverse(document.ast, {
+      ExportSpecifier(path) {
+        if (!selectedExports.has(getExportedName(path.node))) {
+          return;
+        }
+
+        renameReExportSpecifier(
+          path,
+          oldName,
+          newName,
+        );
+      },
+    });
+  }
+
+  // Rename the original declaration and its local exports.
   if (symbol) {
     traverse(document.ast, {
       Identifier(path) {
@@ -176,9 +261,17 @@ export function renameSymbol(
       },
 
       ExportSpecifier(path) {
-        const binding = path.scope.getBinding(path.node.local.name);
+        const binding = path.scope.getBinding(
+          path.node.local.name,
+        );
 
-        if (!binding || !matchesLocation(binding.identifier.loc, symbol.location)) {
+        if (
+          !binding ||
+          !matchesLocation(
+            binding.identifier.loc,
+            symbol.location,
+          )
+        ) {
           return;
         }
 
@@ -197,9 +290,17 @@ export function renameSymbol(
           return;
         }
 
-        const binding = path.scope.getBinding(path.node.declaration.name);
+        const binding = path.scope.getBinding(
+          path.node.declaration.name,
+        );
 
-        if (binding && matchesLocation(binding.identifier.loc, symbol.location)) {
+        if (
+          binding &&
+          matchesLocation(
+            binding.identifier.loc,
+            symbol.location,
+          )
+        ) {
           path.node.declaration.name = newName;
         }
       },

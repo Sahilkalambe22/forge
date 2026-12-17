@@ -125,5 +125,20 @@ export class RepositoryIntelligence {
         );
 
     }
+    resolveExportedSymbol(
+        filePath: string,
+        exportedName: string,
+    ) {
+        const node = this.findFile(filePath);
+
+        if (!node) {
+            return null;
+        }
+
+        return this.resolver.resolveExportedSymbol(
+            node,
+            exportedName,
+        );
+    }
 
 }

@@ -7,6 +7,7 @@ import type {
 
 import {
     resolveReferences,
+    resolveExportedSymbol as resolveExport,
 } from "./referenceResolver.js";
 
 import {
@@ -26,7 +27,7 @@ export class Resolver {
 
     constructor(
         private readonly graph: RepositoryGraph,
-    ) {}
+    ) { }
 
     resolveNode(
         node: GraphNode,
@@ -73,6 +74,16 @@ export class Resolver {
             entityId,
         );
 
+    }
+    resolveExportedSymbol(
+        node: GraphNode,
+        exportedName: string,
+    ) {
+        return resolveExport(
+            this.graph,
+            node,
+            exportedName,
+        );
     }
 
 }
