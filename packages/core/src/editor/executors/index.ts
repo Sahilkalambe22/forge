@@ -4,3 +4,4 @@ export * from "./pluginExecutor.js";
 export * from "./renameExecutor.js";
 export * from "./createExecutor.js";
 export * from "./updateExecutor.js";
+export * from "./deleteExecutor.js";

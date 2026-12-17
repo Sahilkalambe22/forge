@@ -19,6 +19,7 @@ export interface CreateOperation {
 
 export interface DeleteOperation extends BaseOperation {
     kind: "delete";
+    data?: Record<string, unknown>;
 }
 
 export interface MoveOperation extends BaseOperation {
