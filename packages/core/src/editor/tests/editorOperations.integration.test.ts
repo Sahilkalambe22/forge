@@ -47,22 +47,34 @@ describe("Editor operation integration", () => {
                 [
                     "update-entity",
                     {
-                        file: { path: updatePath },
+                        file: {
+                            path: updatePath,
+                            relativePath: "update.ts",
+                        },
                         content: originalUpdate,
+                        imports: [],
                     },
                 ],
                 [
                     "delete-entity",
                     {
-                        file: { path: deletePath },
+                        file: {
+                            path: deletePath,
+                            relativePath: "delete.ts",
+                        },
                         content: deleteContent,
+                        imports: [],
                     },
                 ],
                 [
                     "move-entity",
                     {
-                        file: { path: movePath },
+                        file: {
+                            path: movePath,
+                            relativePath: "move.ts",
+                        },
                         content: moveContent,
+                        imports: [],
                     },
                 ],
             ]);
@@ -91,15 +103,31 @@ describe("Editor operation integration", () => {
                         symbol: null,
                     };
                 }),
+
+                resolveNode: vi.fn((node) => ({
+                    node,
+                    imports: [],
+                    references: [],
+                })),
             } as unknown as Resolver;
 
             const intelligence = {
                 findFile: vi.fn(() => undefined),
+
                 entities: {
                     isUnused: vi.fn(() => true),
                 },
+
                 files: {
                     isUnused: vi.fn(() => true),
+                },
+
+                entryPoints: {
+                    has: vi.fn(() => false),
+                },
+
+                dependencies: {
+                    findFileDependents: vi.fn(() => []),
                 },
             } as unknown as RepositoryIntelligence;
 
