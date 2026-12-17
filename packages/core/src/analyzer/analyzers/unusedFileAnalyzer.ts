@@ -7,9 +7,7 @@ import type {
     Diagnostic,
 } from "../index.js";
 
-export class UnusedFileAnalyzer
-    implements Analyzer {
-
+export class UnusedFileAnalyzer implements Analyzer {
     readonly id = "unused-file";
 
     readonly name = "Unused File";
@@ -17,36 +15,20 @@ export class UnusedFileAnalyzer
     analyze(
         context: AnalyzerContext,
     ): AnalysisResult {
-
         const diagnostics: Diagnostic[] = [];
 
         const files =
             context.intelligence.files.findUnused();
 
         for (const file of files) {
-
-            const absolutePath =
-                file.document.file.path;
-
-            const relativePath =
-                file.document.file.relativePath;
-
-            if (context.intelligence.entryPoints?.has(relativePath)) {
-                continue;
-            }
-
             diagnostics.push({
                 code: "unused-file",
                 severity: "warning",
                 message: "File is never imported.",
-                file: absolutePath,
+                file: file.document.file.path,
             });
-
         }
 
-        return {
-            diagnostics,
-        };
-
+        return { diagnostics };
     }
 }

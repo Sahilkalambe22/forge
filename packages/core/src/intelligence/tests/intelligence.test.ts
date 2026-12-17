@@ -368,6 +368,41 @@ it("answers repository intelligence queries", () => {
         "Expected at least one resolved reference.",
     );
 
+    const homeSymbol =
+        intelligence.symbols
+            .findByFile("src/Home.tsx")
+            .find(symbol => symbol.name === "Home");
+
+    assert(homeSymbol);
+
+    assert.equal(
+        intelligence.references.findBySymbol(
+            homeSymbol.id,
+        ).length,
+        2,
+        "Expected both Home references to resolve to the Home symbol.",
+    );
+
+    assert.equal(
+        intelligence.references.findByName("Home").length,
+        2,
+    );
+
+    assert.equal(
+        intelligence.references.findByFile("src/App.tsx").length,
+        references.filter(
+            reference =>
+                reference.node.document.file.path === "src/App.tsx",
+        ).length,
+    );
+
+    assert.deepEqual(
+        intelligence.references.findUnresolved(),
+        references.filter(
+            reference =>
+                reference.resolutionStatus === "unresolved",
+        ),
+    );
     //
     // Entity Reference Queries
     //
