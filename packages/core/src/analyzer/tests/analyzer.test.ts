@@ -135,12 +135,27 @@ async function main(): Promise<void> {
             ),
         );
 
+        const deadCodeDiagnostics =
+            result.diagnostics.filter(
+                diagnostic => diagnostic.code === "dead-code",
+            );
+
+        assert.equal(
+            deadCodeDiagnostics.length,
+            1,
+            "Expected only the unexported unused component to be reported.",
+        );
+
+        assert.equal(
+            deadCodeDiagnostics[0].message,
+            'Entity "UnusedWidget" is never referenced.',
+        );
+
         assert(
-            result.diagnostics.some(
-                diagnostic =>
-                    diagnostic.code === "dead-code" &&
-                    diagnostic.entityId !== undefined,
+            !deadCodeDiagnostics.some(
+                diagnostic => diagnostic.message.includes("Dashboard"),
             ),
+            "An exported component must not be reported as dead code.",
         );
 
         assert(

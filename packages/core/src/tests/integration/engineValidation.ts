@@ -1,6 +1,5 @@
 // path: packages/core/src/tests/integration/engineValidation.ts
 
-
 import assert from "node:assert/strict";
 import path from "node:path";
 
@@ -100,6 +99,12 @@ async function main(): Promise<void> {
             diagnostic.file?.endsWith("Dashboard.tsx"),
     );
 
+    const deadUnusedWidget = analysis.diagnostics.some(
+        (diagnostic) =>
+            diagnostic.code === "dead-code" &&
+            diagnostic.message.includes('"UnusedWidget"'),
+    );
+
     const deadDashboard = analysis.diagnostics.some(
         (diagnostic) =>
             diagnostic.code === "dead-code" &&
@@ -112,8 +117,13 @@ async function main(): Promise<void> {
     );
 
     assert(
-        deadDashboard,
-        'Expected dead-code diagnostic for "Dashboard"',
+        deadUnusedWidget,
+        'Expected dead-code diagnostic for "UnusedWidget"',
+    );
+
+    assert(
+        !deadDashboard,
+        'Exported component "Dashboard" must not be reported as dead code',
     );
 
     console.log("✓ Analyzer");
