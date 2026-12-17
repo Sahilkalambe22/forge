@@ -128,6 +128,37 @@ describe("FileSystemWorkspace", () => {
         }
     });
 
+    it("does not attempt to restore a file when deletion fails", async () => {
+        const directory = await mkdtemp(
+            path.join(tmpdir(), "forge-workspace-"),
+        );
+        const file = path.join(directory, "Component.tsx");
+
+        await writeFile(file, "before", "utf8");
+
+        try {
+            await expect(
+                new FileSystemWorkspace(directory).apply([
+                    {
+                        path: file,
+                        original: "before",
+                        updated: "",
+                        delete: true,
+                    },
+                    {
+                        path: directory,
+                        original: "",
+                        updated: "cannot write to a directory",
+                    },
+                ]),
+            ).rejects.toThrow();
+
+            expect(await readFile(file, "utf8")).toBe("before");
+        } finally {
+            await rm(directory, { recursive: true, force: true });
+        }
+    });
+
     it("rejects conflicting edits before changing a file", async () => {
         const directory = await mkdtemp(
             path.join(tmpdir(), "forge-workspace-"),

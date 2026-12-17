@@ -22,7 +22,7 @@ import type { FileEdit } from "../editor/types.js";
 export class FileSystemWorkspace implements Workspace {
     private queue: Promise<void> = Promise.resolve();
 
-    constructor(private readonly root: string) {}
+    constructor(private readonly root: string) { }
 
     apply(
         edits: readonly FileEdit[],
@@ -47,23 +47,25 @@ export class FileSystemWorkspace implements Workspace {
 
         try {
             for (const edit of edits) {
-                current = {
+                const appliedEdit: AppliedEdit = {
                     edit,
                     directories: [],
                     createdFile: false,
+                    updatedFile: false,
+                    deletedFile: false,
                 };
 
+                current = appliedEdit;
+
                 if (edit.create) {
-                    current.directories = await createParentDirectories(
+                    appliedEdit.directories = await createParentDirectories(
                         edit.path,
                     );
                 }
 
-                await write(edit, () => {
-                    current!.createdFile = true;
-                });
+                await write(edit, appliedEdit);
 
-                applied.push(current);
+                applied.push(appliedEdit);
                 current = undefined;
             }
         } catch (error) {
@@ -269,6 +271,8 @@ interface AppliedEdit {
     edit: FileEdit;
     directories: string[];
     createdFile: boolean;
+    updatedFile: boolean;
+    deletedFile: boolean;
 }
 
 async function replaceFile(
@@ -306,12 +310,12 @@ async function replaceFile(
 
 async function write(
     edit: FileEdit,
-    onCreate: () => void,
+    applied: AppliedEdit,
 ): Promise<void> {
     if (edit.create) {
         const handle = await open(edit.path, "wx");
 
-        onCreate();
+        applied.createdFile = true;
 
         try {
             await handle.writeFile(edit.updated, "utf8");
@@ -324,10 +328,12 @@ async function write(
 
     if (edit.delete) {
         await unlink(edit.path);
+        applied.deletedFile = true;
         return;
     }
 
     await replaceFile(edit.path, edit.updated);
+    applied.updatedFile = true;
 }
 
 async function rollback(
@@ -341,7 +347,7 @@ async function rollback(
             return;
         }
 
-        if (edit.delete) {
+        if (edit.delete && applied.deletedFile) {
             const handle = await open(edit.path, "wx");
 
             try {
@@ -353,7 +359,7 @@ async function rollback(
             return;
         }
 
-        if (!edit.create) {
+        if (applied.updatedFile) {
             await replaceFile(edit.path, edit.original);
         }
     } finally {
