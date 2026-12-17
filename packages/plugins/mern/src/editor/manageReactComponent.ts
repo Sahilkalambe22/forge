@@ -1,5 +1,7 @@
 // path: packages\plugins\mern\src\editor\manageReactComponent.ts
 
+// path: packages\plugins\mern\src\editor\manageReactComponent.ts
+
 import path from "node:path";
 import { parse, print } from "recast";
 import * as t from "@babel/types";
@@ -10,7 +12,6 @@ import type { ExecutorExtension } from "../../../../core/src/pluginManager/exten
 import type { DeleteOperation, MoveOperation, Operation, UpdateOperation } from "../../../../core/src/operations/index.js";
 import type { ExecutionContext } from "../../../../core/src/editor/index.js";
 import { importSpecifier, resolvesTo } from "./modulePath.js";
-
 
 function parseComponentAst(source: string): t.File {
     return parse(source, {
@@ -70,8 +71,10 @@ function addComponentProp(
     context: Parameters<ExecutorExtension["execute"]>[0],
     operation: UpdateOperation,
 ): EditResult {
-    if (operation.data.type !== "react-component-prop" ||
-        typeof operation.data.prop !== "string") {
+    if (
+        operation.data.type !== "react-component-prop" ||
+        typeof operation.data.prop !== "string"
+    ) {
         return failure("Unsupported React component update.");
     }
 
@@ -105,10 +108,13 @@ function addComponentProp(
             statement.id.name === interfaceName,
     );
 
-    if (propsInterface?.body.body.some(
-        (member) => t.isTSPropertySignature(member) &&
-            t.isIdentifier(member.key, { name: prop.name }),
-    )) {
+    if (
+        propsInterface?.body.body.some(
+            (member) =>
+                t.isTSPropertySignature(member) &&
+                t.isIdentifier(member.key, { name: prop.name }),
+        )
+    ) {
         return failure(`Component prop already exists: ${prop.name}`);
     }
 
@@ -168,13 +174,17 @@ function deleteComponent(
         return failure("Unable to resolve React component for deletion.");
     }
 
-    if (!context.intelligence.entities.isUnused(resolved.entity.id) ||
-        !context.intelligence.files.isUnused(resolved.node.document.file.path)) {
+    if (
+        !context.intelligence.entities.isUnused(resolved.entity.id) ||
+        !context.intelligence.files.isUnused(resolved.node.document.file.path)
+    ) {
         return failure(`Component is still in use: ${resolved.entity.name}`);
     }
 
-    if (resolved.node.entities.filter((entity) => entity.type === "component").length !== 1) {
-        return failure("Component deletion requires a file with exactly one component.");
+    if (resolved.node.entities.length !== 1) {
+        return failure(
+            "Component deletion requires a file with exactly one entity.",
+        );
     }
 
     return success([{
@@ -199,8 +209,18 @@ function moveComponent(
         return failure(`Component destination must stay inside the project: ${operation.data.destination}`);
     }
 
-    if (resolved.node.entities.filter((entity) => entity.type === "component").length !== 1) {
-        return failure("Component move requires a file with exactly one component.");
+    if (resolved.node.entities.length !== 1) {
+        return failure(
+            "Component move requires a file with exactly one entity.",
+        );
+    }
+
+    if (
+        context.intelligence.entryPoints.has(
+            resolved.node.document.file.relativePath,
+        )
+    ) {
+        return failure("Cannot move a project entrypoint.");
     }
 
     const sourcePath = resolved.node.document.file.path;
@@ -255,6 +275,7 @@ function moveComponent(
         if (node.document.file.path === sourcePath) {
             continue;
         }
+
         const hasMatchingImport = node.document.imports.some(
             (item) => resolvesTo(
                 item.source,
@@ -307,7 +328,6 @@ function moveComponent(
         });
     }
 
-
     edits.push(
         {
             path: destinationPath,
@@ -333,7 +353,11 @@ function parseProp(source: string): Prop | string {
         return `Invalid component prop: ${source}`;
     }
 
-    return { name: match[1], optional: match[2] === "?", type: match[3] as Prop["type"] };
+    return {
+        name: match[1],
+        optional: match[2] === "?",
+        type: match[3] as Prop["type"],
+    };
 }
 
 function findComponentFunction(
@@ -368,7 +392,11 @@ function findComponentFunction(
     return undefined;
 }
 
-interface Prop { name: string; optional: boolean; type: "string" | "number" | "boolean"; }
+interface Prop {
+    name: string;
+    optional: boolean;
+    type: "string" | "number" | "boolean";
+}
 
 function propsPattern(prop: Prop, interfaceName: string): t.ObjectPattern {
     const pattern = t.objectPattern([
@@ -390,8 +418,11 @@ function propBinding(name: string): t.ObjectProperty {
 }
 
 function typeNode(type: Prop["type"]): t.TSType {
-    return type === "string" ? t.tsStringKeyword() :
-        type === "number" ? t.tsNumberKeyword() : t.tsBooleanKeyword();
+    return type === "string"
+        ? t.tsStringKeyword()
+        : type === "number"
+            ? t.tsNumberKeyword()
+            : t.tsBooleanKeyword();
 }
 
 function isProjectDirectory(root: string, directory: string): boolean {
@@ -410,5 +441,10 @@ function isProjectDirectory(root: string, directory: string): boolean {
             !path.isAbsolute(relative));
 }
 
-function success(edits: EditResult["edits"]): EditResult { return { success: true, edits, diagnostics: [] }; }
-function failure(diagnostic: string): EditResult { return { success: false, edits: [], diagnostics: [diagnostic] }; }
+function success(edits: EditResult["edits"]): EditResult {
+    return { success: true, edits, diagnostics: [] };
+}
+
+function failure(diagnostic: string): EditResult {
+    return { success: false, edits: [], diagnostics: [diagnostic] };
+}

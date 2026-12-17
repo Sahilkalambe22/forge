@@ -1,6 +1,5 @@
 // path: packages\plugins\mern\src\editor\manageMongooseModel.test.ts
 
-
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 
@@ -34,12 +33,19 @@ export default User;
 
 interface TestFileNode {
     document: {
-        file: { path: string };
+        file: {
+            path: string;
+            relativePath: string;
+        };
         content: string;
         imports: { source: string }[];
         exports?: { source?: string }[];
     };
-    entities: typeof entity[];
+    entities: Array<{
+        id: string;
+        type: string;
+        name: string;
+    }>;
 }
 
 interface ContextOptions {
@@ -50,6 +56,12 @@ interface ContextOptions {
     }[];
     dependentFiles?: TestFileNode[];
     multipleModels?: boolean;
+    isEntryPoint?: boolean;
+    additionalEntities?: Array<{
+        id: string;
+        type: string;
+        name: string;
+    }>;
 }
 
 function createContext(
@@ -58,16 +70,20 @@ function createContext(
 ): ExecutionContext {
     const node: TestFileNode = {
         document: {
-            file: { path: filePath },
+            file: {
+                path: filePath,
+                relativePath: path.relative(root, filePath),
+            },
             content,
             imports: options.imports ?? [],
         },
-        entities: options.multipleModels
-            ? [
-                entity,
-                { ...entity, id: "model-2", name: "Other" },
-            ]
-            : [entity],
+        entities: [
+            entity,
+            ...(options.multipleModels
+                ? [{ ...entity, id: "model-2", name: "Other" }]
+                : []),
+            ...(options.additionalEntities ?? []),
+        ],
     };
 
     const files = [
@@ -96,6 +112,9 @@ function createContext(
                 getAll: () => files,
             },
             findFile: () => undefined,
+            entryPoints: {
+                has: () => options.isEntryPoint ?? false,
+            },
         } as unknown as ExecutionContext["intelligence"],
         renameHandlers: {} as ExecutionContext["renameHandlers"],
     };
@@ -111,14 +130,14 @@ function updateOperation(
             type: "mongoose-model",
             ...data,
         },
-    };
+    } as unknown as Operation;
 }
 
 function deleteOperation(): Operation {
     return {
         kind: "delete",
         entityId: entity.id,
-    };
+    } as unknown as Operation;
 }
 
 function moveOperation(destination: string): Operation {
@@ -126,7 +145,7 @@ function moveOperation(destination: string): Operation {
         kind: "move",
         entityId: entity.id,
         data: { destination },
-    };
+    } as unknown as Operation;
 }
 
 describe("manageMongooseModelExecutor", () => {
@@ -306,6 +325,24 @@ describe("manageMongooseModelExecutor", () => {
                 `Mongoose model file is still in use: ${filePath}`,
             );
         });
+
+        it("rejects deleting a model from a file containing another entity", () => {
+            const context = createContext(source, {
+                additionalEntities: [
+                    { id: "component-1", type: "component", name: "Card" },
+                ],
+            });
+
+            const result = manageMongooseModelExecutor.execute(
+                context,
+                deleteOperation(),
+            );
+
+            expect(result.success).toBe(false);
+            expect(result.diagnostics).toContain(
+                "Mongoose model deletion requires a file with exactly one entity.",
+            );
+        });
     });
 
     describe("move", () => {
@@ -347,7 +384,10 @@ describe("manageMongooseModelExecutor", () => {
 
             const dependentFile: TestFileNode = {
                 document: {
-                    file: { path: dependentPath },
+                    file: {
+                        path: dependentPath,
+                        relativePath: path.relative(root, dependentPath),
+                    },
                     content: dependentSource,
                     imports: [{ source: "./models/User" }],
                 },
@@ -384,7 +424,10 @@ describe("manageMongooseModelExecutor", () => {
 
             const dependentFile: TestFileNode = {
                 document: {
-                    file: { path: dependentPath },
+                    file: {
+                        path: dependentPath,
+                        relativePath: path.relative(root, dependentPath),
+                    },
                     content: dependentSource,
                     imports: [],
                     exports: [{ source: "./models/User" }],
@@ -449,6 +492,40 @@ describe("manageMongooseModelExecutor", () => {
             expect(result.success).toBe(false);
         });
 
+        it("rejects moving a model from a file containing another entity", () => {
+            const context = createContext(source, {
+                additionalEntities: [
+                    { id: "component-1", type: "component", name: "Card" },
+                ],
+            });
+
+            const result = manageMongooseModelExecutor.execute(
+                context,
+                moveOperation("src/models/archive"),
+            );
+
+            expect(result.success).toBe(false);
+            expect(result.diagnostics).toContain(
+                "Model move requires a file with exactly one entity.",
+            );
+        });
+
+        it("rejects moving a model from an entrypoint file", () => {
+            const context = createContext(source, {
+                isEntryPoint: true,
+            });
+
+            const result = manageMongooseModelExecutor.execute(
+                context,
+                moveOperation("src/models/archive"),
+            );
+
+            expect(result.success).toBe(false);
+            expect(result.diagnostics).toContain(
+                "Cannot move a project entrypoint.",
+            );
+        });
+
         it("rejects moving the model to its current directory", () => {
             const result = manageMongooseModelExecutor.execute(
                 createContext(),
@@ -457,6 +534,7 @@ describe("manageMongooseModelExecutor", () => {
 
             expect(result.success).toBe(false);
         });
+
         it("rewrites resolved relative imports when moving a model", () => {
             const sourceWithRelativeImport = `
             import { Schema, model } from "mongoose";
@@ -474,7 +552,10 @@ describe("manageMongooseModelExecutor", () => {
 
             const helperNode: TestFileNode = {
                 document: {
-                    file: { path: helperPath },
+                    file: {
+                        path: helperPath,
+                        relativePath: path.relative(root, helperPath),
+                    },
                     content: "export default {};",
                     imports: [],
                 },
@@ -506,6 +587,7 @@ describe("manageMongooseModelExecutor", () => {
                 'import helper from "../helper"',
             );
         });
+
         it("rejects moving a model when a relative import cannot be resolved", () => {
             const sourceWithRelativeImport = `
                 import { Schema, model } from "mongoose";
@@ -555,7 +637,10 @@ export { helper } from "./helper";
 
             const helperNode: TestFileNode = {
                 document: {
-                    file: { path: helperPath },
+                    file: {
+                        path: helperPath,
+                        relativePath: path.relative(root, helperPath),
+                    },
                     content: "export const helper = {};",
                     imports: [],
                 },

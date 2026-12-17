@@ -8,11 +8,9 @@ import type { GraphNode } from "../../../../core/src/graph/index.js";
 import type { Operation } from "../../../../core/src/operations/index.js";
 import { manageReactComponentExecutor } from "./manageReactComponent.js";
 
-
 const root = path.resolve("repo");
 const sourcePath = path.join(root, "src/components/Card.tsx");
 const entity = { id: "component-1", type: "component", name: "Card" };
-
 
 function createNode(
     filePath: string,
@@ -22,7 +20,10 @@ function createNode(
 ): GraphNode {
     return {
         document: {
-            file: { path: filePath },
+            file: {
+                path: filePath,
+                relativePath: path.relative(root, filePath),
+            },
             content,
             imports,
         },
@@ -37,6 +38,7 @@ function createContext(
         entityUnused?: boolean;
         fileUnused?: boolean;
         destinationExists?: boolean;
+        isEntryPoint?: boolean;
         resolvedEntity?: {
             id: string;
             type: string;
@@ -66,7 +68,7 @@ function createContext(
             findFile: (filePath: string) =>
                 options.destinationExists
                     ? files.find((file) => file.document.file.path === filePath)
-                    ?? ({} as GraphNode)
+                        ?? ({} as GraphNode)
                     : files.find((file) => file.document.file.path === filePath),
             files: {
                 getAll: () => files,
@@ -74,6 +76,9 @@ function createContext(
             },
             entities: {
                 isUnused: () => options.entityUnused ?? true,
+            },
+            entryPoints: {
+                has: () => options.isEntryPoint ?? false,
             },
         } as unknown as ExecutionContext["intelligence"],
         renameHandlers: {} as ExecutionContext["renameHandlers"],
@@ -375,6 +380,45 @@ describe("manageReactComponentExecutor", () => {
                 }),
             );
         });
+
+        it("rejects moving a component from a file containing multiple entities", () => {
+            const source = createNode(
+                sourcePath,
+                "export default function Card() { return <div />; }\n",
+                [],
+                [
+                    entity,
+                    { id: "model-1", type: "model", name: "User" },
+                ],
+            );
+
+            const result = manageReactComponentExecutor.execute(
+                createContext(source),
+                operation("move", { destination: "src/ui" }),
+            );
+
+            expect(result.success).toBe(false);
+            expect(result.diagnostics).toContain(
+                "Component move requires a file with exactly one entity.",
+            );
+        });
+
+        it("rejects moving a component from an entrypoint file", () => {
+            const source = createNode(
+                sourcePath,
+                "export default function Card() { return <div />; }\n",
+            );
+
+            const result = manageReactComponentExecutor.execute(
+                createContext(source, [], { isEntryPoint: true }),
+                operation("move", { destination: "src/ui" }),
+            );
+
+            expect(result.success).toBe(false);
+            expect(result.diagnostics).toContain(
+                "Cannot move a project entrypoint.",
+            );
+        });
     });
 
     describe("delete", () => {
@@ -412,6 +456,28 @@ describe("manageReactComponentExecutor", () => {
             expect(result.success).toBe(false);
             expect(result.diagnostics).toContain(
                 "Component is still in use: Card",
+            );
+        });
+
+        it("rejects deleting a component from a file containing multiple entities", () => {
+            const source = createNode(
+                sourcePath,
+                "export default function Card() { return <div />; }\n",
+                [],
+                [
+                    entity,
+                    { id: "model-1", type: "model", name: "User" },
+                ],
+            );
+
+            const result = manageReactComponentExecutor.execute(
+                createContext(source),
+                operation("delete"),
+            );
+
+            expect(result.success).toBe(false);
+            expect(result.diagnostics).toContain(
+                "Component deletion requires a file with exactly one entity.",
             );
         });
     });

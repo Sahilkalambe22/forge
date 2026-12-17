@@ -1,5 +1,7 @@
 // path: packages\plugins\mern\src\editor\manageMongooseModel.ts
 
+// path: packages\plugins\mern\src\editor\manageMongooseModel.ts
+
 import path from "node:path";
 import { parse, print } from "recast";
 import traverse from "@babel/traverse";
@@ -68,9 +70,11 @@ export const manageMongooseModelExecutor: ExecutorExtension = {
         if (operation.kind === "move") {
             return moveMongooseModel(context, operation);
         }
+
         if (operation.kind === "delete") {
             return deleteMongooseModel(context, operation);
         }
+
         if (!isUpdateOperation(operation)) {
             return failure("Invalid Mongoose model update.");
         }
@@ -225,7 +229,6 @@ export const manageMongooseModelExecutor: ExecutorExtension = {
     },
 };
 
-
 function moveMongooseModel(
     context: ExecutionContext,
     operation: MoveOperation,
@@ -246,14 +249,18 @@ function moveMongooseModel(
         );
     }
 
-    const models = resolved.node.entities.filter(
-        (item) => item.type === "model",
-    );
-
-    if (models.length !== 1) {
+    if (resolved.node.entities.length !== 1) {
         return failure(
-            "Model move requires a file with exactly one model.",
+            "Model move requires a file with exactly one entity.",
         );
+    }
+
+    if (
+        context.intelligence.entryPoints.has(
+            resolved.node.document.file.relativePath,
+        )
+    ) {
+        return failure("Cannot move a project entrypoint.");
     }
 
     const destinationPath = path.resolve(
@@ -271,6 +278,7 @@ function moveMongooseModel(
             `Model destination already exists: ${destinationPath}`,
         );
     }
+
     // Resolve and rewrite the model's existing relative imports.
     let movedAst: t.File;
 
@@ -281,7 +289,6 @@ function moveMongooseModel(
     } catch {
         return failure("Unable to parse Mongoose model source.");
     }
-
 
     const resolvedImports =
         context.resolver.resolveNode(resolved.node).imports;
@@ -331,7 +338,6 @@ function moveMongooseModel(
     }
 
     const movedContent = print(movedAst).code;
-
     const edits: EditResult["edits"] = [];
 
     for (const node of context.intelligence.files.getAll()) {
@@ -477,14 +483,9 @@ function deleteMongooseModel(
         );
     }
 
-    // Do not delete a file containing multiple models.
-    const models = resolved.node.entities.filter(
-        (item) => item.type === "model",
-    );
-
-    if (models.length !== 1) {
+    if (resolved.node.entities.length !== 1) {
         return failure(
-            "Mongoose model deletion requires a file with exactly one model.",
+            "Mongoose model deletion requires a file with exactly one entity.",
         );
     }
 
