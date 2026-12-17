@@ -3,10 +3,10 @@
 import {
     mkdtemp,
     readFile,
+    readdir,
     rm,
     stat,
     symlink,
-    readdir,
     writeFile,
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -16,14 +16,16 @@ import { describe, expect, it } from "vitest";
 import { FileSystemWorkspace } from "./fileSystemWorkspace.js";
 
 describe("FileSystemWorkspace", () => {
-
     it("restores completed edits when a later write fails", async () => {
         const directory = await mkdtemp(
             path.join(tmpdir(), "forge-workspace-"),
         );
+
         const file = path.join(directory, "example.ts");
+        const existingFile = path.join(directory, "existing.ts");
 
         await writeFile(file, "before", "utf8");
+        await writeFile(existingFile, "existing", "utf8");
 
         try {
             await expect(
@@ -34,14 +36,16 @@ describe("FileSystemWorkspace", () => {
                         updated: "after",
                     },
                     {
-                        path: directory,
+                        path: existingFile,
                         original: "",
-                        updated: "cannot write to a directory",
+                        updated: "new content",
+                        create: true,
                     },
                 ]),
             ).rejects.toThrow();
 
             expect(await readFile(file, "utf8")).toBe("before");
+            expect(await readFile(existingFile, "utf8")).toBe("existing");
         } finally {
             await rm(directory, {
                 recursive: true,
@@ -96,8 +100,9 @@ describe("FileSystemWorkspace", () => {
             ]);
 
             expect(result.applied).toBe(1);
-            expect(await readFile(file, "utf8"))
-                .toBe("export default function Component() {}\n");
+            expect(await readFile(file, "utf8")).toBe(
+                "export default function Component() {}\n",
+            );
         } finally {
             await rm(directory, {
                 recursive: true,
@@ -110,31 +115,12 @@ describe("FileSystemWorkspace", () => {
         const directory = await mkdtemp(
             path.join(tmpdir(), "forge-workspace-"),
         );
+
         const file = path.join(directory, "Component.tsx");
+        const existingFile = path.join(directory, "existing.ts");
 
         await writeFile(file, "before", "utf8");
-
-        try {
-            await expect(
-                new FileSystemWorkspace(directory).apply([
-                    { path: file, original: "before", updated: "", delete: true },
-                    { path: directory, original: "", updated: "fails" },
-                ]),
-            ).rejects.toThrow();
-
-            expect(await readFile(file, "utf8")).toBe("before");
-        } finally {
-            await rm(directory, { recursive: true, force: true });
-        }
-    });
-
-    it("does not attempt to restore a file when deletion fails", async () => {
-        const directory = await mkdtemp(
-            path.join(tmpdir(), "forge-workspace-"),
-        );
-        const file = path.join(directory, "Component.tsx");
-
-        await writeFile(file, "before", "utf8");
+        await writeFile(existingFile, "existing", "utf8");
 
         try {
             await expect(
@@ -146,16 +132,21 @@ describe("FileSystemWorkspace", () => {
                         delete: true,
                     },
                     {
-                        path: directory,
+                        path: existingFile,
                         original: "",
-                        updated: "cannot write to a directory",
+                        updated: "new content",
+                        create: true,
                     },
                 ]),
             ).rejects.toThrow();
 
             expect(await readFile(file, "utf8")).toBe("before");
+            expect(await readFile(existingFile, "utf8")).toBe("existing");
         } finally {
-            await rm(directory, { recursive: true, force: true });
+            await rm(directory, {
+                recursive: true,
+                force: true,
+            });
         }
     });
 
@@ -202,11 +193,13 @@ describe("FileSystemWorkspace", () => {
 
         try {
             await expect(
-                new FileSystemWorkspace(directory).apply([{
-                    path: file,
-                    original: "planned",
-                    updated: "updated",
-                }]),
+                new FileSystemWorkspace(directory).apply([
+                    {
+                        path: file,
+                        original: "planned",
+                        updated: "updated",
+                    },
+                ]),
             ).rejects.toThrow(`File changed since planning: ${file}`);
 
             expect(await readFile(file, "utf8")).toBe("current");
@@ -240,7 +233,9 @@ describe("FileSystemWorkspace", () => {
                         create: true,
                     },
                 ]),
-            ).rejects.toThrow("File edit path is nested inside a created file");
+            ).rejects.toThrow(
+                "File edit path is nested inside a created file",
+            );
 
             await expect(stat(file)).rejects.toThrow();
         } finally {
@@ -272,8 +267,9 @@ describe("FileSystemWorkspace", () => {
                 },
             ]);
 
-            expect(await readFile(file, "utf8"))
-                .toBe("export default function Component() {}\n");
+            expect(await readFile(file, "utf8")).toBe(
+                "export default function Component() {}\n",
+            );
         } finally {
             await rm(directory, {
                 recursive: true,
@@ -286,8 +282,16 @@ describe("FileSystemWorkspace", () => {
         const directory = await mkdtemp(
             path.join(tmpdir(), "forge-workspace-"),
         );
-        const generatedDirectory = path.join(directory, "src", "components");
+
+        const generatedDirectory = path.join(
+            directory,
+            "src",
+            "components",
+        );
         const file = path.join(generatedDirectory, "Component.tsx");
+        const existingFile = path.join(directory, "existing.ts");
+
+        await writeFile(existingFile, "existing", "utf8");
 
         try {
             await expect(
@@ -299,14 +303,16 @@ describe("FileSystemWorkspace", () => {
                         create: true,
                     },
                     {
-                        path: directory,
+                        path: existingFile,
                         original: "",
-                        updated: "cannot write to a directory",
+                        updated: "new content",
+                        create: true,
                     },
                 ]),
             ).rejects.toThrow();
 
             await expect(stat(generatedDirectory)).rejects.toThrow();
+            expect(await readFile(existingFile, "utf8")).toBe("existing");
         } finally {
             await rm(directory, {
                 recursive: true,
@@ -314,12 +320,11 @@ describe("FileSystemWorkspace", () => {
             });
         }
     });
-    it("rejects edits outside the project root", async () => {
 
+    it("rejects edits outside the project root", async () => {
         const directory = await mkdtemp(
             path.join(tmpdir(), "forge-workspace-"),
         );
-
         const outsideDirectory = await mkdtemp(
             path.join(tmpdir(), "forge-outside-"),
         );
@@ -348,11 +353,11 @@ describe("FileSystemWorkspace", () => {
             await rm(outsideDirectory, { recursive: true, force: true });
         }
     });
+
     it("rejects edits that escape the project root through a symlink", async () => {
         const directory = await mkdtemp(
             path.join(tmpdir(), "forge-workspace-"),
         );
-
         const outsideDirectory = await mkdtemp(
             path.join(tmpdir(), "forge-outside-"),
         );
@@ -360,7 +365,6 @@ describe("FileSystemWorkspace", () => {
         try {
             const outsideFile = path.join(outsideDirectory, "outside.ts");
             const link = path.join(directory, "external");
-
             const original = "const value = 1;";
 
             await writeFile(outsideFile, original, "utf8");
@@ -384,6 +388,7 @@ describe("FileSystemWorkspace", () => {
             await rm(outsideDirectory, { recursive: true, force: true });
         }
     });
+
     it("rejects an edit marked as both create and delete", async () => {
         const directory = await mkdtemp(
             path.join(tmpdir(), "forge-workspace-"),
@@ -475,6 +480,7 @@ describe("FileSystemWorkspace", () => {
             await rm(directory, { recursive: true, force: true });
         }
     });
+
     it("updates an existing file safely", async () => {
         const directory = await mkdtemp(
             path.join(tmpdir(), "forge-workspace-"),
@@ -504,6 +510,7 @@ describe("FileSystemWorkspace", () => {
             });
         }
     });
+
     it("serializes concurrent applications and rejects stale edits", async () => {
         const directory = await mkdtemp(
             path.join(tmpdir(), "forge-workspace-"),
@@ -540,6 +547,51 @@ describe("FileSystemWorkspace", () => {
             expect(results[1].status).toBe("rejected");
 
             expect(await readFile(file, "utf8")).toBe("first");
+        } finally {
+            await rm(directory, {
+                recursive: true,
+                force: true,
+            });
+        }
+    });
+    it("rolls back multiple completed edits when a later write fails", async () => {
+        const directory = await mkdtemp(
+            path.join(tmpdir(), "forge-workspace-"),
+        );
+
+        const firstFile = path.join(directory, "first.ts");
+        const secondFile = path.join(directory, "second.ts");
+        const existingFile = path.join(directory, "existing.ts");
+
+        await writeFile(firstFile, "first-before", "utf8");
+        await writeFile(secondFile, "second-before", "utf8");
+        await writeFile(existingFile, "existing", "utf8");
+
+        try {
+            await expect(
+                new FileSystemWorkspace(directory).apply([
+                    {
+                        path: firstFile,
+                        original: "first-before",
+                        updated: "first-after",
+                    },
+                    {
+                        path: secondFile,
+                        original: "second-before",
+                        updated: "second-after",
+                    },
+                    {
+                        path: existingFile,
+                        original: "",
+                        updated: "new content",
+                        create: true,
+                    },
+                ]),
+            ).rejects.toThrow();
+
+            expect(await readFile(firstFile, "utf8")).toBe("first-before");
+            expect(await readFile(secondFile, "utf8")).toBe("second-before");
+            expect(await readFile(existingFile, "utf8")).toBe("existing");
         } finally {
             await rm(directory, {
                 recursive: true,
