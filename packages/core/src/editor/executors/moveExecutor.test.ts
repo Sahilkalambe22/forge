@@ -72,6 +72,7 @@ function createContext(
         resolved?: boolean;
         existingDestination?: boolean;
         isEntryPoint?: boolean;
+        multipleEntities?: boolean;
         dependents?: GraphNode[];
         sourceImports?: ResolvedImport[];
         dependentImports?: ResolvedImport[];
@@ -81,6 +82,7 @@ function createContext(
         resolved = true,
         existingDestination = false,
         isEntryPoint = false,
+        multipleEntities = false,
         dependents = [],
         sourceImports = [],
         dependentImports = [],
@@ -100,6 +102,15 @@ function createContext(
             file: sourcePath,
         },
     ];
+
+    if (multipleEntities) {
+        sourceNode.entities.push({
+            id: "entity-2",
+            type: "component",
+            name: "Other",
+            file: sourcePath,
+        });
+    }
 
     return {
         projectRoot,
@@ -410,6 +421,21 @@ describe("MoveExecutor", () => {
         expect(result.edits).toEqual([]);
         expect(result.diagnostics).toContain(
             "Cannot safely move a file with unresolved relative imports.",
+        );
+    });
+    it("rejects moving a file containing multiple entities", () => {
+        context = createContext({
+            multipleEntities: true,
+        });
+
+        executor = new MoveExecutor(context);
+
+        const result = executor.execute(createOperation());
+
+        expect(result.success).toBe(false);
+        expect(result.edits).toEqual([]);
+        expect(result.diagnostics).toContain(
+            `Cannot move a file containing multiple entities: ${sourcePath}`,
         );
     });
 });

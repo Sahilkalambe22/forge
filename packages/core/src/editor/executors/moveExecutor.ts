@@ -216,6 +216,11 @@ export class MoveExecutor implements Executor {
                 "Cannot move an entry point file.",
             );
         }
+        if (resolved.node.entities.length > 1) {
+            return this.failure(
+                `Cannot move a file containing multiple entities: ${sourcePath}`,
+            );
+        }
 
         const edits: EditResult["edits"] = [];
 
