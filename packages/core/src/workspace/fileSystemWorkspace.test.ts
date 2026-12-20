@@ -1,6 +1,7 @@
 // path: packages\core\src\workspace\fileSystemWorkspace.test.ts
 
 import {
+    chmod,
     mkdtemp,
     readFile,
     readdir,
@@ -592,6 +593,53 @@ describe("FileSystemWorkspace", () => {
             expect(await readFile(firstFile, "utf8")).toBe("first-before");
             expect(await readFile(secondFile, "utf8")).toBe("second-before");
             expect(await readFile(existingFile, "utf8")).toBe("existing");
+        } finally {
+            await rm(directory, {
+                recursive: true,
+                force: true,
+            });
+        }
+    });
+    it("preserves file permissions when rolling back a deletion", async () => {
+        const directory = await mkdtemp(
+            path.join(tmpdir(), "forge-workspace-"),
+        );
+
+        const deletedFile = path.join(directory, "deleted.ts");
+        const existingFile = path.join(directory, "existing.ts");
+
+        await writeFile(deletedFile, "original content", "utf8");
+        await chmod(deletedFile, 0o640);
+        const originalMode =
+            (await stat(deletedFile)).mode & 0o777;
+        await writeFile(existingFile, "existing content", "utf8");
+
+        try {
+            await expect(
+                new FileSystemWorkspace(directory).apply([
+                    {
+                        path: deletedFile,
+                        original: "original content",
+                        updated: "",
+                        delete: true,
+                    },
+                    {
+                        path: existingFile,
+                        original: "",
+                        updated: "new content",
+                        create: true,
+                    },
+                ]),
+            ).rejects.toThrow();
+
+            expect(await readFile(deletedFile, "utf8")).toBe(
+                "original content",
+            );
+
+            const restoredMode =
+                (await stat(deletedFile)).mode & 0o777;
+
+            expect(restoredMode).toBe(originalMode);
         } finally {
             await rm(directory, {
                 recursive: true,

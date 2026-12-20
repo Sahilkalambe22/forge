@@ -273,6 +273,7 @@ interface AppliedEdit {
     createdFile: boolean;
     updatedFile: boolean;
     deletedFile: boolean;
+    originalMode?: number;
 }
 
 async function replaceFile(
@@ -327,6 +328,8 @@ async function write(
     }
 
     if (edit.delete) {
+        applied.originalMode = (await stat(edit.path)).mode & 0o777;
+
         await unlink(edit.path);
         applied.deletedFile = true;
         return;
@@ -348,12 +351,20 @@ async function rollback(
         }
 
         if (edit.delete && applied.deletedFile) {
-            const handle = await open(edit.path, "wx");
+            const handle = await open(
+                edit.path,
+                "wx",
+                applied.originalMode,
+            );
 
             try {
                 await handle.writeFile(edit.original, "utf8");
             } finally {
                 await handle.close();
+            }
+
+            if (applied.originalMode !== undefined) {
+                await chmod(edit.path, applied.originalMode);
             }
 
             return;
