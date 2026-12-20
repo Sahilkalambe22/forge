@@ -129,13 +129,17 @@ These capabilities are still evolving. The table describes implemented foundatio
 
 ```text
 forge/
-├── docs/
+├── ├── docs/
+│   ├── 00-Architecture.md
+│   ├── 00-File-review-policy.md
 │   ├── 01-knowledge-model.md
 │   ├── 02-graph-model.md
 │   ├── 03-resolver.md
 │   ├── 04-project-model.md
-│   ├── 05-modification-engine.md
-│   └── 06-cli-workflow.md
+│   ├── 05-plugin-system.md
+│   ├── 06-design-partner-pilot.md
+│   ├── 07-modification-engine.md
+│   └── 08-cli-workflow.md
 │
 ├── packages/
 │   ├── cli/
@@ -212,7 +216,7 @@ To skip the confirmation prompt:
 npm run dev -- apply "your request" --yes
 ```
 
-See [CLI Workflow](docs/06-cli-workflow.md) for details.
+See [CLI Workflow](docs/08-cli-workflow.md) for details.
 
 ## Modification Safety
 
@@ -230,7 +234,7 @@ The modification pipeline uses:
 
 Source-code updates require supported AST-based operations. Generic file-content updates are restricted to non-source files.
 
-See [Modification Engine](docs/05-modification-engine.md).
+See [Modification Engine](docs/07-modification-engine.md).
 
 ## Documentation
 
