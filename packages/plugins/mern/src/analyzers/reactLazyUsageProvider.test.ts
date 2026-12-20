@@ -1,3 +1,4 @@
+
 // path: packages\plugins\mern\src\analyzers\reactLazyUsageProvider.test.ts
 
 import { describe, expect, it, vi } from "vitest";
@@ -15,6 +16,7 @@ import {
     ExtensionRegistry,
     PluginManager,
 } from "../../../../core/src/pluginManager/index.js";
+import { reactDeadCodeProvider } from "./reactDeadCodeProvider.js";
 
 import { mernPlugin } from "../plugin.js";
 
@@ -146,6 +148,7 @@ describe("React lazy usage provider", () => {
             reactLazyUsageProvider.isUsed(symbol, context),
         ).toBe(false);
     });
+
     it("integrates React lazy usage with the unused export analyzer", async () => {
         const registry = new ExtensionRegistry();
         const manager = new PluginManager(registry);
@@ -154,6 +157,10 @@ describe("React lazy usage provider", () => {
         await manager.activate();
 
         try {
+            expect(
+                registry.deadCodeProviders.getAll(),
+            ).toContain(reactDeadCodeProvider);
+
             expect(
                 registry.symbolUsageProviders.getAll(),
             ).toHaveLength(1);

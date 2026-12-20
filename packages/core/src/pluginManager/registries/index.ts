@@ -9,3 +9,4 @@ export * from "./analyzerRegistry.js";
 export * from "./relationshipBuilderRegistry.js";
 export * from "./renameHandlerRegistry.js";
 export * from "./symbolUsageProviderRegistry.js";
+export * from "./deadCodeProviderRegistry.js";

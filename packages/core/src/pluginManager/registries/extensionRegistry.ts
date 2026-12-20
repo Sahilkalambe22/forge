@@ -9,6 +9,7 @@ import { RenameHandlerRegistry } from "./renameHandlerRegistry.js";
 import { ExecutorRegistry } from "./executorRegistry.js";
 import { PlannerRegistry } from "./plannerRegistry.js";
 import { SymbolUsageProviderRegistry } from "./symbolUsageProviderRegistry.js";
+import { DeadCodeProviderRegistry } from "./deadCodeProviderRegistry.js";
 
 
 export class ExtensionRegistry {
@@ -26,6 +27,7 @@ export class ExtensionRegistry {
     readonly executors = new ExecutorRegistry();
     readonly planners = new PlannerRegistry();
     readonly symbolUsageProviders = new SymbolUsageProviderRegistry();
+    readonly deadCodeProviders = new DeadCodeProviderRegistry();
 
     
     clear(): void {
@@ -39,6 +41,7 @@ export class ExtensionRegistry {
         this.executors.clear();
         this.planners.clear();
         this.symbolUsageProviders.clear();
+        this.deadCodeProviders.clear();
     }
 
 }

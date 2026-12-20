@@ -9,7 +9,7 @@ import type {
 } from "./extensions/index.js";
 import type { ProjectDetector } from "../project/index.js";
 import type { RenameHandler } from "../editor/handlers/index.js";
-import type { SymbolUsageProvider } from "../analyzer/index.js";
+import type { SymbolUsageProvider, DeadCodeProvider } from "../analyzer/index.js";
 
 export interface PluginContext {
 
@@ -48,5 +48,9 @@ export interface PluginContext {
 
     registerSymbolUsageProvider(
         provider: SymbolUsageProvider,
+    ): void;
+
+    registerDeadCodeProvider(
+        provider: DeadCodeProvider,
     ): void;
 }

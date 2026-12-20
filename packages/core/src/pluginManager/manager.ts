@@ -114,6 +114,9 @@ export class PluginManager {
             registerSymbolUsageProvider: provider => {
                 this.registry.symbolUsageProviders.register(provider);
             },
+            registerDeadCodeProvider: provider => {
+                this.registry.deadCodeProviders.register(provider);
+            },
         };
 
         try {

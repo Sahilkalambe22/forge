@@ -21,6 +21,7 @@ import { ExtensionRegistry } from "../../pluginManager/index.js";
 import { mernParserCapabilities } from "../../../../plugins/mern/src/parser/index.js";
 import { mernEntityBuilders } from "../../../../plugins/mern/src/entities/index.js";
 import { mernProjectDetector } from "../../../../plugins/mern/src/project/index.js";
+import { reactDeadCodeProvider } from "../../../../plugins/mern/src/analyzers/reactDeadCodeProvider.js";
 
 async function main(): Promise<void> {
 
@@ -60,6 +61,10 @@ async function main(): Promise<void> {
         mernProjectDetector,
     );
 
+    registry.deadCodeProviders.register(
+        reactDeadCodeProvider,
+    );
+
     const repository =
         await buildRepository(
             registry,
@@ -97,11 +102,15 @@ async function main(): Promise<void> {
     //
 
     const runner =
-        new AnalyzerRunner([
+    new AnalyzerRunner(
+        [
             new DependencyCycleAnalyzer(),
             new UnusedFileAnalyzer(),
             new DeadCodeAnalyzer(),
-        ]);
+        ],
+        registry.symbolUsageProviders.getAll(),
+        registry.deadCodeProviders.getAll(),
+    );
 
     console.log("✓ Analyzer Runner");
 

@@ -1,7 +1,7 @@
 // path: packages\core\src\analyzer\analyzers\deadCodeAnalyzer.test.ts
 
 import { describe, expect, it } from "vitest";
-
+import type { RepositoryEntity } from "../../graph/index.js";
 import { DeadCodeAnalyzer } from "./deadCodeAnalyzer.js";
 
 import {
@@ -42,6 +42,14 @@ function createAnalyzerContext(
     return {
         intelligence: createRepositoryIntelligence(graph),
         symbolUsageProviders: [],
+        deadCodeProviders: [
+            {
+                isCandidate: (entity: RepositoryEntity) =>
+                    entity.type === "component" &&
+                    "exported" in entity &&
+                    entity.exported === false,
+            },
+        ],
     };
 }
 

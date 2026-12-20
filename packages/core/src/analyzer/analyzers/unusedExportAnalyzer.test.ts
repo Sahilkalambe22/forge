@@ -52,6 +52,7 @@ function createAnalyzerContext(
         symbolUsageProviders: symbolUsageProviders.map(provider => ({
             isUsed: provider.isUsed,
         })),
+        deadCodeProviders: [],
     };
 }
 

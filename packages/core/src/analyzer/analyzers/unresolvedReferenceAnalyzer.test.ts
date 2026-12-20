@@ -45,6 +45,7 @@ describe("UnresolvedReferenceAnalyzer", () => {
         const result = analyzer.analyze({
             intelligence,
             symbolUsageProviders: [],
+            deadCodeProviders: [],
         });
 
         expect(result.diagnostics).toHaveLength(1);
@@ -96,6 +97,7 @@ describe("UnresolvedReferenceAnalyzer", () => {
         const result = analyzer.analyze({
             intelligence,
             symbolUsageProviders: [],
+            deadCodeProviders: [],
         });
 
         expect(result.diagnostics).toHaveLength(1);
@@ -141,6 +143,7 @@ describe("UnresolvedReferenceAnalyzer", () => {
         const result = analyzer.analyze({
             intelligence,
             symbolUsageProviders: [],
+            deadCodeProviders: [],
         });
 
         expect(result.diagnostics).toHaveLength(0);
@@ -181,6 +184,7 @@ describe("UnresolvedReferenceAnalyzer", () => {
         const result = analyzer.analyze({
             intelligence,
             symbolUsageProviders: [],
+            deadCodeProviders: [],
         });
 
         expect(result.diagnostics).toHaveLength(1);

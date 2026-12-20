@@ -50,6 +50,7 @@ function createAnalyzerContext(
     return {
         intelligence,
         symbolUsageProviders: [],
+        deadCodeProviders: [],
     };
 }
 

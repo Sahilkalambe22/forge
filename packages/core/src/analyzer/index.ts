@@ -8,3 +8,4 @@ export * from "./analyzerRunner.js";
 export * from "./analyzers/index.js";
 export * from "./registerBuiltinAnalyzers.js";
 export * from "./symbolUsageProvider.js";
+export * from "./deadCodeProvider.js";
