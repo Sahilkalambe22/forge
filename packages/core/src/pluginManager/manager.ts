@@ -14,7 +14,7 @@ export class PluginManager {
 
     constructor(
         private readonly registry: ExtensionRegistry,
-    ) {}
+    ) { }
 
     register(plugin: ForgePlugin): void {
         if (
@@ -109,6 +109,10 @@ export class PluginManager {
                     type,
                     handler,
                 });
+            },
+
+            registerSymbolUsageProvider: provider => {
+                this.registry.symbolUsageProviders.register(provider);
             },
         };
 

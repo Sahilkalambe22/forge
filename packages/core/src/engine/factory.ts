@@ -41,6 +41,7 @@ function createEngineInstance(
 
     const analyzerRunner = new AnalyzerRunner(
         registry.analyzers.getAll(),
+        registry.symbolUsageProviders.getAll(),
     );
 
     const editor = new Editor(

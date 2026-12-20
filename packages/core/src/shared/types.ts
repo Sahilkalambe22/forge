@@ -19,6 +19,7 @@ export interface RepositoryInfo {
     nodeVersion: string;
     dependencies: Record<string, string>;
     devDependencies: Record<string, string>;
+    packageManifests?: PackageManifest[];
 }
 export interface DetectedDependencies {
   react?: string;
@@ -38,4 +39,8 @@ export interface SourceFile {
 
 export interface RepositoryIndex {
   sourceFiles: SourceFile[];
+}
+export interface PackageManifest {
+    relativePath: string;
+    main?: string;
 }

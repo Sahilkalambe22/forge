@@ -8,6 +8,7 @@ import { RelationshipBuilderRegistry } from "./relationshipBuilderRegistry.js";
 import { RenameHandlerRegistry } from "./renameHandlerRegistry.js";
 import { ExecutorRegistry } from "./executorRegistry.js";
 import { PlannerRegistry } from "./plannerRegistry.js";
+import { SymbolUsageProviderRegistry } from "./symbolUsageProviderRegistry.js";
 
 
 export class ExtensionRegistry {
@@ -24,6 +25,7 @@ export class ExtensionRegistry {
     readonly renameHandlers = new RenameHandlerRegistry();
     readonly executors = new ExecutorRegistry();
     readonly planners = new PlannerRegistry();
+    readonly symbolUsageProviders = new SymbolUsageProviderRegistry();
 
     
     clear(): void {
@@ -36,6 +38,7 @@ export class ExtensionRegistry {
         this.renameHandlers.clear();
         this.executors.clear();
         this.planners.clear();
+        this.symbolUsageProviders.clear();
     }
 
 }

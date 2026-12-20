@@ -35,6 +35,13 @@ export class UnusedExportAnalyzer implements Analyzer {
 
                 if (references.length > 0) continue;
 
+                const isUsedByProvider =
+                    context.symbolUsageProviders.some(provider =>
+                        provider.isUsed(symbol, context),
+                    );
+
+                if (isUsedByProvider) continue;
+
                 diagnostics.push({
                     code: "unused-export",
                     severity: "warning",

@@ -7,9 +7,14 @@ import type { ReactComponentMetadata } from "../../parser/types.js";
 
 import { isComponentName } from "./helpers.js";
 
-function getExportInfo(path: NodePath) {
+
+function getExportInfo(
+  path: NodePath,
+  name: string,
+) {
   let current: NodePath | null = path;
 
+  // Handle declarations directly wrapped in export statements.
   while (current) {
     if (current.isExportDefaultDeclaration()) {
       return {
@@ -26,6 +31,76 @@ function getExportInfo(path: NodePath) {
     }
 
     current = current.parentPath;
+  }
+
+  // Handle separately declared and subsequently exported components.
+  const program = path.findParent(parent => parent.isProgram());
+
+  if (!program?.isProgram()) {
+    return {
+      exported: false,
+      defaultExport: false,
+    };
+  }
+
+  for (const statement of program.node.body) {
+    if (statement.type === "ExportDefaultDeclaration") {
+      const declaration = statement.declaration;
+
+      if (
+        declaration.type === "Identifier" &&
+        declaration.name === name
+      ) {
+        return {
+          exported: true,
+          defaultExport: true,
+        };
+      }
+    }
+
+    if (statement.type !== "ExportNamedDeclaration") {
+      continue;
+    }
+
+    if (statement.declaration?.type === "VariableDeclaration") {
+      const found = statement.declaration.declarations.some(
+        declaration =>
+          declaration.id.type === "Identifier" &&
+          declaration.id.name === name,
+      );
+
+      if (found) {
+        return {
+          exported: true,
+          defaultExport: false,
+        };
+      }
+    }
+
+    if (
+      statement.declaration &&
+      "id" in statement.declaration &&
+      statement.declaration.id?.type === "Identifier" &&
+      statement.declaration.id.name === name
+    ) {
+      return { exported: true, defaultExport: false };
+    }
+
+    for (const specifier of statement.specifiers) {
+      if (
+        specifier.type === "ExportSpecifier" &&
+        specifier.local.type === "Identifier" &&
+        specifier.local.name === name
+      ) {
+        return {
+          exported: true,
+          defaultExport:
+            specifier.exported.type === "Identifier"
+              ? specifier.exported.name === "default"
+              : specifier.exported.value === "default",
+        };
+      }
+    }
   }
 
   return {
@@ -53,9 +128,9 @@ export function visitReactComponents(
     }
 
     const {
-    exported,
-    defaultExport,
-    } = getExportInfo(path);
+      exported,
+      defaultExport,
+    } = getExportInfo(path, name);
 
     components.push({
       name,

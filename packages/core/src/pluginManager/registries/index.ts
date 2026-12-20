@@ -8,3 +8,4 @@ export * from "./plannerRegistry.js";
 export * from "./analyzerRegistry.js";
 export * from "./relationshipBuilderRegistry.js";
 export * from "./renameHandlerRegistry.js";
+export * from "./symbolUsageProviderRegistry.js";

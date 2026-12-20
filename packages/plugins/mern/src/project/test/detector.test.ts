@@ -38,3 +38,54 @@ assert.deepEqual(result.metadata?.frameworks, ["react"]);
 
 console.log("✓ MERN Project Detector");
 });
+
+it("detects nested package main entry points", () => {
+    const repository: RepositoryInfo = {
+        root: "D:/repo",
+        name: "react-app",
+        packageManager: "npm",
+        nodeVersion: "20",
+        dependencies: {
+            react: "^19.0.0",
+            express: "^5.0.0",
+        },
+        devDependencies: {},
+        packageManifests: [
+            {
+                relativePath: "package.json",
+            },
+            {
+                relativePath: "notevaultBackend/package.json",
+                main: "index.js",
+            },
+        ],
+    };
+
+    const graph = createRepositoryGraph([
+        createGraphNode("src/index.js", {
+            content: "export default function App() {}",
+        }),
+        createGraphNode("notevaultBackend/index.js", {
+            content: "const express = require('express');",
+            language: "javascript",
+        }),
+    ]);
+
+    const result = mernProjectDetector.detect({
+        repository,
+        graph,
+    });
+
+    assert.deepEqual(
+        result.entryPoints,
+        [
+            "src/index.js",
+            "notevaultBackend/index.js",
+        ],
+    );
+
+    assert.deepEqual(
+        result.metadata?.frameworks,
+        ["react", "express"],
+    );
+});

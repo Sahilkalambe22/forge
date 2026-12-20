@@ -24,6 +24,7 @@ export interface ReactComponentMetadata {
 
 export interface ReactMetadata {
   components: ReactComponentMetadata[];
+  lazyImports: string[];
 }
 
 export interface MongooseModelMetadata {

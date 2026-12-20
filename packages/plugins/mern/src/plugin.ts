@@ -9,6 +9,7 @@ import { mernEntityBuilders } from "./entities/index.js";
 import { mernProjectDetector } from "./project/index.js";
 
 import { rename } from "../../../core/src/editor/index.js";
+import { reactLazyUsageProvider } from "./analyzers/reactLazyUsageProvider.js";
 
 import {
     createExpressRouteExecutor,
@@ -113,6 +114,9 @@ export const mernPlugin: ForgePlugin = {
 
         context.registerProjectDetector(
             mernProjectDetector,
+        );
+        context.registerSymbolUsageProvider(
+            reactLazyUsageProvider,
         );
     },
 

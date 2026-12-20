@@ -60,4 +60,25 @@ describe("Import relationships", () => {
             "src/Home.tsx",
         ]);
     });
+    it("does not resolve asset imports to same-named source files", () => {
+        const navbar = createGraphNode(
+            "src/components/Navbar.js",
+            {
+                content: `
+                import "./Navbar.css";
+
+                export default function Navbar() {
+                    return null;
+                }
+            `,
+                language: "javascript",
+            },
+        );
+
+        const graph = createRepositoryGraph([navbar]);
+
+        buildImportRelationships(graph);
+
+        expect(graph.getFileRelationships()).toHaveLength(0);
+    });
 });

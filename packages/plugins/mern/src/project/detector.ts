@@ -1,5 +1,7 @@
 // path: packages\plugins\mern\src\project\detector.ts
 
+import path from "node:path";
+
 import type {
     ProjectDetector,
 } from "../../../../core/src/project/index.js";
@@ -22,6 +24,7 @@ export const mernProjectDetector: ProjectDetector = {
         const {
             dependencies,
             devDependencies,
+            packageManifests = [],
         } = context.repository;
 
         const allDependencies = {
@@ -43,15 +46,46 @@ export const mernProjectDetector: ProjectDetector = {
             frameworks.push("mongoose");
         }
 
-        const entryPoints = ENTRY_POINT_CANDIDATES.filter(candidate =>
-            context.graph.getNodes().some(
-                node => node.document.file.relativePath === candidate,
+        const files = context.graph.getNodes();
+
+        const entryPoints = new Set(
+            ENTRY_POINT_CANDIDATES.filter(candidate =>
+                files.some(
+                    node =>
+                        node.document.file.relativePath === candidate,
+                ),
             ),
         );
 
+        for (const manifest of packageManifests) {
+            if (!manifest.main) {
+                continue;
+            }
+
+            const packageDirectory =
+                path.posix.dirname(manifest.relativePath);
+
+            const mainPath = path.posix.normalize(
+                path.posix.join(
+                    packageDirectory === "." ? "" : packageDirectory,
+                    manifest.main,
+                ),
+            );
+
+            const mainFile = files.find(
+                node =>
+                    node.document.file.relativePath === mainPath,
+            );
+
+            if (mainFile) {
+                entryPoints.add(
+                    mainFile.document.file.relativePath,
+                );
+            }
+        }
 
         return {
-            entryPoints,
+            entryPoints: [...entryPoints],
             metadata: {
                 frameworks,
             },

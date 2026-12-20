@@ -9,6 +9,7 @@ import type {
 } from "./extensions/index.js";
 import type { ProjectDetector } from "../project/index.js";
 import type { RenameHandler } from "../editor/handlers/index.js";
+import type { SymbolUsageProvider } from "../analyzer/index.js";
 
 export interface PluginContext {
 
@@ -43,5 +44,9 @@ export interface PluginContext {
     registerRenameHandler(
         type: RepositoryEntity["type"],
         handler: RenameHandler,
+    ): void;
+
+    registerSymbolUsageProvider(
+        provider: SymbolUsageProvider,
     ): void;
 }

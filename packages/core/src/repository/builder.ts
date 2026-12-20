@@ -54,9 +54,12 @@ export async function buildRepository(
     // Later this will come from the scanner/project pipeline.
     //
     const repositoryInfo =
-        await scanPackageJson(root);
+        await scanPackageJson(
+            root,
+            index.sourceFiles,
+        );
 
-        const graph =
+    const graph =
         buildRepositoryGraph(
             root,
             documents,

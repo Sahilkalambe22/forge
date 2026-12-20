@@ -28,10 +28,16 @@ export interface ImportSpecifierMetadata {
   local: string;
 }
 
+export type ImportKind =
+    | "static"
+    | "dynamic"
+    | "commonjs";
+
 export interface ImportMetadata {
-  source: string;
-  isSideEffectOnly: boolean;
-  specifiers: ImportSpecifierMetadata[];
+    source: string;
+    kind: ImportKind;
+    isSideEffectOnly: boolean;
+    specifiers: ImportSpecifierMetadata[];
 }
 
 export interface ExportMetadata {
