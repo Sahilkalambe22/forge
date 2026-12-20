@@ -6,6 +6,17 @@ import type { AnalyzerContext } from "../../../../core/src/analyzer/index.js";
 import type { CodeSymbol } from "../../../../core/src/symbols/index.js";
 
 import { reactLazyUsageProvider } from "./reactLazyUsageProvider.js";
+import {
+    AnalyzerRunner,
+    UnusedExportAnalyzer,
+} from "../../../../core/src/analyzer/index.js";
+
+import {
+    ExtensionRegistry,
+    PluginManager,
+} from "../../../../core/src/pluginManager/index.js";
+
+import { mernPlugin } from "../plugin.js";
 
 function createSymbol(
     id: string,
@@ -134,5 +145,83 @@ describe("React lazy usage provider", () => {
         expect(
             reactLazyUsageProvider.isUsed(symbol, context),
         ).toBe(false);
+    });
+    it("integrates React lazy usage with the unused export analyzer", async () => {
+        const registry = new ExtensionRegistry();
+        const manager = new PluginManager(registry);
+
+        manager.register(mernPlugin);
+        await manager.activate();
+
+        try {
+            expect(
+                registry.symbolUsageProviders.getAll(),
+            ).toHaveLength(1);
+
+            const symbol = createSymbol("home-1", true);
+
+            const intelligence = {
+                files: {
+                    getAll: vi.fn(() => [
+                        {
+                            document: {
+                                file: {
+                                    path: "/project/src/pages/Home.js",
+                                    relativePath: "src/pages/Home.js",
+                                },
+                            },
+                        },
+                    ]),
+                },
+                entryPoints: {
+                    has: vi.fn(() => false),
+                },
+                symbols: {
+                    findByFile: vi.fn(() => [symbol]),
+                },
+                references: {
+                    findBySymbol: vi.fn(() => []),
+                },
+                documents: {
+                    getAll: vi.fn(() => [
+                        {
+                            file: {
+                                path: "/project/src/App.js",
+                            },
+                            metadata: {
+                                react: {
+                                    components: [],
+                                    lazyImports: ["./pages/Home"],
+                                },
+                            },
+                        },
+                    ]),
+                },
+                dependencies: {
+                    findFileDependencies: vi.fn(() => [
+                        {
+                            document: {
+                                file: {
+                                    path: "/project/src/pages/Home.js",
+                                },
+                            },
+                        },
+                    ]),
+                },
+            };
+
+            const runner = new AnalyzerRunner(
+                [new UnusedExportAnalyzer()],
+                registry.symbolUsageProviders.getAll(),
+            );
+
+            const result = await runner.run({
+                intelligence: intelligence as never,
+            });
+
+            expect(result.diagnostics).toHaveLength(0);
+        } finally {
+            await manager.deactivate();
+        }
     });
 });
