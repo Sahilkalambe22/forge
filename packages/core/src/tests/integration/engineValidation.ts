@@ -78,7 +78,7 @@ async function main(): Promise<void> {
     // Components
     //
 
-    const components = engine.intelligence.getComponents();
+    const components = engine.intelligence.entities.findByType("component");
 
     assert(
         components.length > 0,

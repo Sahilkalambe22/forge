@@ -13,7 +13,7 @@ import {
 
 function createContext(
     existingFile?: GraphNode,
-    components: Array<{ name: string; path: string }> = [],
+    components: Array<{ name: string; file: string }> = [],
     parentNode?: GraphNode,
 ): ExecutionContext {
     return {
@@ -24,7 +24,9 @@ function createContext(
                 filePath === parentNode?.document.file.path
                     ? parentNode
                     : existingFile,
-            getComponents: () => components,
+            entities: {
+                findByType: () => components,
+            },
         } as unknown as ExecutionContext["intelligence"],
         renameHandlers: {} as ExecutionContext["renameHandlers"],
     };
@@ -159,7 +161,7 @@ describe("createReactComponentExecutor", () => {
         const result = createReactComponentExecutor.execute(
             createContext(
                 undefined,
-                [{ name: "App", path: parentPath }],
+                [{ name: "App", file: parentPath }],
                 parentNode,
             ),
             createReactComponentOperation(
@@ -190,7 +192,7 @@ describe("createReactComponentExecutor", () => {
         const result = createReactComponentExecutor.execute(
             createContext(
                 undefined,
-                [{ name: "App", path: parentPath }],
+                [{ name: "App", file: parentPath }],
                 parentNode,
             ),
             createReactComponentOperation(
@@ -219,7 +221,7 @@ describe("createReactComponentExecutor", () => {
         const result = createReactComponentExecutor.execute(
             createContext(
                 undefined,
-                [{ name: "App", path: parentPath }],
+                [{ name: "App", file: parentPath }],
                 parentNode,
             ),
             createReactComponentOperation(
@@ -256,7 +258,7 @@ describe("createReactComponentExecutor", () => {
         const result = createReactComponentExecutor.execute(
             createContext(
                 undefined,
-                [{ name: "App", path: parentPath }],
+                [{ name: "App", file: parentPath }],
                 parentNode,
             ),
             createReactComponentOperation(
@@ -294,7 +296,7 @@ describe("createReactComponentExecutor", () => {
         const result = createReactComponentExecutor.execute(
             createContext(
                 undefined,
-                [{ name: "App", path: parentPath }],
+                [{ name: "App", file: parentPath }],
                 parentNode,
             ),
             createReactComponentOperation(
@@ -325,8 +327,8 @@ describe("createReactComponentExecutor", () => {
             createContext(
                 undefined,
                 [
-                    { name: "App", path: parentPath },
-                    { name: "App", path: path.resolve("repo", "src", "Other.tsx") },
+                    { name: "App", file: parentPath },
+                    { name: "App", file: path.resolve("repo", "src", "Other.tsx") },
                 ],
                 parentNode,
             ),
@@ -362,7 +364,7 @@ describe("createReactComponentExecutor", () => {
         const result = createReactComponentExecutor.execute(
             createContext(
                 undefined,
-                [{ name: "App", path: parentPath }],
+                [{ name: "App", file: parentPath }],
                 parentNode,
             ),
             createReactComponentOperation(
@@ -394,7 +396,7 @@ describe("createReactComponentExecutor", () => {
         const result = createReactComponentExecutor.execute(
             createContext(
                 undefined,
-                [{ name: "App", path: parentPath }],
+                [{ name: "App", file: parentPath }],
                 parentNode,
             ),
             createReactComponentOperation(
@@ -424,7 +426,7 @@ describe("createReactComponentExecutor", () => {
         const result = createReactComponentExecutor.execute(
             createContext(
                 undefined,
-                [{ name: "App", path: parentPath }],
+                [{ name: "App", file: parentPath }],
                 parentNode,
             ),
             createReactComponentOperation(
@@ -456,7 +458,7 @@ describe("createReactComponentExecutor", () => {
         const result = createReactComponentExecutor.execute(
             createContext(
                 undefined,
-                [{ name: "App", path: parentPath }],
+                [{ name: "App", file: parentPath }],
                 parentNode,
             ),
             createReactComponentOperation(
@@ -481,7 +483,7 @@ describe("createReactComponentExecutor", () => {
         const result = createReactComponentExecutor.execute(
             createContext(
                 undefined,
-                [{ name: "App", path: parentPath }],
+                [{ name: "App", file: parentPath }],
                 parentNode,
             ),
             createReactComponentOperation(

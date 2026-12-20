@@ -14,9 +14,9 @@ export class UnusedExportAnalyzer implements Analyzer {
     analyze(context: AnalyzerContext): AnalysisResult {
         const diagnostics: Diagnostic[] = [];
 
-        for (const file of context.intelligence.files.getAll()) {
-            const filePath = file.document.file.path;
-            const relativePath = file.document.file.relativePath;
+        for (const document of context.intelligence.documents.getAll()) {
+            const filePath = document.file.path;
+            const relativePath = document.file.relativePath;
 
             if (context.intelligence.entryPoints.has(relativePath)) {
                 continue;

@@ -320,8 +320,8 @@ function renderInParent(
     componentPath: string,
     propValues: ReadonlyMap<string, ComponentPropValue>,
 ): EditResult["edits"][number] | string {
-    const parents = context.intelligence
-        .getComponents()
+    const parents = context.intelligence.entities
+        .findByType("component")
         .filter((component) => component.name === parentName);
 
     if (parents.length === 0) {
@@ -334,7 +334,7 @@ function renderInParent(
 
     const [parent] = parents;
 
-    const parentNode = context.intelligence.findFile(parent.path);
+    const parentNode = context.intelligence.findFile(parent.file);
 
     if (!parentNode) {
         return `Unable to read parent component: ${parentName}`;
@@ -398,12 +398,12 @@ function renderInParent(
     ast.program.body.unshift(
         t.importDeclaration(
             [t.importDefaultSpecifier(t.identifier(componentName))],
-            t.stringLiteral(importSpecifier(parent.path, componentPath)),
+            t.stringLiteral(importSpecifier(parent.file, componentPath)),
         ),
     );
 
     return {
-        path: parent.path,
+        path: parent.file,
         original: source,
         updated: print(ast).code,
     };

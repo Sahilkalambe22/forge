@@ -45,19 +45,17 @@ export class DependencyCycleAnalyzer
 
         const cycles: DependencyCycle[] = [];
 
-        const files =
-            context.intelligence.files.getAll();
+        const documents =
+            context.intelligence.documents.getAll();
 
-        for (const file of files) {
-
+        for (const document of documents) {
             this.visit(
-                file.document.file.path,
+                document.file.path,
                 context,
                 visited,
                 stack,
                 cycles,
             );
-
         }
 
         return cycles;

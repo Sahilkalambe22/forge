@@ -102,15 +102,15 @@ async function main(): Promise<void> {
     //
 
     const runner =
-    new AnalyzerRunner(
-        [
-            new DependencyCycleAnalyzer(),
-            new UnusedFileAnalyzer(),
-            new DeadCodeAnalyzer(),
-        ],
-        registry.symbolUsageProviders.getAll(),
-        registry.deadCodeProviders.getAll(),
-    );
+        new AnalyzerRunner(
+            [
+                new DependencyCycleAnalyzer(),
+                new UnusedFileAnalyzer(),
+                new DeadCodeAnalyzer(),
+            ],
+            registry.symbolUsageProviders.getAll(),
+            registry.deadCodeProviders.getAll(),
+        );
 
     console.log("✓ Analyzer Runner");
 
@@ -232,9 +232,10 @@ async function main(): Promise<void> {
         if (diagnostic.file) {
 
             console.log(
-                `    ${intelligence.toRepositoryPath(
+                `    ${path.relative(
+                    fixtureRoot,
                     diagnostic.file,
-                )}`,
+                ).replaceAll(path.sep, "/")}`,
             );
 
         }

@@ -65,7 +65,7 @@ async function main(): Promise<void> {
         new Planner(intelligence);
 
     const component =
-        intelligence.getComponents()[0];
+        intelligence.entities.findByType("component")[0];
 
     assert(component);
 

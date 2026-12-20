@@ -1,6 +1,6 @@
 // path: packages\core\src\intelligence\repositoryIntelligence.ts
 
-import path from "node:path";
+
 
 import { RepositoryGraph } from "../graph/index.js";
 import type { GraphNode } from "../graph/index.js";
@@ -10,8 +10,6 @@ import {
     Resolver,
     ResolvedEntity,
 } from "../resolver/index.js";
-
-import type { ComponentInfo } from "./types.js";
 
 import {
     EntityQueries,
@@ -63,7 +61,6 @@ export class RepositoryIntelligence {
             new EntityQueries(
                 graph,
                 references,
-                dependencies,
             );
 
         this.files =
@@ -87,32 +84,6 @@ export class RepositoryIntelligence {
     ): GraphNode | undefined {
 
         return this.files.findByPath(path);
-
-    }
-
-    toRepositoryPath(
-        absolutePath: string,
-    ): string {
-
-        return path
-            .relative(
-                this.graph.root,
-                absolutePath,
-            )
-            .replaceAll("\\", "/");
-
-    }
-
-    getComponents(): ComponentInfo[] {
-
-        return this.entities
-            .findByType("component")
-            .map(
-                component => ({
-                    name: component.name,
-                    path: component.file,
-                }),
-            );
 
     }
 

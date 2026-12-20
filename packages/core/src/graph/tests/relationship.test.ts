@@ -84,11 +84,11 @@ async function main(): Promise<void> {
     assert(
         graph.getFileRelationships().some(
             relationship =>
-                intelligence.toRepositoryPath(relationship.source) ===
-                    "src/index.tsx" &&
+                path.relative(graph.root, relationship.source).replaceAll(path.sep, "/") ===
+                "src/index.tsx" &&
                 relationship.type === "imports" &&
-                intelligence.toRepositoryPath(relationship.target) ===
-                    "src/App.tsx",
+                path.relative(graph.root, relationship.target).replaceAll(path.sep, "/") ===
+                "src/App.tsx",
         ),
         "Expected src/index.tsx to import src/App.tsx.",
     );
@@ -106,19 +106,13 @@ async function main(): Promise<void> {
     for (const relationship of graph.getFileRelationships()) {
 
         console.log(
-            `${intelligence.toRepositoryPath(
-                relationship.source,
-            )}`,
+            `  ${path.relative(graph.root, relationship.source).replaceAll(path.sep, "/")}`,
         );
 
-        console.log(
-            `  ${relationship.type}`,
-        );
+        console.log(`  ${relationship.type}`);
 
         console.log(
-            `    ${intelligence.toRepositoryPath(
-                relationship.target,
-            )}`,
+            `    ${path.relative(graph.root, relationship.target).replaceAll(path.sep, "/")}`,
         );
 
         console.log("");
