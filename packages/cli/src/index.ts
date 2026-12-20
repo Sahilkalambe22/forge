@@ -131,7 +131,26 @@ export function createProgram(): Command {
                 return;
             }
 
-            if (!await validateProject(root)) {
+            const validation = await validateProject(root);
+
+            console.log("\nValidation summary:");
+
+            for (const check of validation.checks) {
+                const icon =
+                    check.status === "passed"
+                        ? "✓"
+                        : check.status === "failed"
+                            ? "✗"
+                            : "–";
+
+                console.log(`${icon} ${check.name}: ${check.status}`);
+
+                if (check.message) {
+                    console.log(`  ${check.message}`);
+                }
+            }
+
+            if (!validation.success) {
                 process.exitCode = 1;
             }
         });

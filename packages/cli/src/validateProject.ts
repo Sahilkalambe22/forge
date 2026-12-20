@@ -4,13 +4,26 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { runCommand } from "../../core/src/tools/index.js";
 
+export type ValidationStatus = "passed" | "failed" | "skipped";
+
+export interface ValidationCheck {
+    name: string;
+    status: ValidationStatus;
+    message?: string;
+}
+
+export interface ValidationResult {
+    success: boolean;
+    checks: ValidationCheck[];
+}
+
 interface PackageManifest {
     scripts?: Record<string, string>;
 }
 
 export async function validateProject(
     projectRoot: string,
-): Promise<boolean> {
+): Promise<ValidationResult> {
     let manifest: PackageManifest | undefined;
 
     try {
@@ -19,22 +32,40 @@ export async function validateProject(
         console.error(
             "Validation failed: package.json is invalid or unreadable.",
         );
-        return false;
+
+        return {
+            success: false,
+            checks: [{
+                name: "package.json",
+                status: "failed",
+                message: "Invalid or unreadable package.json.",
+            }],
+        };
     }
 
     if (!manifest) {
         console.log("Validation skipped: package.json was not found.");
-        return true;
+
+        return {
+            success: true,
+            checks: [
+                skippedCheck("typecheck", "package.json was not found."),
+                skippedCheck("test", "package.json was not found."),
+            ],
+        };
     }
 
-    const scripts = ["typecheck", "test"];
-    let success = true;
+    const checks: ValidationCheck[] = [];
 
-    for (const script of scripts) {
+    for (const script of ["typecheck", "test"]) {
         if (!manifest.scripts?.[script]) {
-            console.log(
-                `Validation skipped: npm run ${script} is not defined.`,
+            const check = skippedCheck(
+                script,
+                `npm run ${script} is not defined.`,
             );
+
+            checks.push(check);
+            console.log(`Validation skipped: ${check.message}`);
             continue;
         }
 
@@ -50,14 +81,41 @@ export async function validateProject(
             process.stderr.write(result.stderr);
         }
 
-        const passed = result.exitCode === 0 && !result.timedOut;
+        const passed =
+            result.exitCode === 0 && !result.timedOut;
+
+        checks.push({
+            name: script,
+            status: passed ? "passed" : "failed",
+            ...(!passed
+                ? {
+                    message: result.timedOut
+                        ? "Validation timed out."
+                        : result.stderr || "Validation command failed.",
+                }
+                : {}),
+        });
 
         console.log(`${passed ? "✓" : "✗"} ${script}`);
-
-        success = success && passed;
     }
 
-    return success;
+    return {
+        success: checks.every(
+            (check) => check.status !== "failed",
+        ),
+        checks,
+    };
+}
+
+function skippedCheck(
+    name: string,
+    message: string,
+): ValidationCheck {
+    return {
+        name,
+        status: "skipped",
+        message,
+    };
 }
 
 async function readManifest(

@@ -117,7 +117,13 @@ describe("CLI commands", () => {
             },
         });
         mocks.confirm.mockResolvedValue(true);
-        mocks.validateProject.mockResolvedValue(true);
+        mocks.validateProject.mockResolvedValue({
+            success: true,
+            checks: [
+                { name: "typecheck", status: "passed" },
+                { name: "test", status: "passed" },
+            ],
+        });
     });
 
     afterEach(() => {
@@ -262,7 +268,17 @@ describe("CLI commands", () => {
     });
 
     it("sets a failure exit code when project validation fails", async () => {
-        mocks.validateProject.mockResolvedValue(false);
+        mocks.validateProject.mockResolvedValue({
+            success: false,
+            checks: [
+                {
+                    name: "typecheck",
+                    status: "failed",
+                    message: "TypeScript errors",
+                },
+                { name: "test", status: "passed" },
+            ],
+        });
 
         await execute([
             "apply",
