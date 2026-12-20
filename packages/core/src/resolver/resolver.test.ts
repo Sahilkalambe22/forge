@@ -676,4 +676,24 @@ export { App };
     expect(resolved.symbolOwner).toBeNull();
     expect(resolved.resolutionStatus).toBe("unresolved");
   });
+  it("marks references from missing relative modules as unresolved", () => {
+    const references = resolveGraph(
+      [
+        createGraphNode("src/Home.tsx", {
+          content: `
+                    import { Button } from "./Missing";
+                    Button();
+                `,
+          language: "tsx",
+        }),
+      ],
+      "src/Home.tsx",
+    );
+
+    const resolved = reference(references, "Button");
+
+    expect(resolved.symbol).toBeNull();
+    expect(resolved.symbolOwner).toBeNull();
+    expect(resolved.resolutionStatus).toBe("unresolved");
+  });
 });
