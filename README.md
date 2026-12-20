@@ -129,7 +129,7 @@ These capabilities are still evolving. The table describes implemented foundatio
 
 ```text
 forge/
-├── ├── docs/
+├── docs/
 │   ├── 00-Architecture.md
 │   ├── 00-File-review-policy.md
 │   ├── 01-knowledge-model.md
