@@ -351,20 +351,35 @@ async function rollback(
         }
 
         if (edit.delete && applied.deletedFile) {
-            const handle = await open(
-                edit.path,
-                "wx",
-                applied.originalMode,
-            );
+            let handle: Awaited<ReturnType<typeof open>> | undefined;
+            let createdFile = false;
 
             try {
-                await handle.writeFile(edit.original, "utf8");
-            } finally {
-                await handle.close();
-            }
+                handle = await open(
+                    edit.path,
+                    "wx",
+                    applied.originalMode,
+                );
 
-            if (applied.originalMode !== undefined) {
-                await chmod(edit.path, applied.originalMode);
+                createdFile = true;
+
+                await handle.writeFile(edit.original, "utf8");
+                await handle.close();
+                handle = undefined;
+
+                if (applied.originalMode !== undefined) {
+                    await chmod(edit.path, applied.originalMode);
+                }
+            } catch (error) {
+                if (handle) {
+                    await handle.close().catch(() => undefined);
+                }
+
+                if (createdFile) {
+                    await unlink(edit.path).catch(() => undefined);
+                }
+
+                throw error;
             }
 
             return;
