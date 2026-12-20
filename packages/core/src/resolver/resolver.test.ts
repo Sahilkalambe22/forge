@@ -653,4 +653,27 @@ export { App };
       "<Dashboard />",
     );
   });
+  it("does not resolve an imported symbol that the target file does not export", () => {
+    const references = resolveGraph(
+      [
+        createGraphNode("src/utils.ts", {
+          content: "export function formatDate() {}",
+        }),
+        createGraphNode("src/Home.tsx", {
+          content: `
+                    import { calculateTotal } from "./utils";
+                    calculateTotal();
+                `,
+          language: "tsx",
+        }),
+      ],
+      "src/Home.tsx",
+    );
+
+    const resolved = reference(references, "calculateTotal");
+
+    expect(resolved.symbol).toBeNull();
+    expect(resolved.symbolOwner).toBeNull();
+    expect(resolved.resolutionStatus).toBe("unresolved");
+  });
 });
