@@ -156,4 +156,25 @@ describe("parsePlannerRequest", () => {
             parameters: { fields: "email: string required, age?: number" },
         });
     });
+    it.each([
+        'create component ""',
+        'create route ""',
+        'create model ""',
+        'delete component ""',
+        'move component "" to "src/ui"',
+        'move component "Button" to ""',
+        'add prop "" to component "Button"',
+        'add prop "status: string" to component ""',
+        'rename component "" to "NewName"',
+        'rename component "OldName" to ""',
+        'create model "User" with fields ""',
+        'create component "Card" in ""',
+    ])("rejects requests with empty required values: %s", (request) => {
+        expect(() => parsePlannerRequest(request)).toThrow();
+    });
+
+    it("rejects whitespace-only quoted names", () => {
+        expect(() => parsePlannerRequest('create route "   "'))
+            .toThrow("Route name is required.");
+    });
 });

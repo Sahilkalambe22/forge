@@ -2,8 +2,8 @@
 
 // path: packages/cli/src/index.ts
 
-
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 import { confirm } from "@inquirer/prompts";
 import { Command } from "commander";
 import { scanRepository } from "../../core/src/scanner/scanner.js";
@@ -13,125 +13,145 @@ import { formatPreview } from "./preview.js";
 import { parsePlannerRequest } from "./plannerRequest.js";
 import { validateProject } from "./validateProject.js";
 
-const program = new Command();
+export function createProgram(): Command {
+    const program = new Command();
 
-program
-    .name("forge")
-    .description("Repository-aware coding agent for MERN applications")
-    .version("0.1.0");
+    program
+        .name("forge")
+        .description("Repository-aware coding agent for MERN applications")
+        .version("0.1.0");
 
-program
-    .command("scan")
-    .description("Scan the current repository")
-    .action(async () => {
-        await scanRepository();
-    });
+    program
+        .command("scan")
+        .description("Scan the current repository")
+        .action(async () => {
+            await scanRepository();
+        });
 
-program
-    .command("analyze")
-    .description("Analyze a repository")
-    .argument("[projectPath]", "Path to the project to analyze")
-    .action(async (projectPath?: string) => {
-        const root = projectPath
-            ? path.resolve(projectPath)
-            : undefined;
+    program
+        .command("analyze")
+        .description("Analyze a repository")
+        .argument("[projectPath]", "Path to the project to analyze")
+        .action(async (projectPath?: string) => {
+            const root = projectPath
+                ? path.resolve(projectPath)
+                : undefined;
 
-        const engine = await createForgeEngine(root, [mernPlugin]);
-        const result = await engine.analyze();
+            const engine = await createForgeEngine(root, [mernPlugin]);
+            const result = await engine.analyze();
 
-        for (const diagnostic of result.diagnostics) {
-            const location = diagnostic.file
-                ? ` (${diagnostic.file})`
-                : "";
+            for (const diagnostic of result.diagnostics) {
+                const location = diagnostic.file
+                    ? ` (${diagnostic.file})`
+                    : "";
 
-            console.log(
-                `[${diagnostic.severity}] ${diagnostic.code}${location}: ${diagnostic.message}`,
-            );
-
-            if (diagnostic.relatedFiles?.length) {
                 console.log(
-                    `  Related files: ${diagnostic.relatedFiles.join(", ")}`,
+                    `[${diagnostic.severity}] ${diagnostic.code}${location}: ${diagnostic.message}`,
                 );
+
+                if (diagnostic.relatedFiles?.length) {
+                    console.log(
+                        `  Related files: ${diagnostic.relatedFiles.join(", ")}`,
+                    );
+                }
             }
-        }
 
-        console.log(`Total diagnostics: ${result.diagnostics.length}`);
-    });
+            console.log(`Total diagnostics: ${result.diagnostics.length}`);
+        });
 
-program
-    .command("plan")
-    .description("Preview a supported repository change")
-    .argument(
-        "<request>",
-        'Supported: component changes; create route "users"; create model "User"',
-    )
-    .argument("[projectPath]", "Path to the project to change")
-    .action(async (request: string, projectPath?: string) => {
-        const root = resolveProjectPath(projectPath);
-        const engine = await createForgeEngine(root, [mernPlugin]);
-        const result = await engine.run(parsePlannerRequest(request));
+    program
+        .command("plan")
+        .description("Preview a supported repository change")
+        .argument(
+            "<request>",
+            'Supported: component changes; create route "users"; create model "User"',
+        )
+        .argument("[projectPath]", "Path to the project to change")
+        .action(async (request: string, projectPath?: string) => {
+            const root = resolveProjectPath(projectPath);
+            const engine = await createForgeEngine(root, [mernPlugin]);
+            const result = await engine.run(parsePlannerRequest(request));
 
-        console.log(formatPreview(result, root));
+            console.log(formatPreview(result, root));
 
-        if (!result.success) {
-            process.exitCode = 1;
-        }
-    });
+            if (!result.success) {
+                process.exitCode = 1;
+            }
+        });
 
-program
-    .command("apply")
-    .description("Confirm and apply a supported repository change")
-    .argument(
-        "<request>",
-        'Supported: component changes; create route "users"; create model "User"',
-    )
-    .argument("[projectPath]", "Path to the project to change")
-    .option("-y, --yes", "Apply without an interactive confirmation")
-    .action(async (
-        request: string,
-        projectPath: string | undefined,
-        options: { yes?: boolean },
-    ) => {
-        const root = resolveProjectPath(projectPath);
-        const engine = await createForgeEngine(root, [mernPlugin]);
-        const result = await engine.run(parsePlannerRequest(request));
+    program
+        .command("apply")
+        .description("Confirm and apply a supported repository change")
+        .argument(
+            "<request>",
+            'Supported: component changes; create route "users"; create model "User"',
+        )
+        .argument("[projectPath]", "Path to the project to change")
+        .option("-y, --yes", "Apply without an interactive confirmation")
+        .action(async (
+            request: string,
+            projectPath: string | undefined,
+            options: { yes?: boolean },
+        ) => {
+            const root = resolveProjectPath(projectPath);
+            const engine = await createForgeEngine(root, [mernPlugin]);
+            const result = await engine.run(parsePlannerRequest(request));
 
-        console.log(formatPreview(result, root));
+            console.log(formatPreview(result, root));
 
-        if (!result.success) {
-            process.exitCode = 1;
-            return;
-        }
-
-        if (!options.yes) {
-            const accepted = await confirm({
-                message: "Apply this change?",
-                default: false,
-            });
-
-            if (!accepted) {
-                console.log("No changes applied.");
+            if (!result.success) {
+                process.exitCode = 1;
                 return;
             }
-        }
 
-        const applied = await engine.apply(result);
+            if (!options.yes) {
+                const accepted = await confirm({
+                    message: "Apply this change?",
+                    default: false,
+                });
 
-        console.log(`Applied ${applied.workspace.applied} file edits.`);
-
-        if (!applied.success) {
-            for (const diagnostic of applied.diagnostics) {
-                console.error(`Error: ${diagnostic}`);
+                if (!accepted) {
+                    console.log("No changes applied.");
+                    return;
+                }
             }
 
-            process.exitCode = 1;
-            return;
-        }
+            const applied = await engine.apply(result);
 
-        if (!await validateProject(root)) {
-            process.exitCode = 1;
-        }
-    });
+            console.log(`Applied ${applied.workspace.applied} file edits.`);
+
+            if (!applied.success) {
+                for (const diagnostic of applied.diagnostics) {
+                    console.error(`Error: ${diagnostic}`);
+                }
+
+                process.exitCode = 1;
+                return;
+            }
+
+            if (!await validateProject(root)) {
+                process.exitCode = 1;
+            }
+        });
+
+    return program;
+}
+
+export async function main(
+    argv: string[] = process.argv,
+): Promise<void> {
+    try {
+        await createProgram().parseAsync(argv);
+    } catch (error) {
+        console.error(
+            error instanceof Error
+                ? error.message
+                : String(error),
+        );
+
+        process.exitCode = 1;
+    }
+}
 
 function resolveProjectPath(
     projectPath?: string,
@@ -141,13 +161,9 @@ function resolveProjectPath(
         : process.cwd();
 }
 
-try {
-    await program.parseAsync();
-} catch (error) {
-    console.error(
-        error instanceof Error
-            ? error.message
-            : String(error),
-    );
-    process.exitCode = 1;
+if (
+    process.argv[1] &&
+    pathToFileURL(path.resolve(process.argv[1])).href === import.meta.url
+) {
+    await main();
 }

@@ -1,4 +1,7 @@
+// path: packages\cli\src\moveComponentRequest.ts
+
 import type { MovePlannerTask } from "../../core/src/planner/index.js";
+import { requiredValue } from "./requestValues.js";
 
 export function parseMoveComponentRequest(
     request: string,
@@ -15,14 +18,13 @@ export function parseMoveComponentRequest(
         intent: "move",
         target: {
             type: "component",
-            name: unquote(match[1]),
+            name: requiredValue(match[1], "Component name"),
         },
         parameters: {
-            destination: unquote(match[2]),
+            destination: requiredValue(
+                match[2],
+                "Destination",
+            ),
         },
     };
-}
-
-function unquote(value: string): string {
-    return value.trim().replace(/^['"]|['"]$/g, "");
 }

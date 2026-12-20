@@ -1,4 +1,7 @@
+// path: packages\cli\src\updateComponentRequest.ts
+
 import type { UpdatePlannerTask } from "../../core/src/planner/index.js";
+import { requiredValue } from "./requestValues.js";
 
 export function parseUpdateComponentRequest(
     request: string,
@@ -15,14 +18,16 @@ export function parseUpdateComponentRequest(
         intent: "update",
         target: {
             type: "component",
-            name: unquote(match[2]),
+            name: requiredValue(
+                match[2],
+                "Component name",
+            ),
         },
         parameters: {
-            prop: unquote(match[1]),
+            prop: requiredValue(
+                match[1],
+                "Component prop",
+            ),
         },
     };
-}
-
-function unquote(value: string): string {
-    return value.trim().replace(/^['"]|['"]$/g, "");
 }

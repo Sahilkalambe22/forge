@@ -1,9 +1,14 @@
+// path: packages\cli\src\deleteComponentRequest.ts
+
 import type { DeletePlannerTask } from "../../core/src/planner/index.js";
+import { requiredValue } from "./requestValues.js";
 
 export function parseDeleteComponentRequest(
     request: string,
 ): DeletePlannerTask | undefined {
-    const match = request.trim().match(/^delete\s+component\s+(.+)$/i);
+    const match = request.trim().match(
+        /^delete\s+component\s+(.+)$/i,
+    );
 
     if (!match) {
         return undefined;
@@ -13,7 +18,7 @@ export function parseDeleteComponentRequest(
         intent: "delete",
         target: {
             type: "component",
-            name: match[1].trim().replace(/^['"]|['"]$/g, ""),
+            name: requiredValue(match[1], "Component name"),
         },
     };
 }
