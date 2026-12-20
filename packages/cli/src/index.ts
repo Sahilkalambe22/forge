@@ -68,9 +68,10 @@ export function createProgram(): Command {
         )
         .argument("[projectPath]", "Path to the project to change")
         .action(async (request: string, projectPath?: string) => {
+            const task = parsePlannerRequest(request);
             const root = resolveProjectPath(projectPath);
             const engine = await createForgeEngine(root, [mernPlugin]);
-            const result = await engine.run(parsePlannerRequest(request));
+            const result = await engine.run(task);
 
             console.log(formatPreview(result, root));
 
@@ -93,9 +94,10 @@ export function createProgram(): Command {
             projectPath: string | undefined,
             options: { yes?: boolean },
         ) => {
+            const task = parsePlannerRequest(request);
             const root = resolveProjectPath(projectPath);
             const engine = await createForgeEngine(root, [mernPlugin]);
-            const result = await engine.run(parsePlannerRequest(request));
+            const result = await engine.run(task);
 
             console.log(formatPreview(result, root));
 

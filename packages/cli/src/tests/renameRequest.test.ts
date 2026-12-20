@@ -177,4 +177,24 @@ describe("parsePlannerRequest", () => {
         expect(() => parsePlannerRequest('create route "   "'))
             .toThrow("Route name is required.");
     });
+
+    it("rejects an empty request", () => {
+        expect(() => parsePlannerRequest(""))
+            .toThrow("Request cannot be empty.");
+    });
+
+    it("rejects whitespace-only requests", () => {
+        expect(() => parsePlannerRequest("   "))
+            .toThrow("Request cannot be empty.");
+    });
+
+    it("rejects unsupported non-empty requests", () => {
+        expect(() => parsePlannerRequest("update database schema"))
+            .toThrow("Unsupported request");
+    });
+
+    it("rejects incomplete rename requests", () => {
+        expect(() => parsePlannerRequest("rename component App"))
+            .toThrow("Unsupported request");
+    });
 });

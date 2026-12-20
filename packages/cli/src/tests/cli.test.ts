@@ -50,7 +50,7 @@ vi.mock("../validateProject.js", () => ({
     validateProject: mocks.validateProject,
 }));
 
-import { createProgram } from "../index.js";
+import { createProgram, main } from "../index.js";
 
 const successfulResult = {
     success: true,
@@ -91,10 +91,10 @@ describe("CLI commands", () => {
         process.exitCode = 0;
 
         logSpy = vi.spyOn(console, "log")
-            .mockImplementation(() => {});
+            .mockImplementation(() => { });
 
         errorSpy = vi.spyOn(console, "error")
-            .mockImplementation(() => {});
+            .mockImplementation(() => { });
 
         mocks.createForgeEngine.mockResolvedValue(engine);
         mocks.run.mockResolvedValue(successfulResult);
@@ -273,5 +273,74 @@ describe("CLI commands", () => {
         expect(mocks.apply).toHaveBeenCalledOnce();
         expect(mocks.validateProject).toHaveBeenCalledOnce();
         expect(process.exitCode).toBe(1);
+    });
+
+    it("rejects invalid requests before initializing the engine", async () => {
+        mocks.parsePlannerRequest.mockImplementation(() => {
+            throw new Error("Unsupported request.");
+        });
+
+        await expect(
+            execute(["plan", "do something unsupported"]),
+        ).rejects.toThrow("Unsupported request.");
+
+        expect(mocks.createForgeEngine).not.toHaveBeenCalled();
+        expect(mocks.run).not.toHaveBeenCalled();
+    });
+
+    it("rejects invalid requests before applying changes", async () => {
+        mocks.parsePlannerRequest.mockImplementation(() => {
+            throw new Error("Unsupported request.");
+        });
+
+        await expect(
+            execute(["apply", "do something unsupported", "--yes"]),
+        ).rejects.toThrow("Unsupported request.");
+
+        expect(mocks.createForgeEngine).not.toHaveBeenCalled();
+        expect(mocks.run).not.toHaveBeenCalled();
+        expect(mocks.apply).not.toHaveBeenCalled();
+    });
+
+    it("reports unsupported requests through the CLI entry point", async () => {
+        mocks.parsePlannerRequest.mockImplementation(() => {
+            throw new Error("Unsupported request.");
+        });
+
+        await main([
+            "node",
+            "forge",
+            "plan",
+            "do something unsupported",
+        ]);
+
+        expect(errorSpy).toHaveBeenCalledWith(
+            "Unsupported request.",
+        );
+
+        expect(process.exitCode).toBe(1);
+        expect(mocks.createForgeEngine).not.toHaveBeenCalled();
+        expect(mocks.run).not.toHaveBeenCalled();
+    });
+
+    it("reports empty requests through the CLI entry point", async () => {
+        mocks.parsePlannerRequest.mockImplementation(() => {
+            throw new Error("Request cannot be empty.");
+        });
+
+        await main([
+            "node",
+            "forge",
+            "plan",
+            "",
+        ]);
+
+        expect(errorSpy).toHaveBeenCalledWith(
+            "Request cannot be empty.",
+        );
+
+        expect(process.exitCode).toBe(1);
+        expect(mocks.createForgeEngine).not.toHaveBeenCalled();
+        expect(mocks.run).not.toHaveBeenCalled();
     });
 });
