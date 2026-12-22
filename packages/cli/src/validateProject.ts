@@ -1,10 +1,18 @@
 // path: packages\cli\src\validateProject.ts
 
+// path: packages/cli/src/validateProject.ts
+
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { runCommand } from "../../core/src/tools/index.js";
 
 export type ValidationStatus = "passed" | "failed" | "skipped";
+
+export type ValidationOutcome =
+    | "passed"
+    | "failed"
+    | "incomplete"
+    | "skipped";
 
 export interface ValidationCheck {
     name: string;
@@ -13,7 +21,7 @@ export interface ValidationCheck {
 }
 
 export interface ValidationResult {
-    success: boolean;
+    status: ValidationOutcome;
     checks: ValidationCheck[];
 }
 
@@ -34,7 +42,7 @@ export async function validateProject(
         );
 
         return {
-            success: false,
+            status: "failed",
             checks: [{
                 name: "package.json",
                 status: "failed",
@@ -47,7 +55,7 @@ export async function validateProject(
         console.log("Validation skipped: package.json was not found.");
 
         return {
-            success: true,
+            status: "skipped",
             checks: [
                 skippedCheck("typecheck", "package.json was not found."),
                 skippedCheck("test", "package.json was not found."),
@@ -99,10 +107,26 @@ export async function validateProject(
         console.log(`${passed ? "✓" : "✗"} ${script}`);
     }
 
+    const failed = checks.some(
+        (check) => check.status === "failed",
+    );
+
+    const passed = checks.some(
+        (check) => check.status === "passed",
+    );
+
+    const skipped = checks.some(
+        (check) => check.status === "skipped",
+    );
+
     return {
-        success: checks.every(
-            (check) => check.status !== "failed",
-        ),
+        status: failed
+            ? "failed"
+            : passed && skipped
+                ? "incomplete"
+                : passed
+                    ? "passed"
+                    : "skipped",
         checks,
     };
 }

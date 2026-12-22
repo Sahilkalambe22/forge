@@ -150,7 +150,9 @@ export function createProgram(): Command {
                 }
             }
 
-            if (!validation.success) {
+            console.log(`\nValidation result: ${validation.status}`);
+
+            if (validation.status === "failed") {
                 process.exitCode = 1;
             }
         });

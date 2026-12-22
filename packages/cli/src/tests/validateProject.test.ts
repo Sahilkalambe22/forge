@@ -61,7 +61,7 @@ describe("validateProject", () => {
         const result = await validateProject(projectRoot);
 
         expect(result).toEqual({
-            success: true,
+            status: "skipped",
             checks: [
                 {
                     name: "typecheck",
@@ -84,7 +84,7 @@ describe("validateProject", () => {
 
         const result = await validateProject(projectRoot);
 
-        expect(result.success).toBe(false);
+        expect(result.status).toBe("failed");
         expect(result.checks).toEqual([
             {
                 name: "package.json",
@@ -109,7 +109,7 @@ describe("validateProject", () => {
 
             const result = await validateProject(projectRoot);
 
-            expect(result.success).toBe(false);
+            expect(result.status).toBe("failed");
             expect(result.checks[0].status).toBe("failed");
             expect(runCommand).not.toHaveBeenCalled();
         },
@@ -123,7 +123,7 @@ describe("validateProject", () => {
         const result = await validateProject(projectRoot);
 
         expect(result).toEqual({
-            success: true,
+            status: "skipped",
             checks: [
                 {
                     name: "typecheck",
@@ -159,7 +159,7 @@ describe("validateProject", () => {
         const result = await validateProject(projectRoot);
 
         expect(result).toEqual({
-            success: true,
+            status: "passed",
             checks: [
                 { name: "typecheck", status: "passed" },
                 { name: "test", status: "passed" },
@@ -167,6 +167,35 @@ describe("validateProject", () => {
         });
 
         expect(runCommand).toHaveBeenCalledTimes(2);
+    });
+
+    it("returns incomplete when some checks pass and others skip", async () => {
+        await writeManifest(JSON.stringify({
+            scripts: {
+                typecheck: "tsc --noEmit",
+            },
+        }));
+
+        vi.mocked(runCommand).mockResolvedValue({
+            exitCode: 0,
+            stdout: "",
+            stderr: "",
+            timedOut: false,
+        });
+
+        const result = await validateProject(projectRoot);
+
+        expect(result.status).toBe("incomplete");
+        expect(result.checks).toEqual([
+            { name: "typecheck", status: "passed" },
+            {
+                name: "test",
+                status: "skipped",
+                message: "npm run test is not defined.",
+            },
+        ]);
+
+        expect(runCommand).toHaveBeenCalledTimes(1);
     });
 
     it("marks a script as failed when it exits unsuccessfully", async () => {
@@ -185,7 +214,7 @@ describe("validateProject", () => {
 
         const result = await validateProject(projectRoot);
 
-        expect(result.success).toBe(false);
+        expect(result.status).toBe("failed");
         expect(result.checks).toEqual([
             {
                 name: "typecheck",
@@ -216,7 +245,7 @@ describe("validateProject", () => {
 
         const result = await validateProject(projectRoot);
 
-        expect(result.success).toBe(false);
+        expect(result.status).toBe("failed");
         expect(result.checks).toEqual([
             {
                 name: "typecheck",
@@ -244,7 +273,7 @@ describe("validateProject", () => {
 
         const result = await validateProject(projectRoot);
 
-        expect(result.success).toBe(false);
+        expect(result.status).toBe("failed");
         expect(result.checks[1]).toMatchObject({
             name: "test",
             status: "failed",

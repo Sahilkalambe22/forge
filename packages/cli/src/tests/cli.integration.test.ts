@@ -4,6 +4,7 @@ import {
     cp,
     mkdtemp,
     readFile,
+    writeFile,
     rm,
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -43,10 +44,10 @@ describe("CLI integration", () => {
         });
 
         logSpy = vi.spyOn(console, "log")
-            .mockImplementation(() => {});
+            .mockImplementation(() => { });
 
         errorSpy = vi.spyOn(console, "error")
-            .mockImplementation(() => {});
+            .mockImplementation(() => { });
     });
 
     afterEach(async () => {
@@ -167,6 +168,70 @@ describe("CLI integration", () => {
 
         expect(errorSpy).toHaveBeenCalledWith(
             expect.stringContaining("Unsupported request."),
+        );
+
+        expect(process.exitCode).toBe(1);
+    });
+
+    it("exits successfully when validation is incomplete", async () => {
+        await writeFile(
+            path.join(projectRoot, "package.json"),
+            JSON.stringify({
+                name: "react-basic",
+                private: true,
+                type: "module",
+                scripts: {
+                    typecheck: 'node -e "process.exit(0)"',
+                },
+            }),
+            "utf8",
+        );
+
+        await runCli(
+            "apply",
+            'rename component "Home" to "HomePage"',
+        );
+
+        expect(logSpy).toHaveBeenCalledWith(
+            "✓ typecheck: passed",
+        );
+
+        expect(logSpy).toHaveBeenCalledWith(
+            "– test: skipped",
+        );
+
+        expect(logSpy).toHaveBeenCalledWith(
+            "\nValidation result: incomplete",
+        );
+
+        expect(process.exitCode).toBe(0);
+    });
+
+    it("sets exit code 1 when validation fails", async () => {
+        await writeFile(
+            path.join(projectRoot, "package.json"),
+            JSON.stringify({
+                name: "react-basic",
+                private: true,
+                type: "module",
+                scripts: {
+                    typecheck: 'node -e "process.exit(1)"',
+                },
+            }),
+            "utf8",
+        );
+
+        await runCli(
+            "apply",
+            'rename component "Home" to "HomePage"',
+        );
+
+        expect(logSpy).toHaveBeenCalledWith(
+            "✗ typecheck: failed",
+        );
+
+        expect(logSpy).toHaveBeenCalledWith(
+            "\nValidation result: failed",
         );
 
         expect(process.exitCode).toBe(1);
