@@ -270,6 +270,7 @@ describe("CLI commands", () => {
     it("sets a failure exit code when project validation fails", async () => {
         mocks.validateProject.mockResolvedValue({
             success: false,
+            status: "failed",
             checks: [
                 {
                     name: "typecheck",

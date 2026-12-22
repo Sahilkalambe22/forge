@@ -5,16 +5,20 @@ import {
     mkdtemp,
     readFile,
     readdir,
+    rename,
     rm,
     stat,
     symlink,
     writeFile,
+    mkdir,
+    rmdir,
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { FileSystemWorkspace } from "./fileSystemWorkspace.js";
+import { WorkspaceApplyError } from "./types.js";
 
 describe("FileSystemWorkspace", () => {
     it("restores completed edits when a later write fails", async () => {
@@ -640,6 +644,312 @@ describe("FileSystemWorkspace", () => {
                 (await stat(deletedFile)).mode & 0o777;
 
             expect(restoredMode).toBe(originalMode);
+        } finally {
+            await rm(directory, {
+                recursive: true,
+                force: true,
+            });
+        }
+    });
+
+    it("continues rollback and reports errors when one rollback fails", async () => {
+        const directory = await mkdtemp(
+            path.join(tmpdir(), "forge-workspace-"),
+        );
+
+        const firstFile = path.join(directory, "first.ts");
+        const secondFile = path.join(directory, "second.ts");
+        const existingFile = path.join(directory, "existing.ts");
+
+        await writeFile(firstFile, "first-before", "utf8");
+        await writeFile(secondFile, "second-before", "utf8");
+        await writeFile(existingFile, "existing", "utf8");
+
+        let renameCalls = 0;
+
+        const controlledRename: typeof rename = async (
+            source,
+            destination,
+        ) => {
+            renameCalls++;
+
+            if (renameCalls === 3) {
+                throw new Error("Rollback rename failed");
+            }
+
+            return rename(source, destination);
+        };
+
+        try {
+            let caughtError: unknown;
+
+            try {
+                await new FileSystemWorkspace(
+                    directory,
+                    controlledRename,
+                ).apply([
+                    {
+                        path: firstFile,
+                        original: "first-before",
+                        updated: "first-after",
+                    },
+                    {
+                        path: secondFile,
+                        original: "second-before",
+                        updated: "second-after",
+                    },
+                    {
+                        path: existingFile,
+                        original: "",
+                        updated: "new content",
+                        create: true,
+                    },
+                ]);
+            } catch (error) {
+                caughtError = error;
+            }
+
+            expect(caughtError).toBeInstanceOf(WorkspaceApplyError);
+
+            const workspaceError = caughtError as WorkspaceApplyError;
+
+            expect(workspaceError.applyError).toBeInstanceOf(Error);
+
+            expect(workspaceError.recoveryFailures).toHaveLength(1);
+
+            expect(workspaceError.recoveryFailures[0]).toMatchObject({
+                operation: "restore-file",
+                path: secondFile,
+                error: {
+                    message: "Rollback rename failed",
+                },
+            });
+
+            expect(workspaceError.potentiallyUnrecoveredPaths).toEqual([
+                secondFile,
+            ]);
+
+            expect(await readFile(secondFile, "utf8")).toBe("second-after");
+            expect(await readFile(firstFile, "utf8")).toBe("first-before");
+            expect(await readFile(existingFile, "utf8")).toBe("existing");
+            expect(renameCalls).toBe(4);
+        } finally {
+            await rm(directory, {
+                recursive: true,
+                force: true,
+            });
+        }
+    });
+
+    it("preserves rollback and directory cleanup errors together", async () => {
+        const directory = await mkdtemp(
+            path.join(tmpdir(), "forge-workspace-"),
+        );
+
+        const firstFile = path.join(directory, "first.ts");
+        const existingFile = path.join(directory, "existing.ts");
+        const nestedFile = path.join(
+            directory,
+            "generated",
+            "nested.ts",
+        );
+        const generatedDirectory = path.dirname(nestedFile);
+
+        await writeFile(firstFile, "before", "utf8");
+        await writeFile(existingFile, "existing", "utf8");
+
+        let renameCalls = 0;
+
+        const controlledRename: typeof rename = async (
+            source,
+            destination,
+        ) => {
+            renameCalls++;
+
+            if (renameCalls === 2) {
+                throw new Error("Rollback rename failed");
+            }
+
+            return rename(source, destination);
+        };
+
+        const controlledRemoveDirectory = async (
+            directoryPath: string,
+        ): Promise<void> => {
+            if (directoryPath === generatedDirectory) {
+                throw new Error("Directory cleanup failed");
+            }
+        };
+
+        try {
+            let caughtError: unknown;
+
+            try {
+                await new FileSystemWorkspace(
+                    directory,
+                    controlledRename,
+                    controlledRemoveDirectory,
+                ).apply([
+                    {
+                        path: firstFile,
+                        original: "before",
+                        updated: "after",
+                    },
+                    {
+                        path: nestedFile,
+                        original: "",
+                        updated: "new file",
+                        create: true,
+                    },
+                    {
+                        path: existingFile,
+                        original: "",
+                        updated: "duplicate",
+                        create: true,
+                    },
+                ]);
+            } catch (error) {
+                caughtError = error;
+            }
+
+            expect(caughtError).toBeInstanceOf(WorkspaceApplyError);
+
+            const workspaceError = caughtError as WorkspaceApplyError;
+
+            expect(workspaceError.applyError).toBeInstanceOf(Error);
+
+            expect(workspaceError.recoveryFailures).toHaveLength(2);
+
+            expect(
+                workspaceError.recoveryFailures.map((failure) => ({
+                    operation: failure.operation,
+                    path: failure.path,
+                    message:
+                        failure.error instanceof Error
+                            ? failure.error.message
+                            : String(failure.error),
+                })),
+            ).toEqual(
+                expect.arrayContaining([
+                    {
+                        operation: "remove-directory",
+                        path: generatedDirectory,
+                        message: "Directory cleanup failed",
+                    },
+                    {
+                        operation: "restore-file",
+                        path: firstFile,
+                        message: "Rollback rename failed",
+                    },
+                ]),
+            );
+
+            expect(workspaceError.potentiallyUnrecoveredPaths).toEqual(
+                expect.arrayContaining([
+                    generatedDirectory,
+                    firstFile,
+                ]),
+            );
+
+            // The first file could not be restored.
+            expect(await readFile(firstFile, "utf8")).toBe("after");
+
+            // The created file was removed, but its directory remains.
+            await expect(readFile(nestedFile, "utf8")).rejects.toThrow();
+            await expect(stat(generatedDirectory)).resolves.toBeDefined();
+
+            expect(await readFile(existingFile, "utf8")).toBe("existing");
+            expect(renameCalls).toBe(2);
+        } finally {
+            await rm(directory, {
+                recursive: true,
+                force: true,
+            });
+        }
+    });
+
+    it("reports directory creation and cleanup failures together", async () => {
+        const directory = await mkdtemp(
+            path.join(tmpdir(), "forge-workspace-"),
+        );
+
+        const nestedFile = path.join(
+            directory,
+            "generated",
+            "nested",
+            "new.ts",
+        );
+
+        const generatedDirectory = path.join(
+            directory,
+            "generated",
+        );
+
+        let createCalls = 0;
+
+        const controlledCreateDirectory = async (
+            directoryPath: string,
+        ): Promise<void> => {
+            createCalls++;
+
+            if (createCalls === 2) {
+                throw new Error("Directory creation failed");
+            }
+
+            await mkdir(directoryPath);
+        };
+
+        const controlledRemoveDirectory = async (
+            directoryPath: string,
+        ): Promise<void> => {
+            if (directoryPath === generatedDirectory) {
+                throw new Error("Directory cleanup failed");
+            }
+
+            await rmdir(directoryPath);
+        };
+
+        try {
+            let caughtError: unknown;
+
+            try {
+                await new FileSystemWorkspace(
+                    directory,
+                    rename,
+                    controlledRemoveDirectory,
+                    controlledCreateDirectory,
+                ).apply([
+                    {
+                        path: nestedFile,
+                        original: "",
+                        updated: "new file",
+                        create: true,
+                    },
+                ]);
+            } catch (error) {
+                caughtError = error;
+            }
+
+            expect(caughtError).toBeInstanceOf(WorkspaceApplyError);
+
+            const workspaceError = caughtError as WorkspaceApplyError;
+
+            expect(workspaceError.applyError).toBeInstanceOf(Error);
+            expect(
+                (workspaceError.applyError as Error).message,
+            ).toBe("Directory creation failed");
+
+            expect(workspaceError.recoveryFailures).toHaveLength(1);
+            expect(workspaceError.recoveryFailures[0]).toMatchObject({
+                operation: "remove-directory",
+                path: generatedDirectory,
+            });
+
+            expect(workspaceError.potentiallyUnrecoveredPaths).toEqual([
+                generatedDirectory,
+            ]);
+
+            expect(await stat(generatedDirectory)).toBeDefined();
         } finally {
             await rm(directory, {
                 recursive: true,

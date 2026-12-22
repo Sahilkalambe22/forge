@@ -9,6 +9,7 @@ import type { RepositoryIntelligence } from "../../intelligence/index.js";
 import type { Planner, PlannerTask } from "../../planner/index.js";
 import type { RenameOperation } from "../../operations/index.js";
 import type { Workspace } from "../../workspace/index.js";
+import { WorkspaceApplyError } from "../../workspace/types.js";
 
 describe("ForgeEngine", () => {
     it("only applies an explicit successful preview", async () => {
@@ -287,6 +288,74 @@ describe("ForgeEngine", () => {
         expect(engine.plan({} as PlannerTask)).toEqual([]);
     });
 
+    it("preserves workspace recovery details after repository refresh", async () => {
+        const planner = {
+            plan: vi.fn().mockReturnValue([]),
+        } as unknown as Planner;
+
+        let refreshedEngine!: ForgeEngine;
+
+        refreshedEngine = new ForgeEngine(
+            {} as Repository,
+            {} as RepositoryIntelligence,
+            planner,
+            {} as AnalyzerRunner,
+            {} as Editor,
+            { apply: vi.fn(async () => ({ applied: 0 })) },
+            async () => refreshedEngine,
+        );
+
+        const workspaceError = new WorkspaceApplyError(
+            "Failed to apply edits and fully recover the workspace.",
+            new Error("Apply failed"),
+            [
+                {
+                    operation: "restore-file",
+                    path: "src/App.tsx",
+                    error: new Error("Rollback failed"),
+                },
+            ],
+        );
+
+        const engine = new ForgeEngine(
+            {} as Repository,
+            {} as RepositoryIntelligence,
+            planner,
+            {} as AnalyzerRunner,
+            {} as Editor,
+            {
+                apply: vi.fn(async () => {
+                    throw workspaceError;
+                }),
+            },
+            async () => refreshedEngine,
+        );
+
+        await expect(
+            engine.apply({
+                success: true,
+                operations: [],
+                edits: [
+                    {
+                        path: "src/App.tsx",
+                        original: "old",
+                        updated: "new",
+                    },
+                ],
+                diagnostics: [],
+                workspace: { applied: 0 },
+            }),
+        ).rejects.toBe(workspaceError);
+
+        expect(workspaceError.recoveryFailures).toHaveLength(1);
+        expect(workspaceError.recoveryFailures[0].path).toBe(
+            "src/App.tsx",
+        );
+
+        expect(engine.repository).toBe(refreshedEngine.repository);
+        expect(engine.plan({} as PlannerTask)).toEqual([]);
+    });
+
     it("marks the engine stale when workspace and refresh both fail", async () => {
         const planner = {
             plan: vi.fn().mockReturnValue([]),
@@ -326,6 +395,83 @@ describe("ForgeEngine", () => {
             "Repository state is stale",
         );
     });
+
+    it("preserves workspace recovery details when repository refresh also fails", async () => {
+        const workspaceError = new WorkspaceApplyError(
+            "Failed to apply edits and fully recover the workspace.",
+            new Error("Apply failed"),
+            [
+                {
+                    operation: "restore-file",
+                    path: "src/App.tsx",
+                    error: new Error("Rollback failed"),
+                },
+            ],
+        );
+
+        const refreshError = new Error("Repository refresh failed");
+
+        const engine = new ForgeEngine(
+            {} as Repository,
+            {} as RepositoryIntelligence,
+            {
+                plan: vi.fn().mockReturnValue([]),
+            } as unknown as Planner,
+            {} as AnalyzerRunner,
+            {} as Editor,
+            {
+                apply: vi.fn(async () => {
+                    throw workspaceError;
+                }),
+            },
+            async () => {
+                throw refreshError;
+            },
+        );
+
+        let caughtError: unknown;
+
+        try {
+            await engine.apply({
+                success: true,
+                operations: [],
+                edits: [
+                    {
+                        path: "src/App.tsx",
+                        original: "old",
+                        updated: "new",
+                    },
+                ],
+                diagnostics: [],
+                workspace: { applied: 0 },
+            });
+        } catch (error) {
+            caughtError = error;
+        }
+
+        expect(caughtError).toBeInstanceOf(AggregateError);
+
+        const aggregateError = caughtError as AggregateError;
+
+        expect(aggregateError.errors).toEqual([
+            workspaceError,
+            refreshError,
+        ]);
+
+        expect(aggregateError.errors[0]).toBeInstanceOf(
+            WorkspaceApplyError,
+        );
+
+        expect(
+            (aggregateError.errors[0] as WorkspaceApplyError)
+                .recoveryFailures[0].path,
+        ).toBe("src/App.tsx");
+
+        expect(() => engine.plan({} as PlannerTask)).toThrow(
+            "Repository state is stale",
+        );
+    });
+
     it("keeps the engine stale when an explicit refresh fails", async () => {
         const engine = new ForgeEngine(
             {} as Repository,

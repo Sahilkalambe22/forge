@@ -16,13 +16,35 @@ import {
 } from "node:fs/promises";
 import path from "node:path";
 
-import type { Workspace, WorkspaceResult } from "./types.js";
+import type {
+    Workspace,
+    WorkspaceResult,
+    WorkspaceRecoveryFailure,
+} from "./types.js";
+import { WorkspaceApplyError } from "./types.js";
 import type { FileEdit } from "../editor/types.js";
+
+type RemoveDirectory = (
+    directory: string,
+) => Promise<void>;
+
+type CreateDirectory = (
+    directory: string,
+) => Promise<void>;
 
 export class FileSystemWorkspace implements Workspace {
     private queue: Promise<void> = Promise.resolve();
 
-    constructor(private readonly root: string) { }
+    constructor(
+        private readonly root: string,
+        private readonly renameFile: typeof rename = rename,
+        private readonly removeDirectoryFn: RemoveDirectory =
+            removeDirectory,
+        private readonly createDirectoryFn: CreateDirectory =
+            async (directory) => {
+                await mkdir(directory);
+            },
+    ) { }
 
     apply(
         edits: readonly FileEdit[],
@@ -60,16 +82,22 @@ export class FileSystemWorkspace implements Workspace {
                 if (edit.create) {
                     appliedEdit.directories = await createParentDirectories(
                         edit.path,
+                        this.createDirectoryFn,
+                        this.removeDirectoryFn,
                     );
                 }
 
-                await write(edit, appliedEdit);
+                await write(edit, appliedEdit, this.renameFile);
 
                 applied.push(appliedEdit);
                 current = undefined;
             }
         } catch (error) {
-            const rollbackErrors: unknown[] = [];
+            const recoveryFailures: WorkspaceRecoveryFailure[] = [
+                ...(error instanceof WorkspaceApplyError
+                    ? error.recoveryFailures
+                    : []),
+            ];
 
             const pending = [
                 ...applied,
@@ -77,17 +105,22 @@ export class FileSystemWorkspace implements Workspace {
             ].reverse();
 
             for (const item of pending) {
-                try {
-                    await rollback(item);
-                } catch (rollbackError) {
-                    rollbackErrors.push(rollbackError);
-                }
+                recoveryFailures.push(
+                    ...await rollback(
+                        item,
+                        this.renameFile,
+                        this.removeDirectoryFn,
+                    ),
+                );
             }
 
-            if (rollbackErrors.length > 0) {
-                throw new AggregateError(
-                    [error, ...rollbackErrors],
-                    "Failed to apply edits and roll back the workspace.",
+            if (recoveryFailures.length > 0) {
+                throw new WorkspaceApplyError(
+                    "Failed to apply edits and fully recover the workspace.",
+                    error instanceof WorkspaceApplyError
+                        ? error.applyError
+                        : error,
+                    recoveryFailures,
                 );
             }
 
@@ -279,6 +312,7 @@ interface AppliedEdit {
 async function replaceFile(
     filePath: string,
     content: string,
+    renameFile: typeof rename = rename,
 ): Promise<void> {
     const temporaryPath = path.join(
         path.dirname(filePath),
@@ -297,7 +331,7 @@ async function replaceFile(
         handle = undefined;
 
         await chmod(temporaryPath, mode);
-        await rename(temporaryPath, filePath);
+        await renameFile(temporaryPath, filePath);
     } catch (error) {
         if (handle) {
             await handle.close().catch(() => undefined);
@@ -312,6 +346,7 @@ async function replaceFile(
 async function write(
     edit: FileEdit,
     applied: AppliedEdit,
+    renameFile: typeof rename,
 ): Promise<void> {
     if (edit.create) {
         const handle = await open(edit.path, "wx");
@@ -335,22 +370,22 @@ async function write(
         return;
     }
 
-    await replaceFile(edit.path, edit.updated);
+    await replaceFile(edit.path, edit.updated, renameFile);
     applied.updatedFile = true;
 }
 
 async function rollback(
     applied: AppliedEdit,
-): Promise<void> {
+    renameFile: typeof rename,
+    removeDirectoryFn: RemoveDirectory,
+): Promise<WorkspaceRecoveryFailure[]> {
     const { edit } = applied;
+    const failures: WorkspaceRecoveryFailure[] = [];
 
     try {
         if (edit.create && applied.createdFile) {
             await unlink(edit.path);
-            return;
-        }
-
-        if (edit.delete && applied.deletedFile) {
+        } else if (edit.delete && applied.deletedFile) {
             let handle: Awaited<ReturnType<typeof open>> | undefined;
             let createdFile = false;
 
@@ -381,20 +416,38 @@ async function rollback(
 
                 throw error;
             }
-
-            return;
+        } else if (applied.updatedFile) {
+            await replaceFile(edit.path, edit.original, renameFile);
         }
-
-        if (applied.updatedFile) {
-            await replaceFile(edit.path, edit.original);
-        }
-    } finally {
-        await removeDirectories(applied.directories);
+    } catch (error) {
+        failures.push({
+            operation: edit.create
+                ? "remove-created-file"
+                : "restore-file",
+            path: edit.path,
+            error,
+        });
     }
+
+    for (const directory of [...applied.directories].reverse()) {
+        try {
+            await removeDirectoryFn(directory);
+        } catch (error) {
+            failures.push({
+                operation: "remove-directory",
+                path: directory,
+                error,
+            });
+        }
+    }
+
+    return failures;
 }
 
 async function createParentDirectories(
     filePath: string,
+    createDirectory: CreateDirectory,
+    removeDirectoryFn: RemoveDirectory,
 ): Promise<string[]> {
     const missing: string[] = [];
     let directory = path.dirname(filePath);
@@ -425,7 +478,7 @@ async function createParentDirectories(
     try {
         for (const missingDirectory of missing.reverse()) {
             try {
-                await mkdir(missingDirectory);
+                await createDirectory(missingDirectory);
                 created.push(missingDirectory);
             } catch (error) {
                 if (!isError(error, "EEXIST")) {
@@ -434,25 +487,32 @@ async function createParentDirectories(
             }
         }
     } catch (error) {
-        await removeDirectories(created);
+        const recoveryFailures: WorkspaceRecoveryFailure[] = [];
+
+        for (const directory of [...created].reverse()) {
+            try {
+                await removeDirectoryFn(directory);
+            } catch (cleanupError) {
+                recoveryFailures.push({
+                    operation: "remove-directory",
+                    path: directory,
+                    error: cleanupError,
+                });
+            }
+        }
+
+        if (recoveryFailures.length > 0) {
+            throw new WorkspaceApplyError(
+                "Failed to create parent directories and fully clean up.",
+                error,
+                recoveryFailures,
+            );
+        }
+
         throw error;
     }
 
     return created;
-}
-
-async function removeDirectories(
-    directories: readonly string[],
-): Promise<void> {
-    for (const directory of [...directories].reverse()) {
-        try {
-            await rmdir(directory);
-        } catch (error) {
-            if (!isError(error, "ENOENT") && !isError(error, "ENOTEMPTY")) {
-                throw error;
-            }
-        }
-    }
 }
 
 function isError(
@@ -463,4 +523,14 @@ function isError(
         error !== null &&
         "code" in error &&
         error.code === code;
+}
+
+async function removeDirectory(directory: string): Promise<void> {
+    try {
+        await rmdir(directory);
+    } catch (error) {
+        if (!isError(error, "ENOENT") && !isError(error, "ENOTEMPTY")) {
+            throw error;
+        }
+    }
 }
