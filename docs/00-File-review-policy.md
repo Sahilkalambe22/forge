@@ -10,19 +10,27 @@ The goal is to prevent isolated changes that introduce duplication, violate pack
 
 ## 1. Read Before Modify
 
-Never modify a file based only on the requested change.
+Never modify or make conclusions about a file based only on the requested change, filename, imports, or partial context.
 
-Before editing:
+Before editing or reviewing:
 
 1. Read the complete target file.
 2. Inspect its imports and exports.
 3. Identify the responsibility of the file.
-4. Inspect the interfaces/types it depends on.
-5. Inspect the callers and consumers when relevant.
+4. Inspect the interfaces and types it depends on.
+5. Inspect callers and consumers when relevant.
 6. Check the surrounding package structure.
 7. Check existing tests related to the file.
 
-A file should be understood before it is changed.
+### General File Review
+
+- When one or more files are shared or referenced, read each relevant file in full before responding. Do not skim or infer unseen content.
+- If a file is large, read it in complete sections rather than sampling snippets.
+- If multiple files are shared together, inspect each individually before drawing conclusions or writing dependent code.
+- Confirm that every relevant shared file has actually been opened and read before relying on its contents.
+- If a file cannot be fully read because it is too large, binary, or inaccessible, explicitly state the limitation instead of guessing.
+
+A file should be understood before it is changed or used as the basis for a technical conclusion.
 
 ---
 
@@ -388,6 +396,57 @@ A Forge change is considered complete only when:
 * [ ] The implementation follows Forge architecture.
 * [ ] No unnecessary abstraction or dependency was introduced.
 * [ ] The final change was reviewed against the architecture again.
+
+---
+
+## 19. Repository-Aware, Change-Aware Inspection
+
+For software projects such as Forge, the repository is the source of truth.
+
+Do not ask the user to paste files before checking whether the repository can be accessed through an available repository integration or project-file source.
+
+### 19.1 Establish the Baseline
+
+- Identify the current branch and inspect the latest verifiable commit.
+- Check the working-tree status and determine which changes are committed, staged, or uncommitted.
+- Do not assume that a previously mentioned commit is still the latest baseline. Verify it before relying on it.
+- Treat the last verified commit as the baseline only when the current repository state confirms it.
+
+### 19.2 Inspect Changed Files First
+
+- Identify files changed since the verified baseline using Git history and the working-tree diff where available.
+- If a relevant file has local, uncommitted changes that are not accessible through the repository integration, ask the user only for that changed file or its relevant diff.
+- Do not request an entire package or repository when only a small set of files has changed.
+
+### 19.3 Reuse Repository Versions of Untouched Files
+
+- If a relevant file has not changed since the verified baseline, inspect its version directly from the repository.
+- Do not ask the user for a local copy of an untouched file merely because another file in the same package has changed.
+- Inspect unchanged dependencies, callers, consumers, interfaces, and tests from the repository whenever needed.
+- A file being untouched does not make it irrelevant. Its verified repository version can be used unless evidence indicates otherwise.
+
+### 19.4 Request Only What Cannot Be Accessed
+
+- Ask the user for local files only when the required local version is unavailable through the repository or connected tools.
+- Keep requests limited to changed files relevant to the current task.
+- Never ask for unrelated or untouched files when their repository versions are accessible.
+- If repository access is unavailable, state that limitation clearly and request the smallest set of files or diffs needed to proceed.
+
+### 19.5 Required Inspection Flow
+
+Follow this order before proposing or implementing repository changes:
+
+1. Understand the task and identify its relevant scope.
+2. Check repository access, branch, latest verified commit, and working-tree state where available.
+3. Identify changed files.
+4. Obtain local versions only for relevant changes that are not accessible.
+5. Inspect untouched relevant files from the verified repository version.
+6. Trace dependencies, callers, consumers, and tests as required.
+7. Review the implementation in the context of the full architecture before proposing or making changes.
+
+**Core rule:**
+
+Changed files require their current local versions when those changes are not accessible. Untouched files should be read from the verified repository version. Never make the user paste code that can already be inspected in the repository.
 
 ---
 
