@@ -38,9 +38,9 @@ export class RepositoryIntelligence {
     readonly entryPoints: EntryPointQueries;
 
     constructor(
-        private readonly graph: RepositoryGraph,
+        graph: RepositoryGraph,
         private readonly resolver: Resolver,
-        private readonly project: Project,
+        project: Project,
     ) {
 
         const references =
