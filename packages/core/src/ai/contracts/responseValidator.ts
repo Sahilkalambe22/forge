@@ -1,7 +1,5 @@
 // path: packages\core\src\ai\contracts\responseValidator.ts
 
-
-import type { PlannerTask } from "../../planner/index.js";
 import type {
     AIRepositoryQuery,
     AIResponse,
@@ -127,27 +125,6 @@ function validatePlannerTask(value: unknown): AIPlannerTask {
             );
 
             validateTarget(value.target);
-            break;
-
-        case "create":
-        case "update":
-            hasExactKeys(
-                value,
-                ["intent", "target", "parameters"],
-                `${value.intent} planner task`,
-            );
-
-            validateTarget(value.target);
-
-            if (!isRecord(value.parameters)) {
-                fail(`${value.intent} parameters must be an object.`);
-            }
-
-            hasExactKeys(
-                value.parameters,
-                [],
-                `${value.intent} parameters`,
-            );
             break;
 
         default:

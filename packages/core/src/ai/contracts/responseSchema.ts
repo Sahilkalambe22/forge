@@ -34,36 +34,6 @@ const plannerTaskSchema = {
         {
             type: "object",
             properties: {
-                intent: { type: "string", enum: ["create"] },
-                target: targetSchema,
-                parameters: {
-                    type: "object",
-                    properties: {},
-                    required: [],
-                    additionalProperties: false,
-                },
-            },
-            required: ["intent", "target", "parameters"],
-            additionalProperties: false,
-        },
-        {
-            type: "object",
-            properties: {
-                intent: { type: "string", enum: ["update"] },
-                target: targetSchema,
-                parameters: {
-                    type: "object",
-                    properties: {},
-                    required: [],
-                    additionalProperties: false,
-                },
-            },
-            required: ["intent", "target", "parameters"],
-            additionalProperties: false,
-        },
-        {
-            type: "object",
-            properties: {
                 intent: { type: "string", enum: ["move"] },
                 target: targetSchema,
                 parameters: {

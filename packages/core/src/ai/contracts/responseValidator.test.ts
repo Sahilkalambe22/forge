@@ -280,7 +280,7 @@ describe("AI response validator", () => {
         ).toThrow("Planner task target has missing or unexpected properties");
     });
 
-    it("should reject create tasks with non-empty parameters", () => {
+    it("should reject create planner tasks", () => {
         expect(() =>
             validateAIResponse({
                 ...validProposal,
@@ -295,14 +295,86 @@ describe("AI response validator", () => {
                                     type: "component",
                                     name: "Dashboard",
                                 },
-                                parameters: {
-                                    content: "some content",
-                                },
+                                parameters: {},
                             },
                         },
                     ],
                 },
             }),
-        ).toThrow("create parameters has missing or unexpected properties");
+        ).toThrow("Unsupported planner task intent");
     });
+
+    it("should reject update planner tasks", () => {
+        expect(() =>
+            validateAIResponse({
+                ...validProposal,
+                proposal: {
+                    summary: "Invalid plan",
+                    tasks: [
+                        {
+                            ...validProposal.proposal.tasks[0],
+                            task: {
+                                intent: "update",
+                                target: {
+                                    type: "component",
+                                    name: "App",
+                                },
+                                parameters: {},
+                            },
+                        },
+                    ],
+                },
+            }),
+        ).toThrow("Unsupported planner task intent");
+    });
+
+    it("should accept a valid move planner task", () => {
+        const response = {
+            ...validProposal,
+            proposal: {
+                summary: "Move the component.",
+                tasks: [
+                    {
+                        ...validProposal.proposal.tasks[0],
+                        task: {
+                            intent: "move",
+                            target: {
+                                type: "file",
+                                name: "App.tsx",
+                            },
+                            parameters: {
+                                destination: "src/components/App.tsx",
+                            },
+                        },
+                    },
+                ],
+            },
+        };
+
+        expect(validateAIResponse(response)).toEqual(response);
+    });
+
+    it("should accept a valid delete planner task", () => {
+        const response = {
+            ...validProposal,
+            proposal: {
+                summary: "Delete the component.",
+                tasks: [
+                    {
+                        ...validProposal.proposal.tasks[0],
+                        task: {
+                            intent: "delete",
+                            target: {
+                                type: "component",
+                                name: "UnusedComponent",
+                            },
+                        },
+                    },
+                ],
+            },
+        };
+
+        expect(validateAIResponse(response)).toEqual(response);
+    });
+
 });
