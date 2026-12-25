@@ -957,4 +957,196 @@ describe("FileSystemWorkspace", () => {
             });
         }
     });
+
+    it("detects external changes during a multi-file apply and rolls back", async () => {
+        const directory = await mkdtemp(
+            path.join(tmpdir(), "forge-workspace-"),
+        );
+
+        const firstFile = path.join(directory, "first.ts");
+        const secondFile = path.join(directory, "second.ts");
+
+        await writeFile(firstFile, "first-before", "utf8");
+        await writeFile(secondFile, "second-before", "utf8");
+
+        let externalChangeMade = false;
+
+        const controlledRename: typeof rename = async (
+            source,
+            destination,
+        ) => {
+            await rename(source, destination);
+
+            if (
+                destination === firstFile &&
+                !externalChangeMade
+            ) {
+                externalChangeMade = true;
+
+                // Simulate another process modifying the second file.
+                await writeFile(secondFile, "external-change", "utf8");
+            }
+        };
+
+        try {
+            await expect(
+                new FileSystemWorkspace(
+                    directory,
+                    controlledRename,
+                ).apply([
+                    {
+                        path: firstFile,
+                        original: "first-before",
+                        updated: "first-after",
+                    },
+                    {
+                        path: secondFile,
+                        original: "second-before",
+                        updated: "second-after",
+                    },
+                ]),
+            ).rejects.toThrow(
+                `File changed since planning: ${secondFile}`,
+            );
+
+            // The first edit must be rolled back.
+            expect(await readFile(firstFile, "utf8")).toBe(
+                "first-before",
+            );
+
+            // The external change must be preserved.
+            expect(await readFile(secondFile, "utf8")).toBe(
+                "external-change",
+            );
+        } finally {
+            await rm(directory, {
+                recursive: true,
+                force: true,
+            });
+        }
+    });
+
+    it("rejects a file path replaced by a symlink during apply", async () => {
+        const directory = await mkdtemp(
+            path.join(tmpdir(), "forge-workspace-"),
+        );
+
+        const targetDirectory = path.join(directory, "target");
+        const outsideDirectory = await mkdtemp(
+            path.join(tmpdir(), "forge-outside-"),
+        );
+
+        const movedDirectory = path.join(directory, "target-original");
+        const firstFile = path.join(directory, "first.ts");
+        const secondFile = path.join(targetDirectory, "second.ts");
+        const outsideFile = path.join(outsideDirectory, "second.ts");
+
+        await mkdir(targetDirectory);
+        await writeFile(firstFile, "first-before", "utf8");
+        await writeFile(secondFile, "second-before", "utf8");
+        await writeFile(outsideFile, "second-before", "utf8");
+
+        let symlinkCreated = false;
+
+        const controlledRename: typeof rename = async (
+            source,
+            destination,
+        ) => {
+            await rename(source, destination);
+
+            if (destination === firstFile && !symlinkCreated) {
+                symlinkCreated = true;
+
+                await rename(targetDirectory, movedDirectory);
+                await symlink(
+                    outsideDirectory,
+                    targetDirectory,
+                    "junction",
+                );
+            }
+        };
+
+        try {
+            await expect(
+                new FileSystemWorkspace(
+                    directory,
+                    controlledRename,
+                ).apply([
+                    {
+                        path: firstFile,
+                        original: "first-before",
+                        updated: "first-after",
+                    },
+                    {
+                        path: secondFile,
+                        original: "second-before",
+                        updated: "second-after",
+                    },
+                ]),
+            ).rejects.toThrow(/symlink/i);
+
+            expect(await readFile(firstFile, "utf8")).toBe("first-before");
+            expect(await readFile(outsideFile, "utf8")).toBe("second-before");
+            expect((await stat(targetDirectory)).isDirectory()).toBe(true);
+        } finally {
+            await rm(directory, { recursive: true, force: true });
+            await rm(outsideDirectory, { recursive: true, force: true });
+        }
+    });
+
+    it("rejects a file replaced by a directory during apply and rolls back", async () => {
+        const directory = await mkdtemp(
+            path.join(tmpdir(), "forge-workspace-"),
+        );
+
+        const firstFile = path.join(directory, "first.ts");
+        const secondFile = path.join(directory, "second.ts");
+        const movedFile = path.join(directory, "second-original.ts");
+
+        await writeFile(firstFile, "first-before", "utf8");
+        await writeFile(secondFile, "second-before", "utf8");
+
+        let directoryCreated = false;
+
+        const controlledRename: typeof rename = async (
+            source,
+            destination,
+        ) => {
+            await rename(source, destination);
+
+            if (destination === firstFile && !directoryCreated) {
+                directoryCreated = true;
+
+                await rename(secondFile, movedFile);
+                await mkdir(secondFile);
+            }
+        };
+
+        try {
+            await expect(
+                new FileSystemWorkspace(
+                    directory,
+                    controlledRename,
+                ).apply([
+                    {
+                        path: firstFile,
+                        original: "first-before",
+                        updated: "first-after",
+                    },
+                    {
+                        path: secondFile,
+                        original: "second-before",
+                        updated: "second-after",
+                    },
+                ]),
+            ).rejects.toThrow();
+
+            expect(await readFile(firstFile, "utf8")).toBe("first-before");
+            expect(await readFile(movedFile, "utf8")).toBe("second-before");
+            expect((await stat(secondFile)).isDirectory()).toBe(true);
+        } finally {
+            await rm(directory, { recursive: true, force: true });
+        }
+    });
+
 });

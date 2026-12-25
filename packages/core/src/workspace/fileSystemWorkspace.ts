@@ -86,6 +86,24 @@ export class FileSystemWorkspace implements Workspace {
                         this.removeDirectoryFn,
                     );
                 }
+                if (!edit.create) {
+                    const root = await realpath(this.root);
+                    const realPath = await resolveRealPath(edit.path);
+
+                    if (!isPathInside(root, realPath)) {
+                        throw new Error(
+                            `File edit path escapes the project through a symlink: ${edit.path}`,
+                        );
+                    }
+
+                    const currentContent = await readFile(edit.path, "utf8");
+
+                    if (currentContent !== edit.original) {
+                        throw new Error(
+                            `File changed since planning: ${edit.path}`,
+                        );
+                    }
+                }
 
                 await write(edit, appliedEdit, this.renameFile);
 
