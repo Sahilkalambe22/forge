@@ -12,12 +12,28 @@ export class Planner {
         private readonly extensions: readonly PlannerExtension[] = [],
     ) { }
 
-    plan(task: PlannerTask): PlannerResult {
-        switch (task.intent) {
-            case "rename":
-                return this.planRename(task);
+    assertCanPlan(task: PlannerTask): void {
+        if (task.intent === "rename") {
+            return;
         }
 
+        this.resolveExtension(task);
+    }
+
+    plan(task: PlannerTask): PlannerResult {
+        if (task.intent === "rename") {
+            return this.planRename(task);
+        }
+
+        return this.resolveExtension(task).plan(
+            task,
+            this.intelligence,
+        );
+    }
+
+    private resolveExtension(
+        task: PlannerTask,
+    ): PlannerExtension {
         const matchingExtensions = this.extensions.filter(
             candidate => candidate.supports(task),
         );
@@ -35,10 +51,7 @@ export class Planner {
             );
         }
 
-        return matchingExtensions[0]!.plan(
-            task,
-            this.intelligence,
-        );
+        return matchingExtensions[0]!;
     }
 
     private planRename(task: RenamePlannerTask): PlannerResult {
