@@ -1149,4 +1149,536 @@ describe("FileSystemWorkspace", () => {
         }
     });
 
+    it("preserves external changes to a created file during rollback", async () => {
+        const directory = await mkdtemp(
+            path.join(tmpdir(), "forge-workspace-"),
+        );
+
+        const createdFile = path.join(directory, "created.ts");
+        const updatedFile = path.join(directory, "updated.ts");
+        const existingFile = path.join(directory, "existing.ts");
+
+        await writeFile(updatedFile, "before", "utf8");
+        await writeFile(existingFile, "existing", "utf8");
+
+        let externalChangeMade = false;
+
+        const controlledRename: typeof rename = async (
+            source,
+            destination,
+        ) => {
+            await rename(source, destination);
+
+            if (
+                destination === updatedFile &&
+                !externalChangeMade
+            ) {
+                externalChangeMade = true;
+
+                // Simulate another process modifying Forge's created file.
+                await writeFile(createdFile, "external-change", "utf8");
+            }
+        };
+
+        try {
+            await expect(
+                new FileSystemWorkspace(
+                    directory,
+                    controlledRename,
+                ).apply([
+                    {
+                        path: createdFile,
+                        original: "",
+                        updated: "created-by-forge",
+                        create: true,
+                    },
+                    {
+                        path: updatedFile,
+                        original: "before",
+                        updated: "after",
+                    },
+                    {
+                        path: existingFile,
+                        original: "",
+                        updated: "new-content",
+                        create: true,
+                    },
+                ]),
+            ).rejects.toThrow();
+
+            // Rollback must preserve the external modification.
+            expect(await readFile(createdFile, "utf8")).toBe(
+                "external-change",
+            );
+
+            // The completed update must still be rolled back.
+            expect(await readFile(updatedFile, "utf8")).toBe("before");
+
+            expect(await readFile(existingFile, "utf8")).toBe("existing");
+        } finally {
+            await rm(directory, {
+                recursive: true,
+                force: true,
+            });
+        }
+    });
+    it("preserves external changes to an updated file during rollback", async () => {
+        const directory = await mkdtemp(
+            path.join(tmpdir(), "forge-workspace-"),
+        );
+
+        const updatedFile = path.join(directory, "updated.ts");
+        const existingFile = path.join(directory, "existing.ts");
+
+        await writeFile(updatedFile, "before", "utf8");
+        await writeFile(existingFile, "existing", "utf8");
+
+        let externalChangeMade = false;
+
+        const controlledRename: typeof rename = async (
+            source,
+            destination,
+        ) => {
+            await rename(source, destination);
+
+            if (
+                destination === updatedFile &&
+                !externalChangeMade
+            ) {
+                externalChangeMade = true;
+                await writeFile(updatedFile, "external-change", "utf8");
+            }
+        };
+
+        try {
+            await expect(
+                new FileSystemWorkspace(
+                    directory,
+                    controlledRename,
+                ).apply([
+                    {
+                        path: updatedFile,
+                        original: "before",
+                        updated: "after",
+                    },
+                    {
+                        path: existingFile,
+                        original: "",
+                        updated: "new-content",
+                        create: true,
+                    },
+                ]),
+            ).rejects.toThrow();
+
+            expect(await readFile(updatedFile, "utf8")).toBe(
+                "external-change",
+            );
+
+            expect(await readFile(existingFile, "utf8")).toBe("existing");
+        } finally {
+            await rm(directory, {
+                recursive: true,
+                force: true,
+            });
+        }
+    });
+
+    it("reports deleted-file restoration failure when an external file exists", async () => {
+        const directory = await mkdtemp(
+            path.join(tmpdir(), "forge-workspace-"),
+        );
+
+        const deletedFile = path.join(directory, "deleted.ts");
+        const updatedFile = path.join(directory, "updated.ts");
+        const existingFile = path.join(directory, "existing.ts");
+
+        await writeFile(deletedFile, "original-content", "utf8");
+        await writeFile(updatedFile, "before", "utf8");
+        await writeFile(existingFile, "existing-content", "utf8");
+
+        let externalChangeMade = false;
+
+        const controlledRename: typeof rename = async (
+            source,
+            destination,
+        ) => {
+            await rename(source, destination);
+
+            if (
+                destination === updatedFile &&
+                !externalChangeMade
+            ) {
+                externalChangeMade = true;
+
+                await writeFile(
+                    deletedFile,
+                    "external-content",
+                    "utf8",
+                );
+            }
+        };
+
+        try {
+            let caughtError: unknown;
+
+            try {
+                await new FileSystemWorkspace(
+                    directory,
+                    controlledRename,
+                ).apply([
+                    {
+                        path: deletedFile,
+                        original: "original-content",
+                        updated: "",
+                        delete: true,
+                    },
+                    {
+                        path: updatedFile,
+                        original: "before",
+                        updated: "after",
+                    },
+                    {
+                        path: existingFile,
+                        original: "",
+                        updated: "new-content",
+                        create: true,
+                    },
+                ]);
+            } catch (error) {
+                caughtError = error;
+            }
+
+            expect(caughtError).toBeInstanceOf(WorkspaceApplyError);
+
+            if (!(caughtError instanceof WorkspaceApplyError)) {
+                throw new Error("Expected WorkspaceApplyError");
+            }
+
+            expect(caughtError.recoveryFailures).toEqual(
+                expect.arrayContaining([
+                    expect.objectContaining({
+                        operation: "restore-file",
+                        path: deletedFile,
+                    }),
+                ]),
+            );
+
+            expect(caughtError.potentiallyUnrecoveredPaths).toContain(
+                deletedFile,
+            );
+
+            // External file must remain untouched.
+            expect(await readFile(deletedFile, "utf8")).toBe(
+                "external-content",
+            );
+
+            // Updated file must be rolled back.
+            expect(await readFile(updatedFile, "utf8")).toBe("before");
+
+            // Existing file must remain unchanged.
+            expect(await readFile(existingFile, "utf8")).toBe(
+                "existing-content",
+            );
+        } finally {
+            await rm(directory, {
+                recursive: true,
+                force: true,
+            });
+        }
+    });
+
+    it("continues rollback when deleted-file restoration fails", async () => {
+        const directory = await mkdtemp(
+            path.join(tmpdir(), "forge-workspace-"),
+        );
+
+        const deletedFile = path.join(directory, "deleted.ts");
+        const firstFile = path.join(directory, "first.ts");
+        const secondFile = path.join(directory, "second.ts");
+        const existingFile = path.join(directory, "existing.ts");
+
+        await writeFile(deletedFile, "original-content", "utf8");
+        await writeFile(firstFile, "first-before", "utf8");
+        await writeFile(secondFile, "second-before", "utf8");
+        await writeFile(existingFile, "existing-content", "utf8");
+
+        let externalChangeMade = false;
+
+        const controlledRename: typeof rename = async (
+            source,
+            destination,
+        ) => {
+            await rename(source, destination);
+
+            if (
+                destination === firstFile &&
+                !externalChangeMade
+            ) {
+                externalChangeMade = true;
+
+                await writeFile(
+                    deletedFile,
+                    "external-content",
+                    "utf8",
+                );
+            }
+        };
+
+        try {
+            let caughtError: unknown;
+
+            try {
+                await new FileSystemWorkspace(
+                    directory,
+                    controlledRename,
+                ).apply([
+                    {
+                        path: deletedFile,
+                        original: "original-content",
+                        updated: "",
+                        delete: true,
+                    },
+                    {
+                        path: firstFile,
+                        original: "first-before",
+                        updated: "first-after",
+                    },
+                    {
+                        path: secondFile,
+                        original: "second-before",
+                        updated: "second-after",
+                    },
+                    {
+                        path: existingFile,
+                        original: "",
+                        updated: "new-content",
+                        create: true,
+                    },
+                ]);
+            } catch (error) {
+                caughtError = error;
+            }
+
+            expect(caughtError).toBeInstanceOf(WorkspaceApplyError);
+
+            if (!(caughtError instanceof WorkspaceApplyError)) {
+                throw new Error("Expected WorkspaceApplyError");
+            }
+
+            // Deleted-file restoration must be reported.
+            expect(caughtError.recoveryFailures).toEqual(
+                expect.arrayContaining([
+                    expect.objectContaining({
+                        operation: "restore-file",
+                        path: deletedFile,
+                    }),
+                ]),
+            );
+
+            expect(caughtError.potentiallyUnrecoveredPaths).toContain(
+                deletedFile,
+            );
+
+            // External file must remain untouched.
+            expect(await readFile(deletedFile, "utf8")).toBe(
+                "external-content",
+            );
+
+            // Rollback must continue restoring the other files.
+            expect(await readFile(firstFile, "utf8")).toBe("first-before");
+            expect(await readFile(secondFile, "utf8")).toBe("second-before");
+
+            // Failed creation must not affect the existing file.
+            expect(await readFile(existingFile, "utf8")).toBe(
+                "existing-content",
+            );
+        } finally {
+            await rm(directory, {
+                recursive: true,
+                force: true,
+            });
+        }
+    });
+
+    it("rolls back completed edits in reverse application order", async () => {
+        const directory = await mkdtemp(
+            path.join(tmpdir(), "forge-workspace-"),
+        );
+
+        const firstFile = path.join(directory, "first.ts");
+        const secondFile = path.join(directory, "second.ts");
+        const existingFile = path.join(directory, "existing.ts");
+
+        await writeFile(firstFile, "first-before", "utf8");
+        await writeFile(secondFile, "second-before", "utf8");
+        await writeFile(existingFile, "existing", "utf8");
+
+        let renameCalls = 0;
+        const rollbackOrder: string[] = [];
+
+        const controlledRename: typeof rename = async (
+            source,
+            destination,
+        ) => {
+            renameCalls++;
+
+            if (renameCalls > 2) {
+                rollbackOrder.push(String(destination));
+            }
+
+            return rename(source, destination);
+        };
+
+        try {
+            await expect(
+                new FileSystemWorkspace(
+                    directory,
+                    controlledRename,
+                ).apply([
+                    {
+                        path: firstFile,
+                        original: "first-before",
+                        updated: "first-after",
+                    },
+                    {
+                        path: secondFile,
+                        original: "second-before",
+                        updated: "second-after",
+                    },
+                    {
+                        path: existingFile,
+                        original: "",
+                        updated: "duplicate",
+                        create: true,
+                    },
+                ]),
+            ).rejects.toThrow();
+
+            expect(rollbackOrder).toEqual([
+                secondFile,
+                firstFile,
+            ]);
+
+            expect(await readFile(firstFile, "utf8")).toBe(
+                "first-before",
+            );
+
+            expect(await readFile(secondFile, "utf8")).toBe(
+                "second-before",
+            );
+
+            expect(await readFile(existingFile, "utf8")).toBe(
+                "existing",
+            );
+        } finally {
+            await rm(directory, {
+                recursive: true,
+                force: true,
+            });
+        }
+    });
+
+    it("preserves external files inside directories created during apply", async () => {
+        const directory = await mkdtemp(
+            path.join(tmpdir(), "forge-workspace-"),
+        );
+
+        const updatedFile = path.join(directory, "updated.ts");
+
+        const nestedFile = path.join(
+            directory,
+            "generated",
+            "nested",
+            "new.ts",
+        );
+
+        const nestedDirectory = path.dirname(nestedFile);
+
+        const externalFile = path.join(
+            nestedDirectory,
+            "external.ts",
+        );
+
+        const existingFile = path.join(directory, "existing.ts");
+
+        await writeFile(updatedFile, "before", "utf8");
+        await writeFile(existingFile, "existing", "utf8");
+
+        let externalFileCreated = false;
+
+        const controlledRename: typeof rename = async (
+            source,
+            destination,
+        ) => {
+            await rename(source, destination);
+
+            if (
+                destination === updatedFile &&
+                !externalFileCreated
+            ) {
+                externalFileCreated = true;
+
+                await writeFile(
+                    externalFile,
+                    "external-content",
+                    "utf8",
+                );
+            }
+        };
+
+        try {
+            await expect(
+                new FileSystemWorkspace(
+                    directory,
+                    controlledRename,
+                ).apply([
+                    {
+                        path: nestedFile,
+                        original: "",
+                        updated: "created-by-forge",
+                        create: true,
+                    },
+                    {
+                        path: updatedFile,
+                        original: "before",
+                        updated: "after",
+                    },
+                    {
+                        path: existingFile,
+                        original: "",
+                        updated: "duplicate",
+                        create: true,
+                    },
+                ]),
+            ).rejects.toThrow();
+
+            // Forge must restore the updated file.
+            expect(await readFile(updatedFile, "utf8")).toBe(
+                "before",
+            );
+
+            // Forge must remove its own created file.
+            await expect(
+                readFile(nestedFile, "utf8"),
+            ).rejects.toThrow();
+
+            // The external file must remain untouched.
+            expect(await readFile(externalFile, "utf8")).toBe(
+                "external-content",
+            );
+
+            // Non-empty directories must not be removed.
+            await expect(stat(nestedDirectory)).resolves.toBeDefined();
+
+            expect(await readFile(existingFile, "utf8")).toBe(
+                "existing",
+            );
+        } finally {
+            await rm(directory, {
+                recursive: true,
+                force: true,
+            });
+        }
+    });
+
 });

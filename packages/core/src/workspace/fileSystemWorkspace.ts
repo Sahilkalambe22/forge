@@ -402,6 +402,22 @@ async function rollback(
 
     try {
         if (edit.create && applied.createdFile) {
+            const entry = await lstat(edit.path);
+
+            if (!entry.isFile()) {
+                throw new Error(
+                    `Created file was replaced before rollback: ${edit.path}`,
+                );
+            }
+
+            const currentContent = await readFile(edit.path, "utf8");
+
+            if (currentContent !== edit.updated) {
+                throw new Error(
+                    `Created file changed before rollback: ${edit.path}`,
+                );
+            }
+
             await unlink(edit.path);
         } else if (edit.delete && applied.deletedFile) {
             let handle: Awaited<ReturnType<typeof open>> | undefined;
@@ -435,6 +451,22 @@ async function rollback(
                 throw error;
             }
         } else if (applied.updatedFile) {
+            const entry = await lstat(edit.path);
+
+            if (!entry.isFile()) {
+                throw new Error(
+                    `Updated file was replaced before rollback: ${edit.path}`,
+                );
+            }
+
+            const currentContent = await readFile(edit.path, "utf8");
+
+            if (currentContent !== edit.updated) {
+                throw new Error(
+                    `Updated file changed before rollback: ${edit.path}`,
+                );
+            }
+
             await replaceFile(edit.path, edit.original, renameFile);
         }
     } catch (error) {
