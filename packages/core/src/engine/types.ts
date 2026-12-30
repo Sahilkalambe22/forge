@@ -15,3 +15,15 @@ export interface EngineResult {
 
     workspace: WorkspaceResult;
 }
+
+export interface AIPlanPreview {
+    readonly planId: string;
+    readonly planVersion: number;
+    readonly planFingerprint: string;
+    readonly diffFingerprint: string;
+
+    readonly success: boolean;
+    readonly operations: readonly Operation[];
+    readonly edits: readonly FileEdit[];
+    readonly diagnostics: readonly string[];
+}

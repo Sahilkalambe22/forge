@@ -19,12 +19,16 @@ import {
 
 import { ForgeEngine } from "./engine.js";
 import { AnalyzerRunner } from "../analyzer/index.js";
+import { AIPlanApprovalManager } from "../ai/approval/approvalManager.js";
+import { AIDiffApprovalManager } from "../ai/approval/diffApprovalManager.js";
 
 function createEngineInstance(
     repository: Repository,
     registry: ExtensionRegistry,
     workspace: Workspace,
-    pluginManager?: PluginManager,
+    pluginManager: PluginManager | undefined,
+    aiPlanApprovalManager: AIPlanApprovalManager,
+    aiDiffApprovalManager: AIDiffApprovalManager,
 ): ForgeEngine {
     const resolver = new Resolver(repository.graph);
 
@@ -64,6 +68,8 @@ function createEngineInstance(
             registry,
             workspace,
             pluginManager,
+            aiPlanApprovalManager,
+            aiDiffApprovalManager,
         );
     };
 
@@ -76,6 +82,8 @@ function createEngineInstance(
         workspace,
         refresh,
         pluginManager,
+        aiPlanApprovalManager,
+        aiDiffApprovalManager,
     );
 }
 
@@ -88,11 +96,15 @@ export function createEngine(
     pluginManager?: PluginManager,
 ): ForgeEngine {
     registerBuiltinAnalyzers(registry);
+    const aiPlanApprovalManager = new AIPlanApprovalManager();
+    const aiDiffApprovalManager = new AIDiffApprovalManager();
 
     return createEngineInstance(
         repository,
         registry,
         workspace,
         pluginManager,
+        aiPlanApprovalManager,
+        aiDiffApprovalManager,
     );
 }

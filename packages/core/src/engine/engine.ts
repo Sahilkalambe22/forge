@@ -19,6 +19,23 @@ import type { EngineResult } from "./types.js";
 import type { RepositoryIntelligence } from "../intelligence/index.js";
 import type { AnalyzerRunner, AnalysisResult } from "../analyzer/index.js";
 import type { PluginManager } from "../pluginManager/index.js";
+import type { AIPlan } from "../ai/planning/aiPlan.js";
+import {
+    fingerprintAIPlan,
+} from "../ai/approval/fingerprint.js";
+import {
+    fingerprintAIDiff,
+} from "../ai/approval/diffFingerprint.js";
+import type {
+    AIPlanApprovalManager,
+} from "../ai/approval/approvalManager.js";
+import type {
+    AIDiffApprovalManager,
+} from "../ai/approval/diffApprovalManager.js";
+import type { AIPlanPreview } from "./types.js";
+import type {
+    AIDiffApproval,
+} from "../ai/approval/diffApprovalTypes.js";
 
 export class ForgeEngine {
     private synchronized = true;
@@ -32,6 +49,8 @@ export class ForgeEngine {
         private readonly workspace: Workspace,
         private readonly refresh: () => Promise<ForgeEngine>,
         private readonly pluginManager?: PluginManager,
+        private readonly aiPlanApprovalManager?: AIPlanApprovalManager,
+        private readonly aiDiffApprovalManager?: AIDiffApprovalManager,
     ) { }
 
     private assertSynchronized(): void {
@@ -165,5 +184,206 @@ export class ForgeEngine {
                 workspace: workspaceResult,
             };
         }
+    }
+
+    previewAIPlan(plan: AIPlan): AIPlanPreview {
+        this.assertSynchronized();
+
+        if (!this.aiPlanApprovalManager || !this.aiDiffApprovalManager) {
+            throw new Error(
+                "AI approval services are not configured.",
+            );
+        }
+
+        if (!this.aiPlanApprovalManager.isApproved(plan)) {
+            throw new Error(
+                `AI plan "${plan.id}" is not approved or has changed.`,
+            );
+        }
+
+        const operations: Operation[] = [];
+        const edits: FileEdit[] = [];
+        const diagnostics: string[] = [];
+
+        for (const task of plan.tasks) {
+            try {
+                const plannedOperations = this.planner.plan(task.task);
+
+                for (const operation of plannedOperations) {
+                    operations.push(operation);
+
+                    const result = this.editor.execute(operation);
+
+                    if (!result.success) {
+                        diagnostics.push(
+                            ...result.diagnostics.map(
+                                message => `Task "${task.id}": ${message}`,
+                            ),
+                        );
+                        continue;
+                    }
+
+                    edits.push(...result.edits);
+                }
+            } catch (error) {
+                diagnostics.push(
+                    `Task "${task.id}" failed: ${error instanceof Error
+                        ? error.message
+                        : String(error)
+                    }`,
+                );
+            }
+        }
+
+        const success = diagnostics.length === 0;
+        const previewEdits = success ? edits : [];
+
+        const planFingerprint = fingerprintAIPlan(plan);
+        const diffFingerprint = fingerprintAIDiff(previewEdits);
+
+        if (success) {
+            this.aiDiffApprovalManager.createPending(
+                plan,
+                previewEdits,
+            );
+        }
+
+        return {
+            planId: plan.id,
+            planVersion: plan.version,
+            planFingerprint,
+            diffFingerprint,
+            success,
+            operations,
+            edits: previewEdits,
+            diagnostics,
+        };
+    }
+
+    approveAIDiff(
+        plan: AIPlan,
+        preview: AIPlanPreview,
+    ): AIDiffApproval {
+        this.assertSynchronized();
+
+        if (!this.aiPlanApprovalManager || !this.aiDiffApprovalManager) {
+            throw new Error(
+                "AI approval services are not configured.",
+            );
+        }
+
+        if (!preview.success) {
+            throw new Error(
+                "Cannot approve a failed AI preview.",
+            );
+        }
+
+        if (
+            preview.planId !== plan.id ||
+            preview.planVersion !== plan.version
+        ) {
+            throw new Error(
+                "Preview does not match the supplied AI plan.",
+            );
+        }
+
+        const planFingerprint = fingerprintAIPlan(plan);
+
+        if (
+            preview.planFingerprint !== planFingerprint
+        ) {
+            throw new Error(
+                "AI plan changed after preview generation.",
+            );
+        }
+
+        if (!this.aiPlanApprovalManager.isApproved(plan)) {
+            throw new Error(
+                "AI plan approval is no longer valid.",
+            );
+        }
+
+        const diffFingerprint = fingerprintAIDiff(
+            preview.edits,
+        );
+
+        if (
+            preview.diffFingerprint !== diffFingerprint
+        ) {
+            throw new Error(
+                "Generated diff changed after preview generation.",
+            );
+        }
+
+        return this.aiDiffApprovalManager.approve(
+            plan,
+            preview.edits,
+        );
+    }
+
+    async applyApprovedAIDiff(
+        plan: AIPlan,
+        preview: AIPlanPreview,
+    ): Promise<EngineResult> {
+        this.assertSynchronized();
+
+        if (!this.aiPlanApprovalManager || !this.aiDiffApprovalManager) {
+            throw new Error(
+                "AI approval services are not configured.",
+            );
+        }
+
+        if (!preview.success) {
+            throw new Error(
+                "Cannot apply a failed AI preview.",
+            );
+        }
+
+        if (
+            preview.planId !== plan.id ||
+            preview.planVersion !== plan.version
+        ) {
+            throw new Error(
+                "Preview does not match the supplied AI plan.",
+            );
+        }
+
+        if (
+            preview.planFingerprint !== fingerprintAIPlan(plan)
+        ) {
+            throw new Error(
+                "AI plan changed after preview generation.",
+            );
+        }
+
+        if (!this.aiPlanApprovalManager.isApproved(plan)) {
+            throw new Error(
+                "AI plan approval is no longer valid.",
+            );
+        }
+
+        if (
+            preview.diffFingerprint !== fingerprintAIDiff(preview.edits)
+        ) {
+            throw new Error(
+                "Generated diff changed after preview generation.",
+            );
+        }
+
+        if (!this.aiDiffApprovalManager.isApproved(plan, preview.edits)) {
+            throw new Error(
+                "Generated diff has not been approved or approval is no longer valid.",
+            );
+        }
+
+        return this.apply({
+            success: true,
+            operations: [...preview.operations],
+            edits: [...preview.edits],
+            diagnostics: [...preview.diagnostics],
+            workspace: {
+                applied: 0,
+            },
+        });
     }
 }
