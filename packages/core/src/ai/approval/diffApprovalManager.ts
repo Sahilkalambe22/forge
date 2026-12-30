@@ -98,6 +98,35 @@ export class AIDiffApprovalManager {
         );
     }
 
+    markApplied(
+        plan: AIPlan,
+        edits: readonly FileEdit[],
+    ): AIDiffApproval {
+        if (!this.isApproved(plan, edits)) {
+            throw new Error(
+                `Plan "${plan.id}" does not have a valid approved diff.`,
+            );
+        }
+
+        const approval = this.approvals.get(plan.id);
+
+        if (!approval || approval.status !== "approved") {
+            throw new Error(
+                `Plan "${plan.id}" does not have an approved diff.`,
+            );
+        }
+
+        const applied: AIDiffApproval = {
+            ...approval,
+            status: "applied",
+            appliedAt: Date.now(),
+        };
+
+        this.approvals.set(plan.id, applied);
+
+        return { ...applied };
+    }
+
     getApproval(planId: string): AIDiffApproval | undefined {
         const approval = this.approvals.get(planId);
 

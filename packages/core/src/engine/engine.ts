@@ -376,6 +376,11 @@ export class ForgeEngine {
             );
         }
 
+        this.aiDiffApprovalManager.markApplied(
+            plan,
+            preview.edits,
+        );
+
         return this.apply({
             success: true,
             operations: [...preview.operations],

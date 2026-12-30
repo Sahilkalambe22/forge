@@ -3,7 +3,8 @@
 export type AIDiffApprovalStatus =
     | "pending"
     | "approved"
-    | "rejected";
+    | "rejected"
+    | "applied";
 
 interface AIDiffApprovalBase {
     readonly planId: string;
@@ -30,7 +31,15 @@ export interface RejectedAIDiffApproval
     readonly reason?: string;
 }
 
+export interface AppliedAIDiffApproval
+    extends AIDiffApprovalBase {
+    readonly status: "applied";
+    readonly approvedAt: number;
+    readonly appliedAt: number;
+}
+
 export type AIDiffApproval =
     | PendingAIDiffApproval
     | ApprovedAIDiffApproval
-    | RejectedAIDiffApproval;
+    | RejectedAIDiffApproval
+    | AppliedAIDiffApproval;

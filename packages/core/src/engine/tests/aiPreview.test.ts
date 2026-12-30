@@ -328,4 +328,139 @@ describe("ForgeEngine AI preview", () => {
 
         expect(apply).not.toHaveBeenCalled();
     });
+
+    it("rejects application when the plan changes after diff approval", async () => {
+        const plan = createPlan();
+        const planApprovals = new AIPlanApprovalManager();
+        const diffApprovals = new AIDiffApprovalManager();
+
+        planApprovals.createPending(plan);
+        planApprovals.approve(plan);
+
+        const apply = vi.fn(async () => ({ applied: 0 }));
+
+        const engine = createEngine(
+            {
+                plan: vi.fn().mockReturnValue([{ kind: "rename" }]),
+            } as unknown as Planner,
+            {
+                execute: vi.fn().mockReturnValue({
+                    success: true,
+                    edits: [{
+                        path: "src/App.tsx",
+                        original: "old",
+                        updated: "new",
+                    }],
+                    diagnostics: [],
+                }),
+            } as unknown as Editor,
+            { apply },
+            planApprovals,
+            diffApprovals,
+        );
+
+        const preview = engine.previewAIPlan(plan);
+
+        engine.approveAIDiff(plan, preview);
+
+        // Simulate a plan modification after approval.
+        plan.summary = "Modified plan";
+
+        await expect(
+            engine.applyApprovedAIDiff(plan, preview),
+        ).rejects.toThrow(
+            "AI plan changed after preview generation.",
+        );
+
+        expect(apply).not.toHaveBeenCalled();
+    });
+
+    it("rejects application when the diff changes after approval", async () => {
+        const plan = createPlan();
+        const planApprovals = new AIPlanApprovalManager();
+        const diffApprovals = new AIDiffApprovalManager();
+
+        planApprovals.createPending(plan);
+        planApprovals.approve(plan);
+
+        const apply = vi.fn(async () => ({ applied: 0 }));
+
+        const engine = createEngine(
+            {
+                plan: vi.fn().mockReturnValue([{ kind: "rename" }]),
+            } as unknown as Planner,
+            {
+                execute: vi.fn().mockReturnValue({
+                    success: true,
+                    edits: [{
+                        path: "src/App.tsx",
+                        original: "old",
+                        updated: "new",
+                    }],
+                    diagnostics: [],
+                }),
+            } as unknown as Editor,
+            { apply },
+            planApprovals,
+            diffApprovals,
+        );
+
+        const preview = engine.previewAIPlan(plan);
+
+        engine.approveAIDiff(plan, preview);
+
+        // Simulate modification after diff approval.
+        preview.edits[0].updated = "tampered";
+
+        await expect(
+            engine.applyApprovedAIDiff(plan, preview),
+        ).rejects.toThrow(
+            "Generated diff changed after preview generation.",
+        );
+
+        expect(apply).not.toHaveBeenCalled();
+    });
+
+    it("does not allow an already applied AI diff to be applied again", async () => {
+        const plan = createPlan();
+        const planApprovals = new AIPlanApprovalManager();
+        const diffApprovals = new AIDiffApprovalManager();
+
+        planApprovals.createPending(plan);
+        planApprovals.approve(plan);
+
+        const apply = vi.fn(async () => ({ applied: 1 }));
+
+        const engine = createEngine(
+            {
+                plan: vi.fn().mockReturnValue([{ kind: "rename" }]),
+            } as unknown as Planner,
+            {
+                execute: vi.fn().mockReturnValue({
+                    success: true,
+                    edits: [{
+                        path: "src/App.tsx",
+                        original: "old",
+                        updated: "new",
+                    }],
+                    diagnostics: [],
+                }),
+            } as unknown as Editor,
+            { apply },
+            planApprovals,
+            diffApprovals,
+        );
+
+        const preview = engine.previewAIPlan(plan);
+
+        engine.approveAIDiff(plan, preview);
+
+        await engine.applyApprovedAIDiff(plan, preview);
+
+        await expect(
+            engine.applyApprovedAIDiff(plan, preview),
+        ).rejects.toThrow();
+
+        expect(apply).toHaveBeenCalledTimes(1);
+    });
 });
