@@ -41,6 +41,21 @@ function createPlan(): AIPlan {
                     },
                 },
             },
+            {
+                id: "task-3",
+                description: "Rename Footer.",
+                dependsOn: [],
+                task: {
+                    intent: "rename",
+                    target: {
+                        type: "component",
+                        name: "Footer",
+                    },
+                    parameters: {
+                        newName: "FooterTest",
+                    },
+                },
+            },
         ],
     };
 }
@@ -87,6 +102,11 @@ describe("AIExecutionManager", () => {
             },
             {
                 taskId: "task-2",
+                status: "pending",
+                diagnostics: [],
+            },
+            {
+                taskId: "task-3",
                 status: "pending",
                 diagnostics: [],
             },
@@ -206,6 +226,96 @@ describe("AIExecutionManager", () => {
         );
     });
 
+    it("allows partial batch approval when an independent task fails", () => {
+        const manager = new AIExecutionManager();
+        const plan = createPlan();
+
+        manager.create(plan);
+
+        // Task 1 succeeds.
+        manager.updateTask(plan.id, "task-1", "previewing");
+        manager.updateTask(
+            plan.id,
+            "task-1",
+            "awaiting_batch_approval",
+        );
+
+        // Task 2 is blocked because its dependency failed.
+        manager.updateTask(plan.id, "task-2", "blocked", {
+            diagnostics: ["Dependency task-1 failed."],
+        });
+
+        // Task 3 fails independently.
+        manager.updateTask(plan.id, "task-3", "previewing");
+        manager.updateTask(plan.id, "task-3", "failed", {
+            diagnostics: ["Preview failed."],
+        });
+
+        const execution = manager.get(plan.id);
+
+        expect(execution?.status).toBe("awaiting_approval");
+
+        const approved = manager.approveBatch(plan.id);
+
+        expect(approved.status).toBe("approved");
+        expect(approved.tasks.map(task => task.status)).toEqual([
+            "approved",
+            "blocked",
+            "failed",
+        ]);
+    });
+
+    it("rejects only previewable tasks in a partial batch", () => {
+        const manager = new AIExecutionManager();
+        const plan = createPlan();
+
+        manager.create(plan);
+
+        manager.updateTask(plan.id, "task-1", "previewing");
+        manager.updateTask(
+            plan.id,
+            "task-1",
+            "awaiting_batch_approval",
+        );
+
+        manager.updateTask(plan.id, "task-2", "blocked");
+        manager.updateTask(plan.id, "task-3", "previewing");
+        manager.updateTask(plan.id, "task-3", "failed");
+
+        const execution = manager.rejectBatch(
+            plan.id,
+            "Changes need revision.",
+        );
+
+        expect(execution.status).toBe("rejected");
+        expect(execution.tasks.map(task => task.status)).toEqual([
+            "rejected",
+            "blocked",
+            "failed",
+        ]);
+    });
+
+    it("does not allow approval when no task preview succeeded", () => {
+        const manager = new AIExecutionManager();
+        const plan = createPlan();
+
+        manager.create(plan);
+
+        manager.updateTask(plan.id, "task-1", "previewing");
+        manager.updateTask(plan.id, "task-1", "failed");
+
+        manager.updateTask(plan.id, "task-2", "blocked");
+
+        manager.updateTask(plan.id, "task-3", "previewing");
+        manager.updateTask(plan.id, "task-3", "failed");
+
+        expect(manager.get(plan.id)?.status).toBe("failed");
+
+        expect(() => manager.approveBatch(plan.id)).toThrow(
+            "not ready for batch approval",
+        );
+    });
+
     it("does not approve a batch before all previews are ready", () => {
         const manager = new AIExecutionManager();
         const plan = createPlan();
@@ -285,9 +395,13 @@ describe("AIExecutionManager", () => {
         manager.updateTask(plan.id, "task-1", "completed");
 
         manager.updateTask(plan.id, "task-2", "executing");
+        manager.updateTask(plan.id, "task-2", "completed");
+
+        manager.updateTask(plan.id, "task-3", "executing");
+
         const execution = manager.updateTask(
             plan.id,
-            "task-2",
+            "task-3",
             "completed",
         );
 

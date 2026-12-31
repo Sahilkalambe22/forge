@@ -132,7 +132,17 @@ export class AIExecutionManager {
             item.taskId === taskId ? updatedTask : item,
         );
 
-        const allAwaitingApproval = tasks.every(
+        const previewSettledStatuses: AITaskExecutionStatus[] = [
+            "awaiting_batch_approval",
+            "failed",
+            "blocked",
+        ];
+
+        const allPreviewSettled = tasks.every(
+            item => previewSettledStatuses.includes(item.status),
+        );
+
+        const hasAwaitingApproval = tasks.some(
             item => item.status === "awaiting_batch_approval",
         );
 
@@ -150,14 +160,21 @@ export class AIExecutionManager {
 
         let planStatus = execution.status;
 
-        if (hasFailedTask) {
-            planStatus = "failed";
-        } else if (allAwaitingApproval) {
-            planStatus = "awaiting_approval";
-        } else if (allCompleted) {
-            planStatus = "completed";
-        } else if (anyExecuting) {
-            planStatus = "executing";
+        if (
+            execution.status === "approved" ||
+            execution.status === "executing"
+        ) {
+            if (hasFailedTask) {
+                planStatus = "failed";
+            } else if (allCompleted) {
+                planStatus = "completed";
+            } else if (anyExecuting) {
+                planStatus = "executing";
+            }
+        } else if (allPreviewSettled) {
+            planStatus = hasAwaitingApproval
+                ? "awaiting_approval"
+                : "failed";
         }
 
         const updated: AIPlanExecution = {
@@ -175,11 +192,21 @@ export class AIExecutionManager {
     approveBatch(planId: string): AIPlanExecution {
         const execution = this.getExecution(planId);
 
+        const hasAwaitingApproval = execution.tasks.some(
+            task => task.status === "awaiting_batch_approval",
+        );
+
+        const allTasksSettled = execution.tasks.every(
+            task =>
+                task.status === "awaiting_batch_approval" ||
+                task.status === "failed" ||
+                task.status === "blocked",
+        );
+
         if (
             execution.status !== "awaiting_approval" ||
-            execution.tasks.some(
-                task => task.status !== "awaiting_batch_approval",
-            )
+            !hasAwaitingApproval ||
+            !allTasksSettled
         ) {
             throw new Error(
                 "Execution is not ready for batch approval.",
@@ -191,7 +218,9 @@ export class AIExecutionManager {
             status: "approved",
             tasks: execution.tasks.map(task => ({
                 ...task,
-                status: "approved",
+                status: task.status === "awaiting_batch_approval"
+                    ? "approved"
+                    : task.status,
             })),
             updatedAt: Date.now(),
         };
@@ -218,8 +247,12 @@ export class AIExecutionManager {
             status: "rejected",
             tasks: execution.tasks.map(task => ({
                 ...task,
-                status: "rejected",
-                diagnostics: [...task.diagnostics, reason],
+                status: task.status === "awaiting_batch_approval"
+                    ? "rejected"
+                    : task.status,
+                diagnostics: task.status === "awaiting_batch_approval"
+                    ? [...task.diagnostics, reason]
+                    : [...task.diagnostics],
             })),
             updatedAt: Date.now(),
         };

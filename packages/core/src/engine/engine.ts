@@ -20,6 +20,7 @@ import type { RepositoryIntelligence } from "../intelligence/index.js";
 import type { AnalyzerRunner, AnalysisResult } from "../analyzer/index.js";
 import type { PluginManager } from "../pluginManager/index.js";
 import type { AIPlan } from "../ai/planning/aiPlan.js";
+import type { RepositoryFileOverlay } from "../shared/types.js";
 import {
     fingerprintAIPlan,
 } from "../ai/approval/fingerprint.js";
@@ -51,6 +52,7 @@ export class ForgeEngine {
         private readonly pluginManager?: PluginManager,
         private readonly aiPlanApprovalManager?: AIPlanApprovalManager,
         private readonly aiDiffApprovalManager?: AIDiffApprovalManager,
+        private readonly createOverlayEngine?: (overlay: RepositoryFileOverlay,) => Promise<ForgeEngine>,
     ) { }
 
     private assertSynchronized(): void {
@@ -403,4 +405,18 @@ export class ForgeEngine {
         });
     }
     private repositoryRevision = 0;
+
+    async createPreviewEngine(
+        overlay: RepositoryFileOverlay,
+    ): Promise<ForgeEngine> {
+        this.assertSynchronized();
+
+        if (!this.createOverlayEngine) {
+            throw new Error(
+                "Overlay engine creation is not configured.",
+            );
+        }
+
+        return this.createOverlayEngine(overlay);
+    }
 }

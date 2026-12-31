@@ -21,6 +21,7 @@ import { ForgeEngine } from "./engine.js";
 import { AnalyzerRunner } from "../analyzer/index.js";
 import { AIPlanApprovalManager } from "../ai/approval/approvalManager.js";
 import { AIDiffApprovalManager } from "../ai/approval/diffApprovalManager.js";
+import type { RepositoryFileOverlay } from "../shared/types.js";
 
 function createEngineInstance(
     repository: Repository,
@@ -29,6 +30,7 @@ function createEngineInstance(
     pluginManager: PluginManager | undefined,
     aiPlanApprovalManager: AIPlanApprovalManager,
     aiDiffApprovalManager: AIDiffApprovalManager,
+    overlay?: RepositoryFileOverlay,
 ): ForgeEngine {
     const resolver = new Resolver(repository.graph);
 
@@ -61,6 +63,7 @@ function createEngineInstance(
         const updatedRepository = await buildRepository(
             registry,
             repository.project.root,
+            overlay,
         );
 
         return createEngineInstance(
@@ -70,6 +73,7 @@ function createEngineInstance(
             pluginManager,
             aiPlanApprovalManager,
             aiDiffApprovalManager,
+            overlay,
         );
     };
 
@@ -84,6 +88,23 @@ function createEngineInstance(
         pluginManager,
         aiPlanApprovalManager,
         aiDiffApprovalManager,
+        async (nextOverlay) => {
+            const overlayRepository = await buildRepository(
+                registry,
+                repository.project.root,
+                nextOverlay,
+            );
+
+            return createEngineInstance(
+                overlayRepository,
+                registry,
+                workspace,
+                pluginManager,
+                aiPlanApprovalManager,
+                aiDiffApprovalManager,
+                nextOverlay,
+            );
+        },
     );
 }
 
@@ -96,6 +117,7 @@ export function createEngine(
     pluginManager?: PluginManager,
 ): ForgeEngine {
     registerBuiltinAnalyzers(registry);
+
     const aiPlanApprovalManager = new AIPlanApprovalManager();
     const aiDiffApprovalManager = new AIDiffApprovalManager();
 
