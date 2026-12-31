@@ -164,12 +164,21 @@ export class AIExecutionManager {
             execution.status === "approved" ||
             execution.status === "executing"
         ) {
-            if (hasFailedTask) {
-                planStatus = "failed";
-            } else if (allCompleted) {
+            const hasUnfinishedApprovedTask = tasks.some(
+                item =>
+                    item.status === "approved" ||
+                    item.status === "executing",
+            );
+
+            if (allCompleted) {
                 planStatus = "completed";
-            } else if (anyExecuting) {
+            } else if (hasUnfinishedApprovedTask || anyExecuting) {
                 planStatus = "executing";
+            } else if (
+                hasFailedTask ||
+                tasks.some(item => item.status === "blocked")
+            ) {
+                planStatus = "failed";
             }
         } else if (allPreviewSettled) {
             planStatus = hasAwaitingApproval

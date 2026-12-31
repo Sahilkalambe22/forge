@@ -408,16 +408,17 @@ describe("AIExecutionManager", () => {
         expect(execution.status).toBe("completed");
     });
 
-    it("marks execution failed when a task fails", () => {
+    it("marks execution failed after remaining tasks finish following a task failure", () => {
         const manager = new AIExecutionManager();
         const plan = createPlan();
 
         prepareBatch(manager, plan);
         manager.approveBatch(plan.id);
 
+        // Task 1 fails during execution.
         manager.updateTask(plan.id, "task-1", "executing");
 
-        const execution = manager.updateTask(
+        let execution = manager.updateTask(
             plan.id,
             "task-1",
             "failed",
@@ -426,10 +427,42 @@ describe("AIExecutionManager", () => {
             },
         );
 
+        // The plan must remain active because other tasks are approved.
+        expect(execution.status).toBe("executing");
+
+        // Task 2 depends on Task 1, so it is blocked.
+        execution = manager.updateTask(
+            plan.id,
+            "task-2",
+            "blocked",
+            {
+                diagnostics: ["Dependency task-1 failed."],
+            },
+        );
+
+        expect(execution.status).toBe("executing");
+
+        // Task 3 is independent and can still complete.
+        manager.updateTask(plan.id, "task-3", "executing");
+
+        execution = manager.updateTask(
+            plan.id,
+            "task-3",
+            "completed",
+        );
+
+        // No approved tasks remain, but Task 1 failed.
         expect(execution.status).toBe("failed");
+
         expect(execution.tasks[0]?.diagnostics).toContain(
             "Editor operation failed.",
         );
+
+        expect(execution.tasks.map(task => task.status)).toEqual([
+            "failed",
+            "blocked",
+            "completed",
+        ]);
     });
 
     it("does not expose mutable internal execution state", () => {
