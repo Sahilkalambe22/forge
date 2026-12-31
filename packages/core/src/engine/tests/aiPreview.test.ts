@@ -463,4 +463,99 @@ describe("ForgeEngine AI preview", () => {
 
         expect(apply).toHaveBeenCalledTimes(1);
     });
+
+    it("rejects application when the repository refreshes after preview generation", async () => {
+        const plan = createPlan();
+        const planApprovals = new AIPlanApprovalManager();
+        const diffApprovals = new AIDiffApprovalManager();
+
+        planApprovals.createPending(plan);
+        planApprovals.approve(plan);
+
+        const apply = vi.fn(async () => ({ applied: 1 }));
+
+        const engine = createEngine(
+            {
+                plan: vi.fn().mockReturnValue([{ kind: "rename" }]),
+            } as unknown as Planner,
+            {
+                execute: vi.fn().mockReturnValue({
+                    success: true,
+                    edits: [{
+                        path: "src/App.tsx",
+                        original: "old",
+                        updated: "new",
+                    }],
+                    diagnostics: [],
+                }),
+            } as unknown as Editor,
+            { apply },
+            planApprovals,
+            diffApprovals,
+        );
+
+        const preview = engine.previewAIPlan(plan);
+
+        engine.approveAIDiff(plan, preview);
+
+        // Repository state changes after preview generation.
+        await engine.refreshRepository();
+
+        await expect(
+            engine.applyApprovedAIDiff(plan, preview),
+        ).rejects.toThrow(
+            "Repository changed after AI preview generation.",
+        );
+
+        expect(apply).not.toHaveBeenCalled();
+    });
+
+    it("handles workspace failure without allowing diff replay", async () => {
+        const plan = createPlan();
+        const planApprovals = new AIPlanApprovalManager();
+        const diffApprovals = new AIDiffApprovalManager();
+
+        planApprovals.createPending(plan);
+        planApprovals.approve(plan);
+
+        const apply = vi.fn(async () => {
+            throw new Error("Workspace write failed");
+        });
+
+        const engine = createEngine(
+            {
+                plan: vi.fn().mockReturnValue([{ kind: "rename" }]),
+            } as unknown as Planner,
+            {
+                execute: vi.fn().mockReturnValue({
+                    success: true,
+                    edits: [{
+                        path: "src/App.tsx",
+                        original: "old",
+                        updated: "new",
+                    }],
+                    diagnostics: [],
+                }),
+            } as unknown as Editor,
+            { apply },
+            planApprovals,
+            diffApprovals,
+        );
+
+        const preview = engine.previewAIPlan(plan);
+
+        engine.approveAIDiff(plan, preview);
+
+        await expect(
+            engine.applyApprovedAIDiff(plan, preview),
+        ).rejects.toThrow("Workspace write failed");
+
+        expect(apply).toHaveBeenCalledTimes(1);
+
+        await expect(
+            engine.applyApprovedAIDiff(plan, preview),
+        ).rejects.toThrow();
+
+        expect(apply).toHaveBeenCalledTimes(1);
+    });
 });

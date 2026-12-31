@@ -21,6 +21,7 @@ export interface AIPlanPreview {
     readonly planVersion: number;
     readonly planFingerprint: string;
     readonly diffFingerprint: string;
+    readonly repositoryRevision: number;
 
     readonly success: boolean;
     readonly operations: readonly Operation[];

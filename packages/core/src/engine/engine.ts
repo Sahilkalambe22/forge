@@ -75,6 +75,8 @@ export class ForgeEngine {
 
         const refreshed = await this.refresh();
         this.adopt(refreshed);
+
+        this.repositoryRevision++;
     }
     async dispose(): Promise<void> {
         await this.pluginManager?.deactivate();
@@ -257,6 +259,7 @@ export class ForgeEngine {
             operations,
             edits: previewEdits,
             diagnostics,
+            repositoryRevision: this.repositoryRevision,
         };
     }
 
@@ -363,6 +366,14 @@ export class ForgeEngine {
         }
 
         if (
+            preview.repositoryRevision !== this.repositoryRevision
+        ) {
+            throw new Error(
+                "Repository changed after AI preview generation.",
+            );
+        }
+
+        if (
             preview.diffFingerprint !== fingerprintAIDiff(preview.edits)
         ) {
             throw new Error(
@@ -391,4 +402,5 @@ export class ForgeEngine {
             },
         });
     }
+    private repositoryRevision = 0;
 }
