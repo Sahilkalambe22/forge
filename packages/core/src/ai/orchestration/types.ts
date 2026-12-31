@@ -2,6 +2,7 @@
 
 import type { AIPlan } from "../planning/aiPlan.js";
 import type { AIPlanApproval } from "../approval/types.js";
+import type { AIOrchestrationSession } from "./sessionTypes.js";
 
 export type AIOrchestrationResult =
     | {
@@ -21,5 +22,20 @@ export type AIOrchestrationResult =
     | {
         status: "failed";
         stage: "inspection" | "validation" | "approval";
+        message: string;
+    };
+
+export type AISessionResult =
+    | {
+        status: "created";
+        session: AIOrchestrationSession;
+    }
+    | {
+        status: "not_found";
+        sessionId: string;
+    }
+    | {
+        status: "invalid_state";
+        sessionId: string;
         message: string;
     };
