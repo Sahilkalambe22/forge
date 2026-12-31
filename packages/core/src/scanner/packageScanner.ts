@@ -8,14 +8,30 @@ import type {
     PackageManifest,
     SourceFile,
 } from "../shared/types.js";
+import type { RepositoryFileOverlay } from "../shared/types.js";
+import { normalizePath } from "../shared/index.js";
 
 export async function scanPackageJson(
     root: string,
     sourceFiles: readonly SourceFile[] = [],
+    overlay?: RepositoryFileOverlay,
 ): Promise<RepositoryInfo> {
-    const packageJsonPath = path.join(root, "package.json");
+    const packageJsonPath = normalizePath(
+        path.join(root, "package.json"),
+    );
 
-    const content = await readFile(packageJsonPath, "utf-8");
+    const hasVirtualManifest = overlay?.has(packageJsonPath) ?? false;
+
+    if (hasVirtualManifest && overlay?.get(packageJsonPath) === null) {
+        throw new Error(
+            "Cannot scan repository: root package.json is deleted in the virtual overlay.",
+        );
+    }
+
+    const content = hasVirtualManifest
+        ? overlay!.get(packageJsonPath)!
+        : await readFile(packageJsonPath, "utf-8");
+
     const pkg = JSON.parse(content);
 
     const packageFiles = sourceFiles.filter(
@@ -31,7 +47,19 @@ export async function scanPackageJson(
         if (file.relativePath === "package.json") {
             manifest = pkg;
         } else {
-            const nestedContent = await readFile(file.path, "utf-8");
+            const filePath = normalizePath(file.path);
+            const hasVirtualManifest = overlay?.has(filePath) ?? false;
+
+            if (hasVirtualManifest && overlay?.get(filePath) === null) {
+                throw new Error(
+                    `Cannot scan repository: ${file.relativePath} is deleted in the virtual overlay.`,
+                );
+            }
+
+            const nestedContent = hasVirtualManifest
+                ? overlay!.get(filePath)!
+                : await readFile(filePath, "utf-8");
+
             manifest = JSON.parse(nestedContent);
         }
 

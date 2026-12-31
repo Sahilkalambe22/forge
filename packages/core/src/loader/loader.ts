@@ -4,25 +4,30 @@ import { readFile } from "node:fs/promises";
 
 import { detectLanguage } from "./language.js";
 
+import type { Document } from "../parser/types.js";
 import type {
-  Document,
-} from "../parser/types.js";
-
-import type {
-  SourceFile,
+    RepositoryFileOverlay,
+    SourceFile,
 } from "../shared/types.js";
 
 export async function loadDocument(
-  file: SourceFile,
+    file: SourceFile,
+    overlay?: RepositoryFileOverlay,
 ): Promise<Document> {
-  const content = await readFile(
-    file.path,
-    "utf8",
-  );
+    const virtualContent = overlay?.get(file.path);
 
-  return {
-    file,
-    content,
-    language: detectLanguage(file.path),
-  };
+    if (virtualContent === null && overlay?.has(file.path)) {
+        throw new Error(
+            `Cannot load deleted virtual file: ${file.path}`,
+        );
+    }
+
+    const content = virtualContent ??
+        await readFile(file.path, "utf8");
+
+    return {
+        file,
+        content,
+        language: detectLanguage(file.path),
+    };
 }

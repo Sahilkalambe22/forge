@@ -16,9 +16,12 @@ import type { ParsedDocument } from "../parser/types.js";
 import type { ExtensionRegistry } from "../pluginManager/index.js";
 import { scanPackageJson } from "../scanner/packageScanner.js";
 
+import type { RepositoryFileOverlay } from "../shared/types.js";
+
 export async function buildRepository(
     registry: ExtensionRegistry,
     projectRoot?: string,
+    overlay?: RepositoryFileOverlay,
 ): Promise<Repository> {
 
     const root =
@@ -26,14 +29,14 @@ export async function buildRepository(
         await findRepositoryRoot();
 
     const index =
-        await buildIndex(root);
+        await buildIndex(root, overlay);
 
     const documents: ParsedDocument[] = [];
 
     for (const file of index.sourceFiles) {
 
         const document =
-            await loadDocument(file);
+            await loadDocument(file, overlay);
 
         const parsed =
             parseDocument(
@@ -57,6 +60,7 @@ export async function buildRepository(
         await scanPackageJson(
             root,
             index.sourceFiles,
+            overlay,
         );
 
     const graph =

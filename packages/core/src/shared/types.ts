@@ -44,3 +44,8 @@ export interface PackageManifest {
     relativePath: string;
     main?: string;
 }
+
+export type RepositoryFileOverlay = ReadonlyMap<
+    string,
+    string | null
+>;
