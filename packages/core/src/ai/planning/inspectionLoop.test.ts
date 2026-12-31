@@ -2,7 +2,7 @@
 
 import { describe, expect, it, vi } from "vitest";
 
-import type { LLMProvider } from "../llm/index.js";
+import type { LLMProvider, LLMMessage } from "../llm/index.js";
 import {
     createRepositoryGraph,
     createRepositoryIntelligence,
@@ -211,5 +211,61 @@ describe("runInspectionLoop", () => {
         );
 
         expect(generate).not.toHaveBeenCalled();
+    });
+
+    it("includes previous conversation history", async () => {
+        const { provider, generate } = createProvider([
+            inspectionRequest(),
+            planProposal(),
+        ]);
+
+        const history: LLMMessage[] = [
+            {
+                role: "user",
+                content: "Create a calculator.",
+            },
+            {
+                role: "assistant",
+                content: "Use React?",
+            },
+        ];
+
+        await runInspectionLoop(
+            provider,
+            createIntelligence(),
+            "Use React.",
+            history,
+        );
+
+        const initialCall = generate.mock.calls[0]?.[0];
+
+        expect(initialCall.messages).toContainEqual(history[0]);
+        expect(initialCall.messages).toContainEqual(history[1]);
+
+        const inspectionCall = generate.mock.calls[1]?.[0];
+
+        expect(inspectionCall.messages).toContainEqual(history[0]);
+        expect(inspectionCall.messages).toContainEqual(history[1]);
+        expect(inspectionCall.messages).toContainEqual({
+            role: "user",
+            content: "Use React.",
+        });
+    });
+
+    it("works without conversation history", async () => {
+        const { provider, generate } = createProvider([
+            inspectionRequest(),
+            planProposal(),
+        ]);
+
+        await runInspectionLoop(
+            provider,
+            createIntelligence(),
+            "Rename App to AppTest.",
+        );
+
+        const initialCall = generate.mock.calls[0]?.[0];
+
+        expect(initialCall.messages).toHaveLength(2);
     });
 });

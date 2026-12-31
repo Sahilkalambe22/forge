@@ -1,6 +1,6 @@
 // path: packages\core\src\ai\planning\aiPlanningService.ts
 
-import type { LLMProvider, LLMRequest } from "../llm/index.js";
+import type { LLMProvider, LLMMessage, LLMRequest } from "../llm/index.js";
 import { AI_RESPONSE_FORMAT } from "../contracts/index.js";
 import {
     parseAIResponse,
@@ -56,6 +56,7 @@ export class AIPlanningError extends Error {
 export async function understandIntent(
     provider: LLMProvider,
     request: string,
+    history: readonly LLMMessage[] = [],
 ): Promise<AIIntentResponse> {
     if (!request.trim()) {
         throw new AIPlanningError(
@@ -69,6 +70,7 @@ export async function understandIntent(
                 role: "system",
                 content: SYSTEM_PROMPT,
             },
+            ...history,
             {
                 role: "user",
                 content: request.trim(),

@@ -149,4 +149,57 @@ describe("AI planning service", () => {
             understandIntent(provider, "Rename App."),
         ).rejects.toThrow("AI response is not valid JSON");
     });
+
+    it("should include previous conversation history", async () => {
+        const { provider, generate } = createProvider(
+            JSON.stringify(inspectionResponse),
+        );
+
+        const history = [
+            {
+                role: "user" as const,
+                content: "Create a calculator.",
+            },
+            {
+                role: "assistant" as const,
+                content: "Which framework should I use?",
+            },
+        ];
+
+        await understandIntent(
+            provider,
+            "Use React.",
+            history,
+        );
+
+        expect(generate).toHaveBeenCalledWith({
+            messages: [
+                expect.objectContaining({
+                    role: "system",
+                }),
+                ...history,
+                {
+                    role: "user",
+                    content: "Use React.",
+                },
+            ],
+            responseFormat: AI_RESPONSE_FORMAT,
+        });
+    });
+
+    it("should work without conversation history", async () => {
+        const { provider, generate } = createProvider(
+            JSON.stringify(inspectionResponse),
+        );
+
+        await understandIntent(provider, "Rename App.");
+
+        const request = generate.mock.calls[0][0];
+
+        expect(request.messages).toHaveLength(2);
+        expect(request.messages[1]).toEqual({
+            role: "user",
+            content: "Rename App.",
+        });
+    });
 });

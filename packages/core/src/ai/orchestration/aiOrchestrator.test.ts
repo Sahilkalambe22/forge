@@ -9,6 +9,7 @@ import { runInspectionLoop } from "../planning/inspectionLoop.js";
 import { buildAIPlan } from "../planning/aiPlanValidator.js";
 
 import type { AIPlan } from "../planning/aiPlan.js";
+import { AISessionManager } from "./sessionManager.js";
 
 vi.mock("../planning/inspectionLoop.js", () => ({
     runInspectionLoop: vi.fn(),
@@ -36,22 +37,23 @@ describe("AIOrchestrator", () => {
         planFingerprint: "fingerprint-1",
     };
 
-    beforeEach(() => {
-        vi.clearAllMocks();
+        beforeEach(() => {
+            vi.clearAllMocks();
 
-        dependencies = {
-            provider: {
-                generate: vi.fn(),
-            },
-            intelligence: {} as AIOrchestratorDependencies["intelligence"],
-            planner: {} as AIOrchestratorDependencies["planner"],
-            approvalManager: {
-                createPending: vi.fn().mockReturnValue(approval),
-            } as unknown as AIOrchestratorDependencies["approvalManager"],
-        };
+            dependencies = {
+                provider: {
+                    generate: vi.fn(),
+                },
+                intelligence: {} as AIOrchestratorDependencies["intelligence"],
+                planner: {} as AIOrchestratorDependencies["planner"],
+                approvalManager: {
+                    createPending: vi.fn().mockReturnValue(approval),
+                } as unknown as AIOrchestratorDependencies["approvalManager"],
+                sessionManager: new AISessionManager(),
+            };
 
-        orchestrator = new AIOrchestrator(dependencies);
-    });
+            orchestrator = new AIOrchestrator(dependencies);
+        });
 
     it("creates a pending approval for a valid plan proposal", async () => {
         vi.mocked(runInspectionLoop).mockResolvedValue({
@@ -258,5 +260,129 @@ describe("AIOrchestrator", () => {
             stage: "approval",
             message: "Approval record already exists.",
         });
+    });
+
+    it("starts a session and stores clarification", async () => {
+        vi.mocked(runInspectionLoop).mockResolvedValue({
+            status: "completed",
+            response: {
+                kind: "clarification",
+                inspection: null,
+                proposal: null,
+                clarification: {
+                    question: "Which component?",
+                    reason: "Target is unclear.",
+                },
+            },
+            inspections: [],
+        });
+
+        const session = await orchestrator.createSession(
+            "Rename the component.",
+        );
+
+        const result = await orchestrator.startSession(session.id);
+
+        const updated = dependencies.sessionManager!.get(session.id);
+
+        expect(result.status).toBe("clarification");
+        expect(updated?.status).toBe("awaiting_clarification");
+        expect(updated?.messages).toHaveLength(2);
+    });
+
+    it("continues a session and stores the approved plan", async () => {
+        const session = await orchestrator.createSession(
+            "Create a calculator.",
+        );
+        const history = [
+            {
+                role: "user" as const,
+                content: "Create a calculator.",
+            },
+            {
+                role: "assistant" as const,
+                content: "Which framework?",
+            },
+        ];
+
+        dependencies.sessionManager!.update(session.id, {
+            status: "awaiting_clarification",
+            messages: history,
+        });
+
+        vi.mocked(runInspectionLoop).mockResolvedValue({
+            status: "completed",
+            response: {
+                kind: "plan_proposal",
+                inspection: null,
+                proposal: {
+                    summary: "Create calculator",
+                    tasks: [],
+                },
+                clarification: null,
+            },
+            inspections: [[]],
+        });
+
+        vi.mocked(buildAIPlan).mockReturnValue(plan);
+
+        const result = await orchestrator.continueSession(
+            session.id,
+            "Use React.",
+        );
+
+        const updated = dependencies.sessionManager!.get(session.id);
+
+        expect(result.status).toBe("pending_approval");
+        expect(updated?.status).toBe("awaiting_approval");
+        expect(updated?.plan).toEqual(plan);
+
+        expect(runInspectionLoop).toHaveBeenCalledWith(
+            dependencies.provider,
+            dependencies.intelligence,
+            "Use React.",
+            history,
+        );
+    });
+
+    it("rejects continuation when session is not awaiting clarification", async () => {
+        const session = await orchestrator.createSession("Create a calculator.");
+
+        const result = await orchestrator.continueSession(
+            session.id,
+            "Use React.",
+        );
+
+        expect(result.status).toBe("failed");
+        expect(runInspectionLoop).not.toHaveBeenCalled();
+    });
+
+    it("rejects starting a session in an invalid state", async () => {
+        const session = await orchestrator.createSession("Create a calculator.");
+
+        dependencies.sessionManager!.update(session.id, {
+            status: "awaiting_approval",
+        });
+
+        const result = await orchestrator.startSession(session.id);
+
+        expect(result.status).toBe("failed");
+        expect(runInspectionLoop).not.toHaveBeenCalled();
+    });
+
+    it("throws when the session does not exist", async () => {
+        await expect(
+            orchestrator.startSession("missing-session"),
+        ).rejects.toThrow('Session "missing-session" was not found.');
+    });
+
+    it("throws when the session manager is not configured", async () => {
+        dependencies.sessionManager = undefined;
+
+        const orchestratorWithoutSessions = new AIOrchestrator(dependencies);
+
+        await expect(
+            orchestratorWithoutSessions.createSession("Create a calculator."),
+        ).rejects.toThrow("Session manager is not configured.");
     });
 });

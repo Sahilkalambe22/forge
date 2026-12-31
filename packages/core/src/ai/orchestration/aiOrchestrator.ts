@@ -11,11 +11,16 @@ import { buildAIPlan } from "../planning/aiPlanValidator.js";
 import type { AIOrchestrationResult } from "./types.js";
 import { AIPlan } from "../planning/aiPlan.js";
 
+import type { LLMMessage } from "../llm/index.js";
+import type { AISessionManager } from "./sessionManager.js";
+import type { AIOrchestrationSession } from "./sessionTypes.js";
+
 export interface AIOrchestratorDependencies {
     provider: LLMProvider;
     intelligence: RepositoryIntelligence;
     planner: Planner;
     approvalManager: AIPlanApprovalManager;
+    sessionManager?: AISessionManager;
 }
 
 export class AIOrchestrator {
@@ -25,6 +30,7 @@ export class AIOrchestrator {
 
     async createPlan(
         request: string,
+        history: readonly LLMMessage[] = [],
     ): Promise<AIOrchestrationResult> {
         if (!request.trim()) {
             throw new Error("Developer request must not be empty.");
@@ -44,6 +50,7 @@ export class AIOrchestrator {
                 provider,
                 intelligence,
                 request,
+                history,
             );
         } catch (error) {
             return {
@@ -107,6 +114,123 @@ export class AIOrchestrator {
                 message: getErrorMessage(error),
             };
         }
+    }
+
+    async createSession(
+        request: string,
+    ): Promise<AIOrchestrationSession> {
+        const sessionManager = this.dependencies.sessionManager;
+
+        if (!sessionManager) {
+            throw new Error("Session manager is not configured.");
+        }
+
+        return sessionManager.create(request);
+    }
+
+    async startSession(
+        sessionId: string,
+    ): Promise<AIOrchestrationResult> {
+        const session = this.getSession(sessionId);
+
+        if (session.status !== "active") {
+            return {
+                status: "failed",
+                stage: "inspection",
+                message: `Cannot start session in "${session.status}" state.`,
+            };
+        }
+
+        return this.processSessionMessage(
+            session,
+            session.originalRequest,
+        );
+    }
+
+    async continueSession(
+        sessionId: string,
+        message: string,
+    ): Promise<AIOrchestrationResult> {
+        if (!message.trim()) {
+            throw new Error("Developer message must not be empty.");
+        }
+
+        const session = this.getSession(sessionId);
+
+        if (session.status !== "awaiting_clarification") {
+            return {
+                status: "failed",
+                stage: "inspection",
+                message: `Cannot continue session in "${session.status}" state.`,
+            };
+        }
+
+        return this.processSessionMessage(
+            session,
+            message.trim(),
+        );
+    }
+
+    private getSession(sessionId: string): AIOrchestrationSession {
+        const manager = this.dependencies.sessionManager;
+
+        if (!manager) {
+            throw new Error("Session manager is not configured.");
+        }
+
+        const session = manager.get(sessionId);
+
+        if (!session) {
+            throw new Error(`Session "${sessionId}" was not found.`);
+        }
+
+        return session;
+    }
+
+    private async processSessionMessage(
+        session: AIOrchestrationSession,
+        message: string,
+    ): Promise<AIOrchestrationResult> {
+        const result = await this.createPlan(
+            message,
+            session.messages,
+        );
+
+        const assistantMessage: LLMMessage = {
+            role: "assistant",
+            content: JSON.stringify(result),
+        };
+
+        const messages: LLMMessage[] = [
+            ...session.messages,
+            {
+                role: "user",
+                content: message,
+            },
+            assistantMessage,
+        ];
+
+        const status =
+            result.status === "clarification"
+                ? "awaiting_clarification"
+                : result.status === "pending_approval"
+                    ? "awaiting_approval"
+                    : result.status === "failed"
+                        ? "failed"
+                        : "active";
+
+        this.dependencies.sessionManager!.update(
+            session.id,
+            {
+                messages,
+                status,
+                plan: result.status === "pending_approval"
+                    ? result.plan
+                    : null,
+            },
+        );
+
+        return result;
     }
 }
 

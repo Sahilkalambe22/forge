@@ -3,7 +3,7 @@
 import type { AIResponse } from "../contracts/response.js";
 import { AI_RESPONSE_FORMAT } from "../contracts/responseSchema.js";
 import { parseAIResponse } from "../contracts/responseValidator.js";
-import type { LLMProvider, LLMRequest } from "../llm/index.js";
+import type { LLMProvider, LLMMessage, LLMRequest } from "../llm/index.js";
 import type { RepositoryIntelligence } from "../../intelligence/index.js";
 import {
     executeInspectionQueries,
@@ -49,10 +49,12 @@ export async function runInspectionLoop(
     provider: LLMProvider,
     intelligence: RepositoryIntelligence,
     request: string,
+    history: readonly LLMMessage[] = [],
 ): Promise<AIInspectionLoopResult> {
     const initialResponse = await understandIntent(
         provider,
         request,
+        history,
     );
 
     if (initialResponse.kind === "clarification") {
@@ -71,6 +73,7 @@ export async function runInspectionLoop(
             role: "system",
             content: INSPECTION_SYSTEM_PROMPT,
         },
+        ...history,
         {
             role: "user",
             content: request.trim(),
