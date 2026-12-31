@@ -157,7 +157,10 @@ export class AIOrchestrator {
 
         const session = this.getSession(sessionId);
 
-        if (session.status !== "awaiting_clarification") {
+        if (
+            session.status !== "awaiting_clarification" &&
+            session.status !== "awaiting_input"
+        ) {
             return {
                 status: "failed",
                 stage: "inspection",
@@ -213,11 +216,13 @@ export class AIOrchestrator {
         const status =
             result.status === "clarification"
                 ? "awaiting_clarification"
-                : result.status === "pending_approval"
-                    ? "awaiting_approval"
-                    : result.status === "failed"
-                        ? "failed"
-                        : "active";
+                : result.status === "inspection_limit"
+                    ? "awaiting_input"
+                    : result.status === "pending_approval"
+                        ? "awaiting_approval"
+                        : result.status === "failed"
+                            ? "failed"
+                            : "active";
 
         this.dependencies.sessionManager!.update(
             session.id,

@@ -6,6 +6,7 @@ import type { LLMMessage } from "../llm/types.js";
 export type AIOrchestrationSessionStatus =
     | "active"
     | "awaiting_clarification"
+    | "awaiting_input"
     | "awaiting_approval"
     | "completed"
     | "failed";
