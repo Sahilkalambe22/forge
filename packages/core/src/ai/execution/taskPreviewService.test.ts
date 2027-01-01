@@ -111,6 +111,8 @@ function createMockEngine(
                     diagnostics: [],
                 },
         ),
+        getRepositoryRevision: vi.fn(() => 0),
+        createPendingAITaskBatchApproval: vi.fn(),
 
         createPreviewEngine: vi.fn(createPreviewEngine),
     } as unknown as ForgeEngine;
@@ -183,6 +185,13 @@ describe("AITaskPreviewService", () => {
         expect(receivedOverlays[1]?.size).toBe(2);
 
         expect(result.edits).toHaveLength(3);
+        expect(
+            engine.createPendingAITaskBatchApproval,
+        ).toHaveBeenCalledOnce();
+
+        expect(
+            engine.createPendingAITaskBatchApproval,
+        ).toHaveBeenCalledWith(plan, result);
 
         expect(engine.assertAIPlanApproved).toHaveBeenCalledWith(
             plan,
@@ -242,6 +251,10 @@ describe("AITaskPreviewService", () => {
         expect(result.diagnostics).toContain(
             "App rename failed.",
         );
+
+        expect(
+            engine.createPendingAITaskBatchApproval,
+        ).toHaveBeenCalledOnce();
     });
 
     it("does not mark a task successful when overlay engine creation fails", async () => {
@@ -278,6 +291,10 @@ describe("AITaskPreviewService", () => {
         expect(result.diagnostics).toContain(
             "Overlay rebuild failed.",
         );
+
+        expect(
+            engine.createPendingAITaskBatchApproval,
+        ).toHaveBeenCalledOnce();
     });
 
     it("does not write changes to the workspace", async () => {
@@ -296,5 +313,37 @@ describe("AITaskPreviewService", () => {
         expect(result.success).toBe(true);
         expect(engine.execute).toHaveBeenCalled();
         expect(engine.createPreviewEngine).toHaveBeenCalled();
+    });
+
+    it("does not request approval when every task preview fails", async () => {
+        const plan = createPlan();
+        const manager = new AIExecutionManager();
+
+        const engine = createMockEngine({
+            execute: () => ({
+                success: false,
+                edits: [],
+                diagnostics: ["Operation failed."],
+            }),
+        });
+
+        const service = new AITaskPreviewService(
+            engine,
+            manager,
+        );
+
+        const result = await service.preview(plan);
+
+        expect(result.success).toBe(false);
+
+        expect(
+            engine.createPendingAITaskBatchApproval,
+        ).not.toHaveBeenCalled();
+
+        expect(result.tasks.map(task => task.status)).toEqual([
+            "failed",
+            "blocked",
+            "failed",
+        ]);
     });
 });

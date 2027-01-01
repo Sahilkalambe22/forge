@@ -13,6 +13,12 @@ import type { Repository } from "../../repository/index.js";
 import type { RepositoryIntelligence } from "../../intelligence/index.js";
 import type { AnalyzerRunner } from "../../analyzer/index.js";
 
+import type {
+    AITaskBatchPreview,
+} from "../../ai/execution/types.js";
+import { fingerprintAIPlan } from "../../ai/approval/fingerprint.js";
+import { fingerprintAIDiff } from "../../ai/approval/diffFingerprint.js";
+
 function createPlan(): AIPlan {
     return {
         id: "plan-1",
@@ -35,6 +41,27 @@ function createPlan(): AIPlan {
                 },
             },
         ],
+    };
+}
+
+function createBatchPreview(
+    plan: AIPlan,
+    edits = [{
+        path: "src/App.tsx",
+        original: "function App() {}",
+        updated: "function AppShell() {}",
+    }],
+): AITaskBatchPreview {
+    return {
+        planId: plan.id,
+        planVersion: plan.version,
+        planFingerprint: fingerprintAIPlan(plan),
+        repositoryRevision: 0,
+        success: true,
+        tasks: [],
+        edits,
+        diffFingerprint: fingerprintAIDiff(edits),
+        diagnostics: [],
     };
 }
 
@@ -557,5 +584,184 @@ describe("ForgeEngine AI preview", () => {
         ).rejects.toThrow();
 
         expect(apply).toHaveBeenCalledTimes(1);
+    });
+
+    it("creates pending approval for a valid task batch preview", () => {
+        const plan = createPlan();
+        const planApprovals = new AIPlanApprovalManager();
+        const diffApprovals = new AIDiffApprovalManager();
+
+        planApprovals.createPending(plan);
+        planApprovals.approve(plan);
+
+        const engine = createEngine(
+            {} as Planner,
+            {} as Editor,
+            { apply: vi.fn() },
+            planApprovals,
+            diffApprovals,
+        );
+
+        const preview = createBatchPreview(plan);
+
+        const approval = engine.createPendingAITaskBatchApproval(
+            plan,
+            preview,
+        );
+
+        expect(approval.status).toBe("pending");
+        expect(approval.diffFingerprint).toBe(
+            preview.diffFingerprint,
+        );
+    });
+
+    it("rejects a batch preview when the repository has changed", () => {
+        const plan = createPlan();
+        const planApprovals = new AIPlanApprovalManager();
+        const diffApprovals = new AIDiffApprovalManager();
+
+        planApprovals.createPending(plan);
+        planApprovals.approve(plan);
+
+        const engine = createEngine(
+            {} as Planner,
+            {} as Editor,
+            { apply: vi.fn() },
+            planApprovals,
+            diffApprovals,
+        );
+
+        const preview = {
+            ...createBatchPreview(plan),
+            repositoryRevision: 1,
+        };
+
+        expect(() =>
+            engine.createPendingAITaskBatchApproval(plan, preview),
+        ).toThrow("Repository changed after batch preview generation.");
+
+        expect(diffApprovals.getApproval(plan.id)).toBeUndefined();
+    });
+
+    it("rejects a modified batch diff", () => {
+        const plan = createPlan();
+        const planApprovals = new AIPlanApprovalManager();
+        const diffApprovals = new AIDiffApprovalManager();
+
+        planApprovals.createPending(plan);
+        planApprovals.approve(plan);
+
+        const engine = createEngine(
+            {} as Planner,
+            {} as Editor,
+            { apply: vi.fn() },
+            planApprovals,
+            diffApprovals,
+        );
+
+        const preview = createBatchPreview(plan);
+
+        const modifiedPreview = {
+            ...preview,
+            edits: [{
+                ...preview.edits[0]!,
+                updated: "tampered",
+            }],
+        };
+
+        expect(() =>
+            engine.createPendingAITaskBatchApproval(
+                plan,
+                modifiedPreview,
+            ),
+        ).toThrow("Batch diff changed after preview generation.");
+
+        expect(diffApprovals.getApproval(plan.id)).toBeUndefined();
+    });
+
+    it("rejects a failed batch preview", () => {
+        const plan = createPlan();
+        const planApprovals = new AIPlanApprovalManager();
+        const diffApprovals = new AIDiffApprovalManager();
+
+        planApprovals.createPending(plan);
+        planApprovals.approve(plan);
+
+        const engine = createEngine(
+            {} as Planner,
+            {} as Editor,
+            { apply: vi.fn() },
+            planApprovals,
+            diffApprovals,
+        );
+
+        const preview = {
+            ...createBatchPreview(plan),
+            success: false,
+        };
+
+        expect(() =>
+            engine.createPendingAITaskBatchApproval(plan, preview),
+        ).toThrow("Cannot approve a failed batch preview.");
+
+        expect(diffApprovals.getApproval(plan.id)).toBeUndefined();
+    });
+
+    it("approves the exact task batch diff", () => {
+        const plan = createPlan();
+        const planApprovals = new AIPlanApprovalManager();
+        const diffApprovals = new AIDiffApprovalManager();
+
+        planApprovals.createPending(plan);
+        planApprovals.approve(plan);
+
+        const engine = createEngine(
+            {} as Planner,
+            {} as Editor,
+            { apply: vi.fn() },
+            planApprovals,
+            diffApprovals,
+        );
+
+        const preview = createBatchPreview(plan);
+        engine.createPendingAITaskBatchApproval(plan, preview);
+
+        const approval = engine.approveAITaskBatch(plan, preview);
+
+        expect(approval.status).toBe("approved");
+        expect(approval.planId).toBe(plan.id);
+        expect(approval.diffFingerprint).toBe(preview.diffFingerprint);
+    });
+
+    it("rejects the exact task batch diff", () => {
+        const plan = createPlan();
+        const planApprovals = new AIPlanApprovalManager();
+        const diffApprovals = new AIDiffApprovalManager();
+
+        planApprovals.createPending(plan);
+        planApprovals.approve(plan);
+
+        const engine = createEngine(
+            {} as Planner,
+            {} as Editor,
+            { apply: vi.fn() },
+            planApprovals,
+            diffApprovals,
+        );
+
+        const preview = createBatchPreview(plan);
+        engine.createPendingAITaskBatchApproval(plan, preview);
+
+        const approval = engine.rejectAITaskBatch(
+            plan,
+            preview,
+            "Changes are not acceptable.",
+        );
+
+        expect(approval.status).toBe("rejected");
+
+        if (approval.status === "rejected") {
+            expect(approval.reason).toBe("Changes are not acceptable.");
+        }
     });
 });

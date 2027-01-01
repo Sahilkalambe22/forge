@@ -1,7 +1,5 @@
 // packages/core/src/engine/engine.ts
 
-
-
 import { Editor } from "../editor/index.js";
 import type {
     EditResult,
@@ -37,6 +35,9 @@ import type { AIPlanPreview } from "./types.js";
 import type {
     AIDiffApproval,
 } from "../ai/approval/diffApprovalTypes.js";
+import type {
+    AITaskBatchPreview,
+} from "../ai/execution/types.js";
 
 export class ForgeEngine {
     private synchronized = true;
@@ -70,6 +71,44 @@ export class ForgeEngine {
         this.analyzerRunner = refreshed.analyzerRunner;
         this.editor = refreshed.editor;
         this.synchronized = true;
+    }
+
+    private assertValidAITaskBatchPreview(
+        plan: AIPlan,
+        preview: AITaskBatchPreview,
+    ): void {
+        this.assertSynchronized();
+
+        if (!this.aiPlanApprovalManager || !this.aiDiffApprovalManager) {
+            throw new Error("AI approval services are not configured.");
+        }
+
+        if (!preview.success) {
+            throw new Error("Cannot approve a failed batch preview.");
+        }
+
+        if (
+            preview.planId !== plan.id ||
+            preview.planVersion !== plan.version
+        ) {
+            throw new Error("Batch preview does not match the supplied AI plan.");
+        }
+
+        if (preview.planFingerprint !== fingerprintAIPlan(plan)) {
+            throw new Error("AI plan changed after batch preview generation.");
+        }
+
+        if (!this.aiPlanApprovalManager.isApproved(plan)) {
+            throw new Error("AI plan approval is no longer valid.");
+        }
+
+        if (preview.repositoryRevision !== this.repositoryRevision) {
+            throw new Error("Repository changed after batch preview generation.");
+        }
+
+        if (preview.diffFingerprint !== fingerprintAIDiff(preview.edits)) {
+            throw new Error("Batch diff changed after preview generation.");
+        }
     }
 
     async refreshRepository(): Promise<void> {
@@ -191,20 +230,20 @@ export class ForgeEngine {
     }
 
     assertAIPlanApproved(plan: AIPlan): void {
-    this.assertSynchronized();
+        this.assertSynchronized();
 
-    if (!this.aiPlanApprovalManager) {
-        throw new Error(
-            "AI plan approval service is not configured.",
-        );
-    }
+        if (!this.aiPlanApprovalManager) {
+            throw new Error(
+                "AI plan approval service is not configured.",
+            );
+        }
 
-    if (!this.aiPlanApprovalManager.isApproved(plan)) {
-        throw new Error(
-            `AI plan "${plan.id}" is not approved or has changed.`,
-        );
+        if (!this.aiPlanApprovalManager.isApproved(plan)) {
+            throw new Error(
+                `AI plan "${plan.id}" is not approved or has changed.`,
+            );
+        }
     }
-}
 
     previewAIPlan(plan: AIPlan): AIPlanPreview {
         this.assertSynchronized();
@@ -430,5 +469,48 @@ export class ForgeEngine {
         }
 
         return this.createOverlayEngine(overlay);
+    }
+
+    getRepositoryRevision(): number {
+        this.assertSynchronized();
+        return this.repositoryRevision;
+    }
+
+    createPendingAITaskBatchApproval(
+        plan: AIPlan,
+        preview: AITaskBatchPreview,
+    ): AIDiffApproval {
+        this.assertValidAITaskBatchPreview(plan, preview);
+
+        return this.aiDiffApprovalManager!.createPending(
+            plan,
+            preview.edits,
+        );
+    }
+
+    approveAITaskBatch(
+        plan: AIPlan,
+        preview: AITaskBatchPreview,
+    ): AIDiffApproval {
+        this.assertValidAITaskBatchPreview(plan, preview);
+
+        return this.aiDiffApprovalManager!.approve(
+            plan,
+            preview.edits,
+        );
+    }
+
+    rejectAITaskBatch(
+        plan: AIPlan,
+        preview: AITaskBatchPreview,
+        reason?: string,
+    ): AIDiffApproval {
+        this.assertValidAITaskBatchPreview(plan, preview);
+
+        return this.aiDiffApprovalManager!.reject(
+            plan,
+            preview.edits,
+            reason,
+        );
     }
 }

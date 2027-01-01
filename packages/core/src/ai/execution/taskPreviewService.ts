@@ -17,10 +17,13 @@ export class AITaskPreviewService {
     constructor(
         private readonly engine: ForgeEngine,
         private readonly executionManager: AIExecutionManager,
-    ) {}
+    ) { }
 
     async preview(plan: AIPlan): Promise<AITaskBatchPreview> {
         this.engine.assertAIPlanApproved(plan);
+
+        const repositoryRevision =
+            this.engine.getRepositoryRevision();
 
         this.executionManager.create(plan);
 
@@ -135,16 +138,26 @@ export class AITaskPreviewService {
             task => task.diagnostics,
         );
 
-        return {
+        const batchPreview: AITaskBatchPreview = {
             planId: plan.id,
             planVersion: plan.version,
             planFingerprint: fingerprintAIPlan(plan),
+            repositoryRevision,
             success: successfulTasks.length > 0,
             tasks: execution.tasks,
             edits: successfulPreviews,
             diffFingerprint: fingerprintAIDiff(successfulPreviews),
             diagnostics,
         };
+
+        if (batchPreview.success) {
+            this.engine.createPendingAITaskBatchApproval(
+                plan,
+                batchPreview,
+            );
+        }
+
+        return batchPreview;
     }
 }
 

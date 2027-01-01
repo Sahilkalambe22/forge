@@ -53,6 +53,7 @@ export interface AITaskBatchPreview {
     readonly planId: string;
     readonly planVersion: number;
     readonly planFingerprint: string;
+    readonly repositoryRevision: number;
     readonly success: boolean;
     readonly tasks: readonly AITaskExecution[];
     readonly edits: readonly FileEdit[];
