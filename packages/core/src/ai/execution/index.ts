@@ -2,3 +2,4 @@
 
 export * from "./types.js";
 export * from "./executionManager.js";
+export * from "./taskPreviewService.js";

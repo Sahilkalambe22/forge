@@ -48,3 +48,14 @@ export interface AIPlanExecution {
     readonly createdAt: number;
     readonly updatedAt: number;
 }
+
+export interface AITaskBatchPreview {
+    readonly planId: string;
+    readonly planVersion: number;
+    readonly planFingerprint: string;
+    readonly success: boolean;
+    readonly tasks: readonly AITaskExecution[];
+    readonly edits: readonly FileEdit[];
+    readonly diffFingerprint: string;
+    readonly diagnostics: readonly string[];
+}

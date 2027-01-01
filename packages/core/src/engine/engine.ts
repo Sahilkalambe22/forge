@@ -190,6 +190,22 @@ export class ForgeEngine {
         }
     }
 
+    assertAIPlanApproved(plan: AIPlan): void {
+    this.assertSynchronized();
+
+    if (!this.aiPlanApprovalManager) {
+        throw new Error(
+            "AI plan approval service is not configured.",
+        );
+    }
+
+    if (!this.aiPlanApprovalManager.isApproved(plan)) {
+        throw new Error(
+            `AI plan "${plan.id}" is not approved or has changed.`,
+        );
+    }
+}
+
     previewAIPlan(plan: AIPlan): AIPlanPreview {
         this.assertSynchronized();
 
@@ -199,11 +215,7 @@ export class ForgeEngine {
             );
         }
 
-        if (!this.aiPlanApprovalManager.isApproved(plan)) {
-            throw new Error(
-                `AI plan "${plan.id}" is not approved or has changed.`,
-            );
-        }
+        this.assertAIPlanApproved(plan);
 
         const operations: Operation[] = [];
         const edits: FileEdit[] = [];
